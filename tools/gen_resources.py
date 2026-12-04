@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Generates item models, lang files, recipes and data files for Military Arsenal."""
+import json, os
+
+BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources')
+NS = 'militarymod'
+
+def write(rel, obj):
+    p = os.path.join(BASE, rel)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, 'w', encoding='utf-8') as f:
+        json.dump(obj, f, indent=2, ensure_ascii=False)
+        f.write('\n')
+
+GUNS = ['pistol', 'smg', 'assault_rifle', 'shotgun', 'sniper_rifle', 'rocket_launcher', 'guided_missile_launcher']
+OTHER = ['steel_ingot', 'gun_barrel', 'gun_mechanism', 'electronics', 'bullet_9mm', 'bullet_556', 'bullet_50bmg',
+         'shotgun_shell', 'rocket', 'guided_missile', 'artillery_rocket', 'tank_shell', 'grenade', 'pistol_magazine',
+         'smg_magazine', 'rifle_magazine', 'sniper_magazine', 'artillery_radio', 'tank',
+         'cruise_missile', 'ballistic_missile', 'target_designator']
+
+# --- models
+write(f'assets/{NS}/models/item/gun.json', {
+    "parent": "minecraft:item/generated",
+    "display": {
+        "thirdperson_righthand": {"rotation": [0, 90, 90], "translation": [0, 3, 1], "scale": [0.9, 0.9, 0.9]},
+        "thirdperson_lefthand": {"rotation": [0, -90, -90], "translation": [0, 3, 1], "scale": [0.9, 0.9, 0.9]},
+        "firstperson_righthand": {"rotation": [0, 100, 0], "translation": [0, 3, -1], "scale": [0.6, 0.6, 0.6]},
+        "firstperson_lefthand": {"rotation": [0, -100, 0], "translation": [0, 3, -1], "scale": [0.6, 0.6, 0.6]}
+    }
+})
+for n in GUNS + OTHER:
+    parent = f'{NS}:item/gun' if n in GUNS else 'minecraft:item/generated'
+    write(f'assets/{NS}/models/item/{n}.json', {"parent": parent, "textures": {"layer0": f"{NS}:item/{n}"}})
+    write(f'assets/{NS}/items/{n}.json', {"model": {"type": "minecraft:model", "model": f"{NS}:item/{n}"}})
+
+# --- lang
+names = {
+    'steel_ingot': ('Steel Ingot', 'Stahlbarren'),
+    'gun_barrel': ('Gun Barrel', 'Waffenlauf'),
+    'gun_mechanism': ('Firing Mechanism', 'Abzugsmechanik'),
+    'electronics': ('Military Electronics', 'Militärelektronik'),
+    'bullet_9mm': ('9mm Round', '9-mm-Patrone'),
+    'bullet_556': ('5.56mm Round', '5,56-mm-Patrone'),
+    'bullet_50bmg': ('.50 BMG Round', '.50-BMG-Patrone'),
+    'shotgun_shell': ('12 Gauge Shell', 'Schrotpatrone (Kal. 12)'),
+    'rocket': ('Rocket (RPG)', 'Rakete (Panzerfaust)'),
+    'guided_missile': ('Guided Missile', 'Lenkflugkörper'),
+    'artillery_rocket': ('Artillery Rocket', 'Artillerierakete'),
+    'tank_shell': ('Tank Shell (120mm)', 'Panzergranate (120 mm)'),
+    'grenade': ('Hand Grenade', 'Handgranate'),
+    'pistol_magazine': ('Pistol Magazine', 'Pistolenmagazin'),
+    'smg_magazine': ('SMG Magazine', 'MP-Magazin'),
+    'rifle_magazine': ('Rifle Magazine (STANAG)', 'Gewehrmagazin (STANAG)'),
+    'sniper_magazine': ('Sniper Magazine', 'Scharfschützenmagazin'),
+    'pistol': ('Pistol', 'Pistole'),
+    'smg': ('Submachine Gun', 'Maschinenpistole'),
+    'assault_rifle': ('Assault Rifle', 'Sturmgewehr'),
+    'shotgun': ('Combat Shotgun', 'Schrotflinte'),
+    'sniper_rifle': ('Sniper Rifle (.50)', 'Scharfschützengewehr (.50)'),
+    'rocket_launcher': ('Rocket Launcher', 'Raketenwerfer'),
+    'guided_missile_launcher': ('Guided Missile Launcher', 'Lenkwaffensystem'),
+    'artillery_radio': ('Artillery Field Radio', 'Artillerie-Funkgerät'),
+    'tank': ('Main Battle Tank', 'Kampfpanzer'),
+    'cruise_missile': ('Cruise Missile', 'Marschflugkörper'),
+    'ballistic_missile': ('Ballistic Missile', 'Ballistische Rakete'),
+    'target_designator': ('Laser Target Designator', 'Laser-Zielmarkierer'),
+}
+extra = {
+    'itemGroup.militarymod.arsenal': ('Military Arsenal', 'Militär-Arsenal'),
+    'block.militarymod.launch_pad': ('Missile Launch Pad', 'Raketen-Startrampe'),
+    'block.militarymod.command_center': ('Missile Command Center', 'Raketen-Kommandozentrale'),
+    'entity.militarymod.long_range_missile': ('Long-Range Missile', 'Langstreckenrakete'),
+    'tooltip.militarymod.missile.range': ('Range: %s – %s blocks', 'Reichweite: %s – %s Blöcke'),
+    'tooltip.militarymod.missile.warhead': ('Warhead strength: %s', 'Sprengkopf-Stärke: %s'),
+    'tooltip.militarymod.missile.speed': ('Speed: %s blocks/s', 'Geschwindigkeit: %s Blöcke/s'),
+    'tooltip.militarymod.missile.hint': ('Place on a launch pad, fire from a command center', 'Auf eine Startrampe setzen, von einer Kommandozentrale abfeuern'),
+    'tooltip.militarymod.designator.target': ('Target: %s %s %s', 'Ziel: %s %s %s'),
+    'tooltip.militarymod.designator.none': ('No target marked', 'Kein Ziel markiert'),
+    'tooltip.militarymod.designator.hint': ('Hold right-click to aim, release to mark · Use on a command center', 'Rechtsklick halten zum Zielen, loslassen zum Markieren · Auf Kommandozentrale anwenden'),
+    'message.militarymod.target_marked': ('Target marked: %s %s %s (%s blocks)', 'Ziel markiert: %s %s %s (%s Blöcke)'),
+    'message.militarymod.target_transferred': ('Target transferred: X %s Z %s', 'Ziel übernommen: X %s Z %s'),
+    'message.militarymod.target_saved': ('Target saved: X %s Z %s', 'Ziel gespeichert: X %s Z %s'),
+    'message.militarymod.missiles_launched': ('%s missile(s) launched at X %s Z %s – impact in about %ss', '%s Rakete(n) gestartet auf X %s Z %s – Einschlag in ca. %ss'),
+    'message.militarymod.out_of_range': ('Target out of range of the loaded missiles (%s blocks)', 'Ziel außerhalb der Reichweite der geladenen Raketen (%s Blöcke)'),
+    'message.militarymod.no_missiles': ('No loaded launch pad in range', 'Keine geladene Startrampe in Reichweite'),
+    'message.militarymod.air_raid': ('⚠ INCOMING MISSILE – TAKE COVER! ⚠', '⚠ RAKETENALARM – SOFORT IN DECKUNG! ⚠'),
+    'screen.militarymod.console': ('MISSILE COMMAND', 'RAKETEN-KOMMANDOZENTRALE'),
+    'screen.militarymod.console.position': ('Console: %s %s %s', 'Konsole: %s %s %s'),
+    'screen.militarymod.console.pads': ('Launch pads within %2$s blocks: %1$s', 'Startrampen im Umkreis von %2$s Blöcken: %1$s'),
+    'screen.militarymod.console.loaded': ('Ready: %s cruise · %s ballistic', 'Einsatzbereit: %s Marschflugkörper · %s ballistisch'),
+    'screen.militarymod.console.target': ('Target coordinates', 'Zielkoordinaten'),
+    'screen.militarymod.console.distance': ('Distance: %s blocks · flight time approx. %ss', 'Entfernung: %s Blöcke · Flugzeit ca. %ss'),
+    'screen.militarymod.console.out_of_range': ('Distance: %s blocks – OUT OF RANGE', 'Entfernung: %s Blöcke – AUSSER REICHWEITE'),
+    'screen.militarymod.console.invalid': ('Enter whole numbers for X and Z', 'Ganze Zahlen für X und Z eingeben'),
+    'screen.militarymod.console.hint': ('Tip: use a target designator on the console', 'Tipp: Zielmarkierer auf die Konsole anwenden'),
+    'screen.militarymod.console.save': ('Save target', 'Ziel speichern'),
+    'screen.militarymod.console.fire_one': ('Launch one', 'Eine Rakete starten'),
+    'screen.militarymod.console.salvo': ('SALVO (all)', 'SALVE (alle)'),
+    'entity.militarymod.tank': ('Main Battle Tank', 'Kampfpanzer'),
+    'entity.militarymod.rocket': ('Rocket', 'Rakete'),
+    'entity.militarymod.guided_missile': ('Guided Missile', 'Lenkflugkörper'),
+    'entity.militarymod.artillery_rocket': ('Artillery Rocket', 'Artillerierakete'),
+    'entity.militarymod.tank_shell': ('Tank Shell', 'Panzergranate'),
+    'entity.militarymod.grenade': ('Hand Grenade', 'Handgranate'),
+    'key.category.militarymod.keys': ('Military Arsenal', 'Militär-Arsenal'),
+    'hud.militarymod.tank': ('Cannon [Left-click] · Shells: %s · Hull %s/%s · Reload %ss', 'Kanone [Linksklick] · Granaten: %s · Panzerung %s/%s · Nachladen %ss'),
+    'hud.militarymod.magazines': ('Magazines: %s', 'Magazine: %s'),
+    'hud.militarymod.reserve': ('Reserve: %s', 'Reserve: %s'),
+    'hud.militarymod.loaded': ('LOADED', 'GELADEN'),
+    'hud.militarymod.unloaded': ('EMPTY – right-click / R to load', 'LEER – Rechtsklick / R zum Laden'),
+    'hud.militarymod.magazine': ('Magazine %s / %s', 'Magazin %s / %s'),
+    'key.militarymod.reload': ('Reload', 'Nachladen'),
+    'death.attack.militarymod.bullet': ('%1$s was shot by %2$s', '%1$s wurde von %2$s erschossen'),
+    'death.attack.militarymod.bullet.item': ('%1$s was shot by %2$s using %3$s', '%1$s wurde von %2$s mit %3$s erschossen'),
+    'message.militarymod.empty': ('Empty! Press [R] to reload', 'Leer! [R] zum Nachladen'),
+    'message.militarymod.no_magazine': ('No loaded %s in inventory', 'Kein gefülltes %s im Inventar'),
+    'message.militarymod.no_ammo': ('No %s left', 'Keine %s mehr'),
+    'message.militarymod.magazine': ('Magazine: %s / %s', 'Magazin: %s / %s'),
+    'message.militarymod.loaded': ('Loaded', 'Geladen'),
+    'message.militarymod.searching': ('Searching target...', 'Suche Ziel...'),
+    'message.militarymod.locking': ('Locking %s ... %s%%', 'Erfasse %s ... %s%%'),
+    'message.militarymod.locked': ('TARGET LOCKED: %s – release to fire', 'ZIEL ERFASST: %s – loslassen zum Feuern'),
+    'message.militarymod.no_target': ('No target in range', 'Kein Ziel in Reichweite'),
+    'message.militarymod.strike_confirmed': ('Fire mission confirmed: %s rockets on %s %s %s – impact in %ss!', 'Feuerauftrag bestätigt: %s Raketen auf %s %s %s – Einschlag in %ss!'),
+    'message.militarymod.tank_fired': ('Shot! Shells left: %s', 'Schuss! Verbleibende Granaten: %s'),
+    'message.militarymod.tank_too_damaged': ('Tank too damaged to pack up – repair it with iron blocks', 'Panzer zu beschädigt zum Einpacken – mit Eisenblöcken reparieren'),
+    'message.militarymod.no_space': ('Not enough space for the tank', 'Nicht genug Platz für den Panzer'),
+    'tooltip.militarymod.ammo': ('Ammo: %s / %s', 'Munition: %s / %s'),
+    'tooltip.militarymod.damage': ('Damage: %s', 'Schaden: %s'),
+    'tooltip.militarymod.rate': ('Fire rate: %s/s (%s)', 'Feuerrate: %s/s (%s)'),
+    'tooltip.militarymod.auto': ('full auto', 'Dauerfeuer'),
+    'tooltip.militarymod.semi': ('semi auto', 'Einzelfeuer'),
+    'tooltip.militarymod.range': ('Effective range: %s blocks', 'Effektive Reichweite: %s Blöcke'),
+    'tooltip.militarymod.uses': ('Uses: %s', 'Benötigt: %s'),
+    'tooltip.militarymod.reload_hint': ('Right-click: fire · R: reload · Sneak: aim', 'Rechtsklick: Feuern · R: Nachladen · Schleichen: Zielen'),
+    'tooltip.militarymod.fill_hint': ('Right-click or R: fill with rounds from inventory', 'Rechtsklick oder R: mit Patronen aus dem Inventar füllen'),
+    'tooltip.militarymod.loaded': ('Loaded', 'Geladen'),
+    'tooltip.militarymod.unloaded': ('Not loaded', 'Nicht geladen'),
+    'tooltip.militarymod.launcher_hint': ('Right-click: fire / load · Sneak: steadier aim', 'Rechtsklick: Feuern / Laden · Schleichen: ruhiger zielen'),
+    'tooltip.militarymod.guided_hint': ('Hold right-click on a target to lock, release to fire', 'Rechtsklick auf Ziel halten zum Erfassen, loslassen zum Feuern'),
+    'tooltip.militarymod.radio_hint': ('Right-click a location: call in a %s-rocket salvo', 'Rechtsklick auf Ort: Raketensalve (%s Raketen) anfordern'),
+    'tooltip.militarymod.tank_hint1': ('Right-click on ground to deploy, right-click to board', 'Rechtsklick auf Boden: aufstellen, Rechtsklick: einsteigen'),
+    'tooltip.militarymod.tank_hint2': ('W/S drive · A/D steer · Mouse aims turret · Left-click fires', 'W/S fahren · A/D lenken · Maus richtet Turm · Linksklick feuert'),
+    'tooltip.militarymod.tank_hint3': ('Iron block: repair · Sneak + empty hand: pack up', 'Eisenblock: reparieren · Schleichen + leere Hand: einpacken'),
+}
+en, de = {}, {}
+for k, (e, d) in names.items():
+    en[f'item.{NS}.{k}'] = e
+    de[f'item.{NS}.{k}'] = d
+for k, (e, d) in extra.items():
+    en[k] = e
+    de[k] = d
+write(f'assets/{NS}/lang/en_us.json', en)
+write(f'assets/{NS}/lang/de_de.json', de)
+
+# --- blocks: launch pad + command center
+def el(fr, to, tex, faces='nsewud'):
+    names = {'n': 'north', 's': 'south', 'e': 'east', 'w': 'west', 'u': 'up', 'd': 'down'}
+    t = tex if isinstance(tex, dict) else {k: tex for k in faces}
+    return {"from": fr, "to": to, "faces": {names[k]: {"texture": t[k]} for k in faces}}
+
+pad_base = [
+    el([0, 0, 0], [16, 4, 16], {'n': '#side', 's': '#side', 'e': '#side', 'w': '#side', 'u': '#top', 'd': '#side'}),
+    el([4, 4, 4], [12, 6, 12], '#nose_dark'),
+]
+def pad_model(name, missile):
+    elements = list(pad_base)
+    tex = {"particle": f"{NS}:block/launch_pad_side", "top": f"{NS}:block/launch_pad_top", "side": f"{NS}:block/launch_pad_side",
+           "nose_dark": f"{NS}:block/missile_nose_black"}
+    if missile == 'cruise':
+        tex.update({"body": f"{NS}:block/missile_cruise", "nose": f"{NS}:block/missile_nose_red"})
+        elements += [el([6, 6, 6], [10, 26, 10], '#body'), el([6.5, 26, 6.5], [9.5, 29, 9.5], '#nose'), el([7.25, 29, 7.25], [8.75, 31, 8.75], '#nose'),
+                     el([3, 6, 7.5], [13, 11, 8.5], '#nose_dark'), el([7.5, 6, 3], [8.5, 11, 13], '#nose_dark')]
+    elif missile == 'ballistic':
+        tex.update({"body": f"{NS}:block/missile_ballistic", "nose": f"{NS}:block/missile_nose_black"})
+        elements += [el([5, 6, 5], [11, 27, 11], '#body'), el([5.75, 27, 5.75], [10.25, 30, 10.25], '#nose'), el([6.75, 30, 6.75], [9.25, 32, 9.25], '#nose'),
+                     el([2, 6, 7.5], [14, 12, 8.5], '#nose_dark'), el([7.5, 6, 2], [8.5, 12, 14], '#nose_dark')]
+    write(f'assets/{NS}/models/block/{name}.json', {"parent": "minecraft:block/block", "textures": tex, "elements": elements})
+
+pad_model('launch_pad', None)
+pad_model('launch_pad_cruise', 'cruise')
+pad_model('launch_pad_ballistic', 'ballistic')
+write(f'assets/{NS}/blockstates/launch_pad.json', {"variants": {
+    "missile=none": {"model": f"{NS}:block/launch_pad"},
+    "missile=cruise": {"model": f"{NS}:block/launch_pad_cruise"},
+    "missile=ballistic": {"model": f"{NS}:block/launch_pad_ballistic"}}})
+write(f'assets/{NS}/items/launch_pad.json', {"model": {"type": "minecraft:model", "model": f"{NS}:block/launch_pad_cruise"}})
+
+write(f'assets/{NS}/models/block/command_center.json', {"parent": "minecraft:block/orientable", "textures": {
+    "top": f"{NS}:block/command_center_top", "front": f"{NS}:block/command_center_front", "side": f"{NS}:block/command_center_side"}})
+write(f'assets/{NS}/blockstates/command_center.json', {"variants": {
+    f"facing={f}": ({"model": f"{NS}:block/command_center", "y": r} if r else {"model": f"{NS}:block/command_center"})
+    for f, r in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})
+write(f'assets/{NS}/items/command_center.json', {"model": {"type": "minecraft:model", "model": f"{NS}:block/command_center"}})
+
+for b in ('launch_pad', 'command_center'):
+    write(f'data/{NS}/loot_table/blocks/{b}.json', {"type": "minecraft:block", "random_sequence": f"{NS}:blocks/{b}", "pools": [{
+        "rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:item", "name": f"{NS}:{b}"}],
+        "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+write('data/minecraft/tags/block/mineable/pickaxe.json', {"replace": False, "values": [f"{NS}:launch_pad", f"{NS}:command_center"]})
+
+# --- data
+write(f'data/{NS}/damage_type/bullet.json', {"exhaustion": 0.1, "message_id": f"{NS}.bullet", "scaling": "when_caused_by_living_non_player"})
+write('data/minecraft/tags/damage_type/is_projectile.json', {"replace": False, "values": [f"{NS}:bullet"]})
+write('data/minecraft/tags/damage_type/no_knockback.json', {"replace": False, "values": [f"{NS}:bullet"]})
+
+def m(i):
+    return i if ':' in i else f'{NS}:{i}'
+
+def shaped(name, pattern, key, count=1, cat='equipment'):
+    write(f'data/{NS}/recipe/{name}.json', {"type": "minecraft:crafting_shaped", "category": cat,
+        "key": {k: (v if isinstance(v, list) or v.startswith('#') else m(v)) for k, v in key.items()},
+        "pattern": pattern, "result": {"id": m(name), "count": count}})
+
+def shapeless(name, ings, count=1, cat='equipment'):
+    write(f'data/{NS}/recipe/{name}.json', {"type": "minecraft:crafting_shapeless", "category": cat,
+        "ingredients": [m(i) for i in ings], "result": {"id": m(name), "count": count}})
+
+write(f'data/{NS}/recipe/steel_ingot.json', {"type": "minecraft:blasting", "category": "misc", "cookingtime": 200, "experience": 0.5,
+    "ingredient": "minecraft:iron_ingot", "result": {"id": f"{NS}:steel_ingot"}})
+
+S, B, M, E = 'steel_ingot', 'gun_barrel', 'gun_mechanism', 'electronics'
+shaped('gun_barrel', ['SSS'], {'S': S}, 2, 'misc')
+shaped('gun_mechanism', [' T ', 'SRS', ' I '], {'T': 'minecraft:tripwire_hook', 'S': S, 'R': 'minecraft:redstone', 'I': 'minecraft:iron_ingot'}, 1, 'misc')
+shaped('electronics', ['GQG', 'RCR', 'GQG'], {'G': 'minecraft:gold_nugget', 'Q': 'minecraft:quartz', 'R': 'minecraft:redstone', 'C': 'minecraft:copper_ingot'}, 2, 'misc')
+
+shapeless('bullet_9mm', ['minecraft:copper_ingot', 'minecraft:gunpowder', 'minecraft:iron_nugget'], 8)
+shapeless('bullet_556', ['minecraft:copper_ingot', 'minecraft:gunpowder', 'minecraft:gunpowder', 'minecraft:iron_nugget'], 8)
+shapeless('bullet_50bmg', [S, 'minecraft:copper_ingot', 'minecraft:gunpowder', 'minecraft:gunpowder'], 4)
+shapeless('shotgun_shell', ['minecraft:paper', 'minecraft:gunpowder', 'minecraft:iron_nugget', 'minecraft:iron_nugget'], 4)
+shaped('grenade', [' N ', 'ITI', ' I '], {'N': 'minecraft:iron_nugget', 'I': 'minecraft:iron_ingot', 'T': 'minecraft:tnt'}, 2)
+shaped('rocket', ['T', 'S', 'G'], {'T': 'minecraft:tnt', 'S': S, 'G': 'minecraft:gunpowder'}, 1)
+shapeless('guided_missile', ['rocket', E, S], 1)
+shaped('artillery_rocket', [' T ', 'SFS', 'SGS'], {'T': 'minecraft:tnt', 'S': S, 'F': 'minecraft:fire_charge', 'G': 'minecraft:gunpowder'}, 2)
+shaped('tank_shell', ['S', 'T', 'C'], {'S': S, 'T': 'minecraft:tnt', 'C': 'minecraft:copper_ingot'}, 2)
+
+shaped('pistol_magazine', ['S', 'S'], {'S': S}, 1)
+shaped('smg_magazine', ['S', 'S', 'S'], {'S': S}, 1)
+shaped('rifle_magazine', ['SS', 'SS'], {'S': S}, 1)
+shaped('sniper_magazine', ['S', 'N'], {'S': S, 'N': 'minecraft:iron_nugget'}, 1)
+
+P = '#minecraft:planks'
+shaped('pistol', ['SSB', ' M '], {'S': S, 'B': B, 'M': M})
+shaped('smg', ['SSB', 'MS ', 'S  '], {'S': S, 'B': B, 'M': M})
+shaped('assault_rifle', ['SSB', 'MSB', 'P  '], {'S': S, 'B': B, 'M': M, 'P': P})
+shaped('shotgun', ['BB ', 'SMP', '  P'], {'S': S, 'B': B, 'M': M, 'P': P})
+shaped('sniper_rifle', ['DG ', 'BBS', ' MP'], {'D': 'minecraft:diamond', 'G': 'minecraft:spyglass', 'S': S, 'B': B, 'M': M, 'P': P})
+shaped('rocket_launcher', ['SSS', 'BM ', 'SSS'], {'S': S, 'B': B, 'M': M})
+shapeless('guided_missile_launcher', ['rocket_launcher', E, E, 'minecraft:spyglass', 'minecraft:diamond'])
+shaped('artillery_radio', ['  L', 'ECE', 'IDI'], {'L': 'minecraft:lightning_rod', 'E': E, 'C': 'minecraft:compass', 'I': 'minecraft:iron_ingot', 'D': 'minecraft:diamond'})
+shaped('tank', ['IBB', 'EFI', 'III'], {'I': 'minecraft:iron_block', 'B': B, 'E': E, 'F': 'minecraft:blast_furnace'})
+shaped('cruise_missile', ['SES', 'STS', 'SFS'], {'S': S, 'E': E, 'T': 'minecraft:tnt', 'F': 'minecraft:fire_charge'}, 1)
+shaped('ballistic_missile', ['SES', 'TNT', 'SFS'], {'S': S, 'E': E, 'T': 'minecraft:tnt', 'N': 'minecraft:netherite_scrap', 'F': 'minecraft:fire_charge'}, 1)
+shaped('target_designator', [' G ', 'SER', ' S '], {'G': 'minecraft:spyglass', 'S': S, 'E': E, 'R': 'minecraft:redstone'})
+shaped('launch_pad', ['S S', 'SES', 'III'], {'S': S, 'E': E, 'I': 'minecraft:iron_block'})
+shaped('command_center', ['GGG', 'ECE', 'SDS'], {'G': 'minecraft:glass_pane', 'E': E, 'C': 'minecraft:comparator', 'S': S, 'D': 'minecraft:diamond'})
+print('ok')

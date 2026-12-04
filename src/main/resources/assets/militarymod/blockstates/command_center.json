@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "militarymod:block/command_center"
+    },
+    "facing=east": {
+      "model": "militarymod:block/command_center",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "militarymod:block/command_center",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "militarymod:block/command_center",
+      "y": 270
+    }
+  }
+}

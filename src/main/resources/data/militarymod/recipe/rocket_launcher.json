@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "B": "militarymod:gun_barrel",
+    "M": "militarymod:gun_mechanism"
+  },
+  "pattern": [
+    "SSS",
+    "BM ",
+    "SSS"
+  ],
+  "result": {
+    "id": "militarymod:rocket_launcher",
+    "count": 1
+  }
+}

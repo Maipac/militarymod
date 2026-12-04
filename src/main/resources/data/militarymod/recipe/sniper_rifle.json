@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "D": "minecraft:diamond",
+    "G": "minecraft:spyglass",
+    "S": "militarymod:steel_ingot",
+    "B": "militarymod:gun_barrel",
+    "M": "militarymod:gun_mechanism",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "DG ",
+    "BBS",
+    " MP"
+  ],
+  "result": {
+    "id": "militarymod:sniper_rifle",
+    "count": 1
+  }
+}

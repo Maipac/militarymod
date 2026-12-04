@@ -1,0 +1,42 @@
+package de.militarymod.entity;
+
+import de.militarymod.MilitaryMod;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+
+public final class ModEntities {
+	public static final EntityType<ExplosiveProjectile> ROCKET = projectile("rocket", ExplosiveProjectile.Kind.ROCKET);
+	public static final EntityType<ExplosiveProjectile> GUIDED_MISSILE = projectile("guided_missile", ExplosiveProjectile.Kind.GUIDED_MISSILE);
+	public static final EntityType<ExplosiveProjectile> ARTILLERY_ROCKET = projectile("artillery_rocket", ExplosiveProjectile.Kind.ARTILLERY_ROCKET);
+	public static final EntityType<ExplosiveProjectile> TANK_SHELL = projectile("tank_shell", ExplosiveProjectile.Kind.TANK_SHELL);
+
+	public static final EntityType<GrenadeEntity> GRENADE = register("grenade",
+		EntityType.Builder.<GrenadeEntity>of(GrenadeEntity::new, MobCategory.MISC).noLootTable().sized(0.3F, 0.3F).clientTrackingRange(6).updateInterval(5));
+
+	public static final EntityType<TankEntity> TANK = register("tank",
+		EntityType.Builder.of(TankEntity::new, MobCategory.MISC).sized(3.0F, 1.9F).eyeHeight(1.6F).clientTrackingRange(10).updateInterval(1));
+
+	public static final EntityType<LongRangeMissile> LONG_RANGE_MISSILE = register("long_range_missile",
+		EntityType.Builder.<LongRangeMissile>of(LongRangeMissile::new, MobCategory.MISC).noLootTable().noSave().sized(0.8F, 0.8F).clientTrackingRange(16).updateInterval(1).fireImmune());
+
+	private ModEntities() {}
+
+	private static EntityType<ExplosiveProjectile> projectile(String name, ExplosiveProjectile.Kind kind) {
+		return register(name, EntityType.Builder.<ExplosiveProjectile>of((type, level) -> new ExplosiveProjectile(type, level, kind), MobCategory.MISC)
+			.noLootTable().sized(0.4F, 0.4F).clientTrackingRange(10).updateInterval(1));
+	}
+
+	private static <T extends net.minecraft.world.entity.Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
+		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, MilitaryMod.id(name));
+		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
+	}
+
+	public static void init() {
+		FabricDefaultAttributeRegistry.register(TANK, TankEntity.createAttributes());
+	}
+}

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "missile=none": {
+      "model": "militarymod:block/launch_pad"
+    },
+    "missile=cruise": {
+      "model": "militarymod:block/launch_pad_cruise"
+    },
+    "missile=ballistic": {
+      "model": "militarymod:block/launch_pad_ballistic"
+    }
+  }
+}

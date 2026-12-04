@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "S": "militarymod:steel_ingot"
+  },
+  "pattern": [
+    "SSS"
+  ],
+  "result": {
+    "id": "militarymod:gun_barrel",
+    "count": 2
+  }
+}

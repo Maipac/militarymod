@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "B": "militarymod:gun_barrel",
+    "M": "militarymod:gun_mechanism",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "BB ",
+    "SMP",
+    "  P"
+  ],
+  "result": {
+    "id": "militarymod:shotgun",
+    "count": 1
+  }
+}

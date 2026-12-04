@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "E": "militarymod:electronics",
+    "I": "minecraft:iron_block"
+  },
+  "pattern": [
+    "S S",
+    "SES",
+    "III"
+  ],
+  "result": {
+    "id": "militarymod:launch_pad",
+    "count": 1
+  }
+}

@@ -1,0 +1,93 @@
+package de.militarymod.item;
+
+import de.militarymod.MilitaryMod;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+
+public final class ModItems {
+	public static final List<Item> ALL = new ArrayList<>();
+
+	// --- materials / parts
+	public static final Item STEEL_INGOT = register("steel_ingot", Item::new, new Item.Properties());
+	public static final Item GUN_BARREL = register("gun_barrel", Item::new, new Item.Properties());
+	public static final Item GUN_MECHANISM = register("gun_mechanism", Item::new, new Item.Properties());
+	public static final Item ELECTRONICS = register("electronics", Item::new, new Item.Properties());
+
+	// --- ammunition
+	public static final Item BULLET_9MM = register("bullet_9mm", Item::new, new Item.Properties());
+	public static final Item BULLET_556 = register("bullet_556", Item::new, new Item.Properties());
+	public static final Item BULLET_50BMG = register("bullet_50bmg", Item::new, new Item.Properties());
+	public static final Item SHOTGUN_SHELL = register("shotgun_shell", Item::new, new Item.Properties());
+	public static final Item ROCKET = register("rocket", Item::new, new Item.Properties().stacksTo(16));
+	public static final Item GUIDED_MISSILE = register("guided_missile", Item::new, new Item.Properties().stacksTo(8).rarity(Rarity.UNCOMMON));
+	public static final Item ARTILLERY_ROCKET = register("artillery_rocket", Item::new, new Item.Properties().stacksTo(16));
+	public static final Item TANK_SHELL = register("tank_shell", Item::new, new Item.Properties().stacksTo(16));
+	public static final Item GRENADE = register("grenade", GrenadeItem::new, new Item.Properties());
+
+	// --- magazines
+	public static final Item PISTOL_MAGAZINE = register("pistol_magazine", p -> new MagazineItem(12, () -> ModItems.BULLET_9MM, p), new Item.Properties());
+	public static final Item SMG_MAGAZINE = register("smg_magazine", p -> new MagazineItem(30, () -> ModItems.BULLET_9MM, p), new Item.Properties());
+	public static final Item RIFLE_MAGAZINE = register("rifle_magazine", p -> new MagazineItem(30, () -> ModItems.BULLET_556, p), new Item.Properties());
+	public static final Item SNIPER_MAGAZINE = register("sniper_magazine", p -> new MagazineItem(5, () -> ModItems.BULLET_50BMG, p), new Item.Properties());
+
+	// --- firearms                                                          dmg pel int auto  cap spread range eff reload recoil
+	public static final Item PISTOL = gun("pistol", new GunItem.Stats(5.0F, 1, 5, false, 12, 1.5F, 64, 24, 30, 3.0F,
+		GunItem.Sound.PISTOL, () -> ModItems.PISTOL_MAGAZINE, () -> ModItems.BULLET_9MM), Rarity.COMMON);
+	public static final Item SMG = gun("smg", new GunItem.Stats(3.5F, 1, 2, true, 30, 3.5F, 64, 20, 40, 1.2F,
+		GunItem.Sound.PISTOL, () -> ModItems.SMG_MAGAZINE, () -> ModItems.BULLET_9MM), Rarity.COMMON);
+	public static final Item ASSAULT_RIFLE = gun("assault_rifle", new GunItem.Stats(6.0F, 1, 3, true, 30, 1.8F, 128, 48, 45, 1.6F,
+		GunItem.Sound.RIFLE, () -> ModItems.RIFLE_MAGAZINE, () -> ModItems.BULLET_556), Rarity.UNCOMMON);
+	public static final Item SHOTGUN = gun("shotgun", new GunItem.Stats(3.0F, 8, 18, false, 6, 9.0F, 32, 10, 10, 5.0F,
+		GunItem.Sound.SHOTGUN, null, () -> ModItems.SHOTGUN_SHELL), Rarity.COMMON);
+	public static final Item SNIPER_RIFLE = gun("sniper_rifle", new GunItem.Stats(24.0F, 1, 35, false, 5, 0.15F, 256, 160, 60, 6.0F,
+		GunItem.Sound.SNIPER, () -> ModItems.SNIPER_MAGAZINE, () -> ModItems.BULLET_50BMG), Rarity.RARE);
+
+	// --- heavy weapons
+	public static final Item ROCKET_LAUNCHER = register("rocket_launcher", p -> new LauncherItem(false, p), new Item.Properties().rarity(Rarity.UNCOMMON));
+	public static final Item GUIDED_MISSILE_LAUNCHER = register("guided_missile_launcher", p -> new LauncherItem(true, p), new Item.Properties().rarity(Rarity.RARE));
+	public static final Item ARTILLERY_RADIO = register("artillery_radio", ArtilleryRadioItem::new, new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item TANK = register("tank", TankItem::new, new Item.Properties().rarity(Rarity.EPIC));
+
+	// --- long-range missile system
+	public static final Item CRUISE_MISSILE = register("cruise_missile", p -> new MissileItem(de.militarymod.missile.MissileType.CRUISE, p), new Item.Properties().stacksTo(4).rarity(Rarity.RARE));
+	public static final Item BALLISTIC_MISSILE = register("ballistic_missile", p -> new MissileItem(de.militarymod.missile.MissileType.BALLISTIC, p), new Item.Properties().stacksTo(2).rarity(Rarity.EPIC));
+	public static final Item TARGET_DESIGNATOR = register("target_designator", TargetDesignatorItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+
+	public static final ResourceKey<CreativeModeTab> TAB_KEY = ResourceKey.create(Registries.CREATIVE_MODE_TAB, MilitaryMod.id("arsenal"));
+
+	private ModItems() {}
+
+	private static Item gun(String name, GunItem.Stats stats, Rarity rarity) {
+		return register(name, p -> new GunItem(stats, p), new Item.Properties().rarity(rarity));
+	}
+
+	public static Item register(String name, Function<Item.Properties, Item> factory, Item.Properties properties) {
+		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, MilitaryMod.id(name));
+		Item item = Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties.setId(key)));
+		ALL.add(item);
+		return item;
+	}
+
+	public static void init() {
+		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, TAB_KEY, FabricCreativeModeTab.builder()
+			.title(Component.translatable("itemGroup.militarymod.arsenal"))
+			.icon(() -> new ItemStack(ASSAULT_RIFLE))
+			.displayItems((params, output) -> {
+				for (Item item : ALL) {
+					output.accept(item);
+				}
+			})
+			.build());
+	}
+}

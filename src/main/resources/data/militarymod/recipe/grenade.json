@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "N": "minecraft:iron_nugget",
+    "I": "minecraft:iron_ingot",
+    "T": "minecraft:tnt"
+  },
+  "pattern": [
+    " N ",
+    "ITI",
+    " I "
+  ],
+  "result": {
+    "id": "militarymod:grenade",
+    "count": 2
+  }
+}

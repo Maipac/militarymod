@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "N": "minecraft:iron_nugget"
+  },
+  "pattern": [
+    "S",
+    "N"
+  ],
+  "result": {
+    "id": "militarymod:sniper_magazine",
+    "count": 1
+  }
+}

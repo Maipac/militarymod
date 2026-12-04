@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "B": "militarymod:gun_barrel",
+    "M": "militarymod:gun_mechanism"
+  },
+  "pattern": [
+    "SSB",
+    "MS ",
+    "S  "
+  ],
+  "result": {
+    "id": "militarymod:smg",
+    "count": 1
+  }
+}

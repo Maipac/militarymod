@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "T": "minecraft:tripwire_hook",
+    "S": "militarymod:steel_ingot",
+    "R": "minecraft:redstone",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    " T ",
+    "SRS",
+    " I "
+  ],
+  "result": {
+    "id": "militarymod:gun_mechanism",
+    "count": 1
+  }
+}

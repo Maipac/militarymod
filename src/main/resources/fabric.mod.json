@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 1,
+	"id": "militarymod",
+	"version": "${version}",
+	"name": "Military Arsenal",
+	"description": "Schusswaffen, Magazine, Munition, Raketenwerfer, Lenkflugkörper, Raketenartillerie und ein fahrbarer Panzer – craftbar und halbwegs balanced.",
+	"authors": ["Paul"],
+	"license": "All-Rights-Reserved",
+	"icon": "assets/militarymod/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["de.militarymod.MilitaryMod"],
+		"client": ["de.militarymod.client.MilitaryModClient"]
+	},
+	"mixins": ["militarymod.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

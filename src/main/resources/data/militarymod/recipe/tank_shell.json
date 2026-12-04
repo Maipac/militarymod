@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "T": "minecraft:tnt",
+    "C": "minecraft:copper_ingot"
+  },
+  "pattern": [
+    "S",
+    "T",
+    "C"
+  ],
+  "result": {
+    "id": "militarymod:tank_shell",
+    "count": 2
+  }
+}

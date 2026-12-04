@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "E": "militarymod:electronics",
+    "T": "minecraft:tnt",
+    "F": "minecraft:fire_charge"
+  },
+  "pattern": [
+    "SES",
+    "STS",
+    "SFS"
+  ],
+  "result": {
+    "id": "militarymod:cruise_missile",
+    "count": 1
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "militarymod:steel_ingot",
+    "minecraft:copper_ingot",
+    "minecraft:gunpowder",
+    "minecraft:gunpowder"
+  ],
+  "result": {
+    "id": "militarymod:bullet_50bmg",
+    "count": 4
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "L": "minecraft:lightning_rod",
+    "E": "militarymod:electronics",
+    "C": "minecraft:compass",
+    "I": "minecraft:iron_ingot",
+    "D": "minecraft:diamond"
+  },
+  "pattern": [
+    "  L",
+    "ECE",
+    "IDI"
+  ],
+  "result": {
+    "id": "militarymod:artillery_radio",
+    "count": 1
+  }
+}

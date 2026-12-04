@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "militarymod:block/command_center_top",
+    "front": "militarymod:block/command_center_front",
+    "side": "militarymod:block/command_center_side"
+  }
+}

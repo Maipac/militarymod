@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "minecraft:glass_pane",
+    "E": "militarymod:electronics",
+    "C": "minecraft:comparator",
+    "S": "militarymod:steel_ingot",
+    "D": "minecraft:diamond"
+  },
+  "pattern": [
+    "GGG",
+    "ECE",
+    "SDS"
+  ],
+  "result": {
+    "id": "militarymod:command_center",
+    "count": 1
+  }
+}

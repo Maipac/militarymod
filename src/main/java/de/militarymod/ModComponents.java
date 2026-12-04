@@ -1,0 +1,31 @@
+package de.militarymod;
+
+import com.mojang.serialization.Codec;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
+
+/** Item stack data: loaded rounds and whether a magazine is inserted. */
+public final class ModComponents {
+	/** Rounds currently loaded (guns, launchers) or held (magazines). */
+	public static final DataComponentType<Integer> AMMO = Registry.register(
+		BuiltInRegistries.DATA_COMPONENT_TYPE, MilitaryMod.id("ammo"),
+		DataComponentType.<Integer>builder().persistent(Codec.intRange(0, 10000)).networkSynchronized(ByteBufCodecs.VAR_INT).build()
+	);
+	/** Whether a magazine is currently inserted in a magazine-fed gun. */
+	public static final DataComponentType<Boolean> MAG_INSERTED = Registry.register(
+		BuiltInRegistries.DATA_COMPONENT_TYPE, MilitaryMod.id("mag_inserted"),
+		DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build()
+	);
+
+	/** Target marked with the target designator. */
+	public static final DataComponentType<net.minecraft.core.BlockPos> TARGET = Registry.register(
+		BuiltInRegistries.DATA_COMPONENT_TYPE, MilitaryMod.id("target"),
+		DataComponentType.<net.minecraft.core.BlockPos>builder().persistent(net.minecraft.core.BlockPos.CODEC).networkSynchronized(net.minecraft.core.BlockPos.STREAM_CODEC).build()
+	);
+
+	private ModComponents() {}
+
+	public static void init() {}
+}

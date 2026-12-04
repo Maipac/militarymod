@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "minecraft:spyglass",
+    "S": "militarymod:steel_ingot",
+    "E": "militarymod:electronics",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    " G ",
+    "SER",
+    " S "
+  ],
+  "result": {
+    "id": "militarymod:target_designator",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "minecraft:iron_block",
+    "B": "militarymod:gun_barrel",
+    "E": "militarymod:electronics",
+    "F": "minecraft:blast_furnace"
+  },
+  "pattern": [
+    "IBB",
+    "EFI",
+    "III"
+  ],
+  "result": {
+    "id": "militarymod:tank",
+    "count": 1
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "militarymod:item/gun",
+  "textures": {
+    "layer0": "militarymod:item/sniper_rifle"
+  }
+}

@@ -1,0 +1,50 @@
+package de.militarymod;
+
+import de.militarymod.entity.ModEntities;
+import de.militarymod.entity.TankEntity;
+import de.militarymod.item.ArtilleryStrikes;
+import de.militarymod.item.ModItems;
+import de.militarymod.network.ModNetworking;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.DamageTypeTags;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class MilitaryMod implements ModInitializer {
+	public static final String MOD_ID = "militarymod";
+	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+	@Override
+	public void onInitialize() {
+		ModComponents.init();
+		ModEntities.init();
+		ModItems.init();
+		de.militarymod.block.ModBlocks.init();
+		ModNetworking.init();
+
+		ServerTickEvents.END_SERVER_TICK.register(ArtilleryStrikes::tick);
+		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.missile.MissileStrikes::tick);
+
+		// Crew inside a tank is protected: damage is passed on to the (armoured) tank instead.
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+			if (entity.getVehicle() instanceof TankEntity tank
+				&& !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+				&& source.getEntity() != tank
+				&& entity.level() instanceof ServerLevel level) {
+				tank.hurtServer(level, source, amount * 0.5F);
+				return false;
+			}
+			return true;
+		});
+
+		LOGGER.info("Military Arsenal geladen");
+	}
+
+	public static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	}
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": "minecraft:gold_nugget",
+    "Q": "minecraft:quartz",
+    "R": "minecraft:redstone",
+    "C": "minecraft:copper_ingot"
+  },
+  "pattern": [
+    "GQG",
+    "RCR",
+    "GQG"
+  ],
+  "result": {
+    "id": "militarymod:electronics",
+    "count": 2
+  }
+}

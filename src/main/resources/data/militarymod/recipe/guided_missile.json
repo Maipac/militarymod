@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "militarymod:rocket",
+    "militarymod:electronics",
+    "militarymod:steel_ingot"
+  ],
+  "result": {
+    "id": "militarymod:guided_missile",
+    "count": 1
+  }
+}
