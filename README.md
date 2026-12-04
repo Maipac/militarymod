@@ -51,3 +51,7 @@ Die Texturen und JSON-Ressourcen werden mit Skripten erzeugt:
 python3 tools/gen_textures.py
 python3 tools/gen_resources.py
 ```
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE).

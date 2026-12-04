@@ -5,7 +5,7 @@
 	"name": "Military Arsenal",
 	"description": "Schusswaffen, Magazine, Munition, Raketenwerfer, Lenkflugkörper, Raketenartillerie und ein fahrbarer Panzer – craftbar und halbwegs balanced.",
 	"authors": ["Paul"],
-	"license": "All-Rights-Reserved",
+	"license": "MIT",
 	"icon": "assets/militarymod/icon.png",
 	"environment": "*",
 	"entrypoints": {
