@@ -88,13 +88,25 @@ public class GunshipEntity extends Mob {
 
 	/** Point the renderer pitches and rolls the model around (+X left, +Y up, +Z forward). */
 	public static final Vec3 MODEL_PIVOT = new Vec3(0.0, 2.4, 0.0);
-	/** Eye of every station at level flight. The gun stations sit just ahead of their gun. */
+	/**
+	 * Eye of every station at level flight. The weapon stations look through sensor cameras hung below the left
+	 * side of the hull (fire control: the sensor ball under the nose), so the aircraft stays out of the picture
+	 * when they aim down at the ground.
+	 */
 	private static final Vec3[] SEAT_EYES = {
 		new Vec3(0.5, 4.1, 10.75),   // pilot, in the cockpit
-		new Vec3(1.1, 2.6, 8.0),     // Gatling, ahead of the wing
-		new Vec3(1.1, 2.6, -3.25),   // Bofors, behind the wing
-		new Vec3(1.1, 2.6, -6.5),    // 105 mm, rear
-		new Vec3(-0.75, 2.6, 9.0),   // fire control, right side of the forward cabin
+		new Vec3(2.6, 0.3, 7.1),     // Gatling camera, below its gun
+		new Vec3(2.6, 0.3, -4.25),   // Bofors camera
+		new Vec3(2.6, 0.3, -8.0),    // 105 mm camera
+		new Vec3(2.0, 0.0, 9.5),     // fire control: sensor ball under the nose
+	};
+	/** Barrel tips of the guns and the front of the left rocket pod (mirrored to the right pod when aiming right). */
+	private static final Vec3[] MUZZLES = {
+		Vec3.ZERO,
+		new Vec3(3.8, 2.05, 7.1),    // 25 mm Gatling
+		new Vec3(4.3, 2.25, -4.25),  // 40 mm Bofors
+		new Vec3(5.3, 2.25, -8.0),   // 105 mm howitzer
+		new Vec3(11.25, 3.75, 2.6),  // rocket pod
 	};
 
 	private static final EntityDataAccessor<Integer> DATA_SEAT_0 = SynchedEntityData.defineId(GunshipEntity.class, EntityDataSerializers.INT);
@@ -350,6 +362,15 @@ public class GunshipEntity extends Mob {
 			.add(MODEL_PIVOT);
 		double eyeAboveSeat = passenger.getEyeHeight() - passenger.getVehicleAttachmentPoint(this).y;
 		return eye.subtract(0.0, eyeAboveSeat, 0.0).yRot(-this.getYRot() * Mth.DEG_TO_RAD);
+	}
+
+	/** A point given in the gunship's frame (+X left, +Y up, +Z forward), pitched, rolled and turned into the world. */
+	public Vec3 toWorld(Vec3 local) {
+		Vec3 rotated = local.subtract(MODEL_PIVOT)
+			.zRot(roll() * Mth.DEG_TO_RAD)
+			.xRot(-this.getXRot() * Mth.DEG_TO_RAD)
+			.add(MODEL_PIVOT);
+		return this.position().add(rotated.yRot(-this.getYRot() * Mth.DEG_TO_RAD));
 	}
 
 	@Override
@@ -710,7 +731,11 @@ public class GunshipEntity extends Mob {
 		}
 		Vec3 eye = player.getEyePosition();
 		Vec3 look = Vec3.directionFromRotation(pitch, yaw);
-		Vec3 muzzle = eye.add(look.scale(3.0));
+		Vec3 barrel = MUZZLES[seat];
+		if (seat == SEAT_COMMAND && Mth.wrapDegrees(yaw - this.getYRot()) > 0.0F) {
+			barrel = new Vec3(-barrel.x, barrel.y, barrel.z); // aiming to the right: the right pod fires
+		}
+		Vec3 muzzle = toWorld(barrel);
 		if (target != null && (!Double.isFinite(target.x) || !Double.isFinite(target.y) || !Double.isFinite(target.z)
 			|| target.distanceToSqr(eye) > 500.0 * 500.0 || target.distanceToSqr(eye) < 6.0 * 6.0)) {
 			target = null;

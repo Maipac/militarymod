@@ -1,6 +1,7 @@
 package de.militarymod.client;
 
 import de.militarymod.entity.GunshipEntity;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
@@ -45,6 +46,10 @@ final class GunshipAim {
 			track = null;
 			shipId = ship.getId();
 			seat = s;
+			if (s > GunshipEntity.SEAT_PILOT && !mc.options.getCameraType().isFirstPerson()) {
+				// a weapon station looks through its sensor camera: zoom and stabilisation need the first-person view
+				mc.options.setCameraType(CameraType.FIRST_PERSON);
+			}
 		}
 		if (s <= GunshipEntity.SEAT_PILOT) {
 			track = null;
