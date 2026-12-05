@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "T": "minecraft:tnt",
+    "G": "minecraft:gunpowder",
+    "C": "minecraft:copper_ingot"
+  },
+  "pattern": [
+    "STS",
+    "SGS",
+    "SCS"
+  ],
+  "result": {
+    "id": "militarymod:howitzer_shell",
+    "count": 2
+  }
+}

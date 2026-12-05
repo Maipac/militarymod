@@ -18,7 +18,8 @@ OTHER = ['steel_ingot', 'gun_barrel', 'gun_mechanism', 'electronics', 'bullet_9m
          'smg_magazine', 'rifle_magazine', 'sniper_magazine', 'artillery_radio', 'tank',
          'cruise_missile', 'ballistic_missile', 'target_designator',
          'interceptor', 'missile_truck', 'nuclear_warhead', 'icbm',
-         'spy_satellite', 'fighter_jet', 'aircraft_bomb', 'aircraft_carrier']
+         'spy_satellite', 'fighter_jet', 'aircraft_bomb', 'aircraft_carrier',
+         'gunship', 'bofors_shell', 'howitzer_shell']
 
 # --- models
 write(f'assets/{NS}/models/item/gun.json', {
@@ -74,6 +75,9 @@ names = {
     'fighter_jet': ('Fighter Jet', 'Kampfjet'),
     'aircraft_bomb': ('Aircraft Bomb', 'Fliegerbombe'),
     'aircraft_carrier': ('Aircraft Carrier', 'Flugzeugträger'),
+    'gunship': ('Gunship', 'Gunship'),
+    'bofors_shell': ('40 mm Shell', '40-mm-Granate'),
+    'howitzer_shell': ('105 mm Shell', '105-mm-Granate'),
 }
 extra = {
     'itemGroup.militarymod.arsenal': ('Military Arsenal', 'Militär-Arsenal'),
@@ -192,6 +196,45 @@ extra = {
     'block.militarymod.catapult': ('Steam Catapult', 'Dampfkatapult'),
     'entity.militarymod.fighter_jet': ('Fighter Jet', 'Kampfjet'),
     'entity.militarymod.aircraft_bomb': ('Aircraft Bomb', 'Fliegerbombe'),
+    'entity.militarymod.gunship': ('Gunship', 'Gunship'),
+    'entity.militarymod.bofors_shell': ('40 mm Shell', '40-mm-Granate'),
+    'entity.militarymod.howitzer_shell': ('105 mm Shell', '105-mm-Granate'),
+    'key.militarymod.gunship_seat': ('Gunship: change seat', 'Gunship: Platz wechseln'),
+    'key.militarymod.gunship_autopilot': ('Gunship: autopilot', 'Gunship: Autopilot'),
+    'gunship.militarymod.seat.0': ('Pilot', 'Pilot'),
+    'gunship.militarymod.seat.1': ('25 mm Gatling', '25-mm-Gatling'),
+    'gunship.militarymod.seat.2': ('40 mm Bofors', '40-mm-Bofors'),
+    'gunship.militarymod.seat.3': ('105 mm howitzer', '105-mm-Haubitze'),
+    'gunship.militarymod.seat.4': ('Fire control', 'Feuerleitstand'),
+    'message.militarymod.gunship_seat': ('Station: %s', 'Platz: %s'),
+    'message.militarymod.gunship_no_seat': ('All other stations are taken', 'Alle anderen Plätze sind besetzt'),
+    'message.militarymod.gunship_autopilot_took_over': ('Autopilot took over – circling to the left', 'Autopilot übernimmt – fliegt eine Linkskurve um das Ziel'),
+    'message.militarymod.gunship_autopilot_on': ('Autopilot on – orbiting to the left', 'Autopilot an – Linkskurve um das Ziel'),
+    'message.militarymod.gunship_autopilot_off': ('Autopilot off', 'Autopilot aus'),
+    'message.militarymod.gunship_autopilot_low': ('Autopilot needs at least %s blocks of altitude', 'Autopilot braucht mindestens %s Blöcke Höhe'),
+    'message.militarymod.gunship_need_pilot': ('Nobody in the cockpit – the autopilot stays on', 'Niemand im Cockpit – der Autopilot bleibt an'),
+    'message.militarymod.gunship_orbit_set': ('New orbit: X %s Z %s', 'Neuer Orbit: X %s Z %s'),
+    'message.militarymod.gunship_out_of_arc': ('Out of the field of fire – the guns only cover the left side', 'Außerhalb des Schussfelds – die Geschütze decken nur die linke Seite ab'),
+    'message.militarymod.gunship_stores': ('Gatling %s · Bofors %s · 105 mm %s · Rockets %s', 'Gatling %s · Bofors %s · 105 mm %s · Raketen %s'),
+    'message.militarymod.gunship_empty.1': ('Gatling empty – right-click the gunship with .50 BMG rounds', 'Gatling leer – Gunship mit .50-BMG-Patronen rechtsklicken'),
+    'message.militarymod.gunship_empty.2': ('Bofors empty – right-click the gunship with 40 mm shells', 'Bofors leer – Gunship mit 40-mm-Granaten rechtsklicken'),
+    'message.militarymod.gunship_empty.3': ('Howitzer empty – right-click the gunship with 105 mm shells', 'Haubitze leer – Gunship mit 105-mm-Granaten rechtsklicken'),
+    'message.militarymod.gunship_empty.4': ('No rockets – right-click the gunship with rockets', 'Keine Raketen – Gunship mit Raketen rechtsklicken'),
+    'hud.militarymod.gunship.crew': ('crew %s/%s', 'Besatzung %s/%s'),
+    'hud.militarymod.gunship.autopilot_on': ('AUTOPILOT · orbit X %s Z %s · altitude %s', 'AUTOPILOT · Orbit X %s Z %s · Höhe %s'),
+    'hud.militarymod.gunship.autopilot_off': ('Autopilot off', 'Autopilot aus'),
+    'hud.militarymod.gunship.ammo': ('Ammunition %s/%s', 'Munition %s/%s'),
+    'hud.militarymod.gunship.range': ('Range %s m', 'Entfernung %s m'),
+    'hud.militarymod.gunship.zoom': ('TV ×%s [mouse wheel]', 'TV ×%s [Mausrad]'),
+    'hud.militarymod.gunship.reload': ('RELOADING', 'LÄDT'),
+    'hud.militarymod.gunship.out_of_arc': ('OUT OF FIELD OF FIRE – LOOK LEFT', 'AUSSERHALB SCHUSSFELD – NACH LINKS SCHAUEN'),
+    'hud.militarymod.gunship.out_of_arc_rockets': ('ROCKETS CANNOT FIRE BACKWARDS', 'RAKETEN KÖNNEN NICHT NACH HINTEN'),
+    'hud.militarymod.gunship.pilot': ('%s km/h · Y %s · Thrust %s%% · Hull %s/%s', '%s km/h · Y %s · Schub %s%% · Rumpf %s/%s'),
+    'hud.militarymod.gunship.keys_pilot': ('W/S thrust · mouse steers · %2$s autopilot · %1$s change seat · right-click radar', 'W/S Schub · Maus lenkt · %2$s Autopilot · %1$s Platz wechseln · Rechtsklick Radar'),
+    'hud.militarymod.gunship.keys_gunner': ('Left-click fire · mouse wheel zoom · %1$s change seat', 'Linksklick Feuer · Mausrad Zoom · %1$s Platz wechseln'),
+    'hud.militarymod.gunship.keys_command': ('Left-click rocket · right-click radar · %2$s autopilot · %1$s change seat', 'Linksklick Rakete · Rechtsklick Radar · %2$s Autopilot · %1$s Platz wechseln'),
+    'screen.militarymod.radar.gunship_title': ('GUNSHIP FIRE CONTROL %s %s %s', 'GUNSHIP-FEUERLEITUNG %s %s %s'),
+    'screen.militarymod.radar.orbit_hint': ('Click on the scope: new orbit centre for the autopilot', 'Klick ins Radar: neues Orbit-Zentrum für den Autopiloten'),
     'hud.militarymod.slot.satellite': ('Satellite', 'Satellit'),
     'key.militarymod.jet_weapon': ('Jet: switch weapon', 'Jet: Waffe wechseln'),
     'hud.militarymod.jet': ('%s km/h · Y %s · Thrust %s%% · %s · Cannon %s · Hull %s/%s', '%s km/h · Y %s · Schub %s%% · %s · MG %s · Rumpf %s/%s'),
@@ -262,6 +305,11 @@ extra = {
     'tooltip.militarymod.jet_hint1': ('Right-click on ground (or a carrier deck) to place · right-click to board', 'Rechtsklick auf Boden (oder Trägerdeck): abstellen · Rechtsklick: einsteigen'),
     'tooltip.militarymod.jet_hint2': ('W/S thrust · mouse steers · take off at about 65 km/h, pull the nose up', 'W/S Schub · Maus lenkt · ab ca. 65 km/h die Nase hochziehen und abheben'),
     'tooltip.militarymod.jet_hint3': ('Left-click cannon (.50 BMG) · right-click rocket/bomb · V switches', 'Linksklick MG (.50 BMG) · Rechtsklick Rakete/Bombe · V wechselt'),
+    'tooltip.militarymod.gunship_hint1': ('Right-click on a runway to place · right-click to board (5 stations)', 'Rechtsklick auf eine Startbahn: abstellen · Rechtsklick: einsteigen (5 Plätze)'),
+    'tooltip.militarymod.gunship_hint2': ('Pilot: W/S thrust, mouse steers, take off at about 45 km/h · H autopilot', 'Pilot: W/S Schub, Maus lenkt, Abheben ab ca. 45 km/h · H Autopilot'),
+    'tooltip.militarymod.gunship_hint3': ('Autopilot circles a point to the left – G moves you to the guns', 'Autopilot kreist links um einen Punkt – mit G zu den Geschützen wechseln'),
+    'tooltip.militarymod.gunship_hint4': ('25 mm Gatling · 40 mm Bofors · 105 mm howitzer · fire control with radar and rockets', '25-mm-Gatling · 40-mm-Bofors · 105-mm-Haubitze · Feuerleitstand mit Radar und Raketen'),
+    'tooltip.militarymod.gunship_hint5': ('Load: .50 BMG, 40 mm / 105 mm shells, rockets · iron block repairs · sneak + empty hand packs up', 'Laden: .50 BMG, 40-/105-mm-Granaten, Raketen · Eisenblock repariert · Schleichen + leere Hand: einpacken'),
     'tooltip.militarymod.jet_hint4': ('Load: right-click with rockets / bombs · iron block repairs · sneak + empty hand packs up', 'Laden: mit Raketen/Bomben rechtsklicken · Eisenblock repariert · Schleichen + leere Hand: einpacken'),
     'tooltip.militarymod.carrier_hint1': ('Right-click on open sea: the carrier is launched in front of you', 'Rechtsklick auf offenes Meer: der Träger läuft vor dir vom Stapel'),
     'tooltip.militarymod.carrier_hint2': ('Flight deck with catapults, hangar, bridge and radar', 'Flugdeck mit Katapulten, Hangar, Brücke und Radar'),
@@ -496,5 +544,8 @@ shaped('satellite_terminal', ['GGG', 'EYE', 'SDS'], {'G': 'minecraft:glass_pane'
 shaped('catapult', ['SPS', 'III'], {'S': S, 'P': 'minecraft:piston', 'I': 'minecraft:iron_ingot'}, 4)
 shaped('fighter_jet', [' E ', 'SIS', 'FBF'], {'E': E, 'S': S, 'I': 'minecraft:iron_block', 'F': 'minecraft:blast_furnace', 'B': B})
 shaped('aircraft_bomb', ['S', 'T', 'T'], {'S': S, 'T': 'minecraft:tnt'}, 2)
+shaped('gunship', ['SRS', 'JIJ', 'BCB'], {'S': S, 'R': 'radar_station', 'J': 'fighter_jet', 'I': 'minecraft:iron_block', 'B': B, 'C': 'command_center'})
+shaped('bofors_shell', [' S ', 'SGS', ' C '], {'S': S, 'G': 'minecraft:gunpowder', 'C': 'minecraft:copper_ingot'}, 4)
+shaped('howitzer_shell', ['STS', 'SGS', 'SCS'], {'S': S, 'T': 'minecraft:tnt', 'G': 'minecraft:gunpowder', 'C': 'minecraft:copper_ingot'}, 2)
 shaped('aircraft_carrier', ['SRS', 'CBC', 'III'], {'S': S, 'R': 'radar_station', 'C': 'catapult', 'B': 'minecraft:oak_boat', 'I': 'minecraft:iron_block'})
 print('ok')

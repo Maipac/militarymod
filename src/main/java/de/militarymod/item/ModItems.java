@@ -75,6 +75,9 @@ public final class ModItems {
 	public static final Item FIGHTER_JET = register("fighter_jet", JetItem::new, new Item.Properties().rarity(Rarity.EPIC));
 	public static final Item AIRCRAFT_BOMB = register("aircraft_bomb", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
 	public static final Item AIRCRAFT_CARRIER = register("aircraft_carrier", CarrierItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
+	public static final Item GUNSHIP = register("gunship", GunshipItem::new, new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item BOFORS_SHELL = register("bofors_shell", Item::new, new Item.Properties().stacksTo(64).rarity(Rarity.UNCOMMON));
+	public static final Item HOWITZER_SHELL = register("howitzer_shell", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
 
 	public static final ResourceKey<CreativeModeTab> TAB_KEY = ResourceKey.create(Registries.CREATIVE_MODE_TAB, MilitaryMod.id("arsenal"));
 

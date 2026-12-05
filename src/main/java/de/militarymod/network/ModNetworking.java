@@ -113,11 +113,20 @@ public final class ModNetworking {
 	}
 
 	/** Server -> client: radar picture (opens the radar screen or refreshes it). */
-	public record RadarDataPayload(BlockPos pos, java.util.List<RadarContact> contacts) implements CustomPacketPayload {
+	/**
+	 * Radar picture. {@code entityId} is -1 for a radar station, otherwise the gunship whose fire-control radar it is;
+	 * for a gunship on autopilot {@code orbitDx/orbitDz} give the orbit centre relative to it (NaN without autopilot).
+	 */
+	public record RadarDataPayload(BlockPos pos, java.util.List<RadarContact> contacts, int entityId, float orbitDx, float orbitDz, float orbitRadius)
+		implements CustomPacketPayload {
 		public static final Type<RadarDataPayload> TYPE = new Type<>(MilitaryMod.id("radar_data"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, RadarDataPayload> CODEC = StreamCodec.composite(
 			BlockPos.STREAM_CODEC, RadarDataPayload::pos,
 			RadarContact.STREAM_CODEC.apply(ByteBufCodecs.list(256)), RadarDataPayload::contacts,
+			ByteBufCodecs.VAR_INT, RadarDataPayload::entityId,
+			ByteBufCodecs.FLOAT, RadarDataPayload::orbitDx,
+			ByteBufCodecs.FLOAT, RadarDataPayload::orbitDz,
+			ByteBufCodecs.FLOAT, RadarDataPayload::orbitRadius,
 			RadarDataPayload::new);
 
 		@Override
@@ -127,10 +136,10 @@ public final class ModNetworking {
 	}
 
 	/** Client -> server: the radar screen asks for a fresh picture. */
-	public record RadarRequestPayload(BlockPos pos) implements CustomPacketPayload {
+	public record RadarRequestPayload(BlockPos pos, int entityId) implements CustomPacketPayload {
 		public static final Type<RadarRequestPayload> TYPE = new Type<>(MilitaryMod.id("radar_request"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, RadarRequestPayload> CODEC = StreamCodec.composite(
-			BlockPos.STREAM_CODEC, RadarRequestPayload::pos, RadarRequestPayload::new);
+			BlockPos.STREAM_CODEC, RadarRequestPayload::pos, ByteBufCodecs.VAR_INT, RadarRequestPayload::entityId, RadarRequestPayload::new);
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {
@@ -222,6 +231,38 @@ public final class ModNetworking {
 	public static final int JET_SWITCH = 2;
 	public static final int JET_CRASH = 3;
 
+	public static final int GUNSHIP_FIRE = 0;
+	public static final int GUNSHIP_SEAT = 1;
+	public static final int GUNSHIP_AUTOPILOT = 2;
+	public static final int GUNSHIP_RADAR = 3;
+
+	/** Client -> server: a gunship crew action (fire, change seat, autopilot, radar). */
+	public record GunshipControlPayload(int action) implements CustomPacketPayload {
+		public static final Type<GunshipControlPayload> TYPE = new Type<>(MilitaryMod.id("gunship_control"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, GunshipControlPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, GunshipControlPayload::action, GunshipControlPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client -> server: new orbit centre picked on the gunship's radar. */
+	public record GunshipOrbitPayload(int entityId, int x, int z) implements CustomPacketPayload {
+		public static final Type<GunshipOrbitPayload> TYPE = new Type<>(MilitaryMod.id("gunship_orbit"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, GunshipOrbitPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, GunshipOrbitPayload::entityId,
+			ByteBufCodecs.VAR_INT, GunshipOrbitPayload::x,
+			ByteBufCodecs.VAR_INT, GunshipOrbitPayload::z,
+			GunshipOrbitPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Client -> server: weapon controls of the fighter jet the player is flying. */
 	public record JetControlPayload(int action) implements CustomPacketPayload {
 		public static final Type<JetControlPayload> TYPE = new Type<>(MilitaryMod.id("jet_control"));
@@ -243,6 +284,8 @@ public final class ModNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(TruckConsolePayload.TYPE, TruckConsolePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenConsolePayload.TYPE, OpenConsolePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(RadarRequestPayload.TYPE, RadarRequestPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(GunshipControlPayload.TYPE, GunshipControlPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(GunshipOrbitPayload.TYPE, GunshipOrbitPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(RadarDataPayload.TYPE, RadarDataPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenSatellitePayload.TYPE, OpenSatellitePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SatelliteActionPayload.TYPE, SatelliteActionPayload.CODEC);
@@ -253,9 +296,27 @@ public final class ModNetworking {
 
 		ServerPlayNetworking.registerGlobalReceiver(RadarRequestPayload.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
-			if (player.blockPosition().closerThan(payload.pos(), 10.0)
+			if (payload.entityId() >= 0) {
+				if (player.getVehicle() instanceof de.militarymod.entity.GunshipEntity ship && ship.getId() == payload.entityId()
+					&& player.level() instanceof net.minecraft.server.level.ServerLevel level) {
+					int seat = ship.seatOf(player);
+					if (seat == de.militarymod.entity.GunshipEntity.SEAT_PILOT || seat == de.militarymod.entity.GunshipEntity.SEAT_COMMAND) {
+						ship.sendRadar(level, player);
+					}
+				}
+			} else if (player.blockPosition().closerThan(payload.pos(), 10.0)
 				&& player.level().getBlockEntity(payload.pos()) instanceof de.militarymod.block.RadarStationBlockEntity radar) {
 				radar.sendScreen(player);
+			}
+		});
+		ServerPlayNetworking.registerGlobalReceiver(GunshipControlPayload.TYPE, (payload, context) -> {
+			if (context.player().getVehicle() instanceof de.militarymod.entity.GunshipEntity ship) {
+				ship.control(context.player(), payload.action());
+			}
+		});
+		ServerPlayNetworking.registerGlobalReceiver(GunshipOrbitPayload.TYPE, (payload, context) -> {
+			if (context.player().getVehicle() instanceof de.militarymod.entity.GunshipEntity ship && ship.getId() == payload.entityId()) {
+				ship.setOrbit(context.player(), payload.x() + 0.5, payload.z() + 0.5);
 			}
 		});
 		ServerPlayNetworking.registerGlobalReceiver(SatelliteActionPayload.TYPE, (payload, context) ->

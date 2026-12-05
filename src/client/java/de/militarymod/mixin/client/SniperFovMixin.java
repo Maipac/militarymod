@@ -1,5 +1,6 @@
 package de.militarymod.mixin.client;
 
+import de.militarymod.client.GunshipView;
 import de.militarymod.client.ScopeState;
 import net.minecraft.client.player.AbstractClientPlayer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,6 +16,8 @@ public abstract class SniperFovMixin {
 		AbstractClientPlayer self = (AbstractClientPlayer) (Object) this;
 		if (firstPerson && ScopeState.sniperScoped(self)) {
 			cir.setReturnValue(1.0F / ScopeState.zoom());
+		} else if (firstPerson && GunshipView.atStation(self)) {
+			cir.setReturnValue(1.0F / GunshipView.zoom());
 		}
 	}
 }

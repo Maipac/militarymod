@@ -16,22 +16,58 @@ import net.minecraft.util.Mth;
 /** Live radar scope of a radar station; refreshes once a second. */
 public class RadarScreen extends Screen {
 	private static final int PANEL_W = 150;
-	private final BlockPos pos;
+	private BlockPos pos;
+	private final int entityId;
 	private List<ModNetworking.RadarContact> contacts;
+	private float orbitDx;
+	private float orbitDz;
+	private float orbitRadius;
 	private int ticks;
 
 	public RadarScreen(ModNetworking.RadarDataPayload data) {
 		super(Component.translatable("screen.militarymod.radar"));
-		this.pos = data.pos();
-		this.contacts = data.contacts();
+		this.entityId = data.entityId();
+		update(data);
 	}
 
-	public BlockPos pos() {
-		return pos;
+	/** Whether a radar update belongs to this screen (same station, or same gunship). */
+	public boolean matches(ModNetworking.RadarDataPayload data) {
+		return entityId >= 0 ? data.entityId() == entityId : data.entityId() < 0 && data.pos().equals(pos);
 	}
 
 	public void update(ModNetworking.RadarDataPayload data) {
+		this.pos = data.pos();
 		this.contacts = data.contacts();
+		this.orbitDx = data.orbitDx();
+		this.orbitDz = data.orbitDz();
+		this.orbitRadius = data.orbitRadius();
+	}
+
+	private boolean gunship() {
+		return entityId >= 0;
+	}
+
+	@Override
+	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+		if (gunship()) {
+			int size = scopeSize();
+			int cx = scopeLeft() + size / 2;
+			int cy = scopeTop() + size / 2;
+			int radius = size / 2 - 2;
+			double dx = event.x() - cx;
+			double dy = event.y() - cy;
+			if (dx * dx + dy * dy <= radius * radius) {
+				// new orbit centre for the autopilot
+				int x = pos.getX() + (int) Math.round(dx / radius * RadarStationBlockEntity.RANGE);
+				int z = pos.getZ() + (int) Math.round(dy / radius * RadarStationBlockEntity.RANGE);
+				ClientPlayNetworking.send(new ModNetworking.GunshipOrbitPayload(entityId, x, z));
+				ClientPlayNetworking.send(new ModNetworking.RadarRequestPayload(pos, entityId));
+				net.minecraft.client.Minecraft.getInstance().getSoundManager().play(
+					net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.4F));
+				return true;
+			}
+		}
+		return super.mouseClicked(event, doubleClick);
 	}
 
 	private int scopeSize() {
@@ -56,7 +92,7 @@ public class RadarScreen extends Screen {
 	@Override
 	public void tick() {
 		if (++ticks % 20 == 0) {
-			ClientPlayNetworking.send(new ModNetworking.RadarRequestPayload(pos));
+			ClientPlayNetworking.send(new ModNetworking.RadarRequestPayload(pos, entityId));
 		}
 	}
 
@@ -119,11 +155,22 @@ public class RadarScreen extends Screen {
 				hovered.add(c);
 			}
 		}
+		if (gunship() && !Float.isNaN(orbitDx)) {
+			// autopilot orbit
+			int ox = cx + Math.round(orbitDx / RadarStationBlockEntity.RANGE * radius);
+			int oz = cy + Math.round(orbitDz / RadarStationBlockEntity.RANGE * radius);
+			circle(g, ox, oz, Math.max(2, Math.round(orbitRadius / RadarStationBlockEntity.RANGE * radius)), 0xFF40C0FF);
+			g.fill(ox - 3, oz - 3, ox + 4, oz - 2, 0xFF40C0FF);
+			g.fill(ox - 3, oz + 3, ox + 4, oz + 4, 0xFF40C0FF);
+			g.fill(ox - 3, oz - 3, ox - 2, oz + 4, 0xFF40C0FF);
+			g.fill(ox + 3, oz - 3, ox + 4, oz + 4, 0xFF40C0FF);
+		}
 		g.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFFFFFFFF);
 		g.text(this.font, "N", cx - 2, top - 10, 0xFF60FF60, false);
 
 		// title
-		g.text(this.font, Component.translatable("screen.militarymod.radar.title", pos.getX(), pos.getY(), pos.getZ()), left, top - 14, 0xFF60FF60, false);
+		g.text(this.font, Component.translatable(gunship() ? "screen.militarymod.radar.gunship_title" : "screen.militarymod.radar.title",
+			pos.getX(), pos.getY(), pos.getZ()), left, top - 14, 0xFF60FF60, false);
 
 		// side panel: alarm, legend, contact list
 		int l = left + size + 12;
@@ -145,6 +192,13 @@ public class RadarScreen extends Screen {
 		y += 6;
 		List<ModNetworking.RadarContact> sorted = new ArrayList<>(contacts);
 		sorted.sort(Comparator.comparingInt(ModNetworking.RadarContact::type).thenComparingDouble(c -> c.dx() * c.dx() + c.dz() * c.dz()));
+		if (gunship()) {
+			for (var hintLine : this.font.split(Component.translatable("screen.militarymod.radar.orbit_hint"), PANEL_W)) {
+				g.text(this.font, hintLine, l, y, 0xFF40C0FF, false);
+				y += 10;
+			}
+			y += 4;
+		}
 		int maxLines = Math.max(0, (top + size - 26 - y) / 10);
 		for (int i = 0; i < Math.min(maxLines, sorted.size()); i++) {
 			ModNetworking.RadarContact c = sorted.get(i);

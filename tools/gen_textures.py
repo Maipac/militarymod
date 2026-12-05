@@ -1134,4 +1134,112 @@ for y in range(SC):
         spx.append((0, 0, 0, 255) if hit else (0, 0, 0, 0))
 write_png(os.path.join(ROOT, 'misc', 'sniper_scope.png'), SC, SC, spx)
 
+
+# =====================================================================================
+# ---- v1.3: gunship ----
+S3 = {}
+S3['gunship'] = [
+"................",
+".......kk.......",
+"......kllk......",
+"......kgek......",
+"......kglk......",
+".kk.kk.kglk.kk.kk",
+"kLLkkLkglkkLkkLLk",
+"kllllllgglllllllk",
+".kkkkkkglgkkkkkk.",
+"......kglk......",
+"......kglk......",
+"......kglk......",
+".......kglk.....",
+"....kkkkglkkkk..",
+"....kllllllllk..",
+".....kkkkkkkk..."]
+S3['bofors_shell'] = [
+"................",
+"................",
+".......kk.......",
+"......kddk......",
+"......kdgk......",
+"......kddk......",
+".....kryrRk.....",
+".....kyyyYk.....",
+".....kyFyYk.....",
+".....kyyyYk.....",
+".....kyFyYk.....",
+".....kyyyYk.....",
+".....kYYYYk.....",
+"......kkkk......",
+"................",
+"................"]
+S3['howitzer_shell'] = [
+"................",
+"......kkk.......",
+".....kdgdk......",
+".....kgldk......",
+"....kdgldk......",
+"....koooOk......",
+"....kPooOk......",
+"....kPooOk......",
+"....kyyyYk......",
+"....kyFyYk......",
+"....kyyyYk......",
+"....kyFyYk......",
+"....kyyyYk......",
+"....kYYYYk......",
+".....kkkk.......",
+"................"]
+for n, rows in S3.items():
+    rows = [r[:16] for r in rows]
+    sprite(n, rows)
+
+# gunship entity texture (256x256), regions match GunshipModel UVs
+random.seed(130)
+GW = 256
+def gs_grey(x, y):
+    v = random.randint(-3, 3)
+    c = (72 + v, 76 + v, 80 + v)
+    if x % 12 == 0 or y % 14 == 0:
+        c = (60 + v, 63 + v, 67 + v)
+    return c + (255,)
+gpx = [gs_grey(x, y) for y in range(GW) for x in range(GW)]
+def gfill(x0, y0, x1, y1, fn):
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            gpx[y * GW + x] = fn(x, y)
+def gs_dark(x, y):
+    v = random.randint(-3, 3)
+    return (40 + v, 42 + v, 45 + v, 255)
+# portholes along both fuselage sides (west face 0..44, east face 68..112, rows 44..70)
+for x0 in (0, 68):
+    for k in range(4):
+        cx = x0 + 6 + k * 11
+        gfill(cx, 50, cx + 3, 53, lambda x, y: (24, 30, 38, 255))
+# cockpit glazing: dark glass with frames
+gfill(104, 72, 168, 88, lambda x, y: (70, 74, 78, 255) if x % 6 == 0 or y in (72, 87) else (24, 34, 48, 255))
+# radome
+gfill(64, 72, 104, 92, lambda x, y: (52, 55, 58, 255))
+# engine nacelles slightly lighter, dark exhaust band
+gfill(136, 104, 228, 152, lambda x, y: (34, 32, 30, 255) if 140 <= y < 144 else gs_grey(x, y)[:3] + (255,) if True else None)
+# propellers: dark blades, yellow tips
+gfill(184, 170, 190, 199, lambda x, y: (220, 190, 40, 255) if y < 172 or y > 196 else (28, 28, 30, 255))
+gfill(192, 170, 250, 173, lambda x, y: (220, 190, 40, 255) if x < 195 or x > 246 else (28, 28, 30, 255))
+# guns: dark gun metal, blackened muzzles
+gfill(0, 208, 64, 220, gs_dark)
+gfill(66, 208, 138, 224, gs_dark)
+gfill(140, 208, 246, 232, gs_dark)
+# sensor turret with lens
+def sensor(x, y):
+    if (x - 16) ** 2 + (y - 229) ** 2 < 6:
+        return (60, 140, 210, 255)
+    return gs_dark(x, y)
+gfill(0, 222, 32, 236, sensor)
+# rocket pods: olive with white noses
+gfill(118, 234, 158, 254, lambda x, y: (230, 230, 232, 255) if x < 122 else (78, 88, 50, 255))
+# wheels
+gfill(92, 226, 116, 240, lambda x, y: (20, 20, 22, 255))
+# tail fin: dark band near the top and a small yellow stripe
+gfill(176, 0, 246, 84, lambda x, y: (46, 48, 52, 255) if 34 <= y < 40 else ((210, 170, 40, 255) if 44 <= y < 46 else gs_grey(x, y)))
+write_png(os.path.join(ROOT, 'entity', 'gunship.png'), GW, GW, gpx)
+
 print('generated', len(S), 'item textures + block, tank and missile textures')

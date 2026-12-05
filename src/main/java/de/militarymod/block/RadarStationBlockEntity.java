@@ -72,9 +72,14 @@ public class RadarStationBlockEntity extends BlockEntity {
 	}
 
 	public List<ModNetworking.RadarContact> scan(ServerLevel level) {
-		Vec3 c = Vec3.atBottomCenterOf(this.worldPosition);
+		return scanAround(level, Vec3.atBottomCenterOf(this.worldPosition), null);
+	}
+
+	/** Radar picture within {@link #RANGE} blocks of {@code c}, positions relative to it; {@code self} is left out. */
+	public static List<ModNetworking.RadarContact> scanAround(ServerLevel level, Vec3 c, @org.jspecify.annotations.Nullable Entity self) {
+		AABB box = new AABB(c.x - RANGE, c.y - 160, c.z - RANGE, c.x + RANGE, c.y + 640, c.z + RANGE);
 		List<ModNetworking.RadarContact> out = new ArrayList<>();
-		List<Entity> entities = level.getEntities((Entity) null, scanBox(), e -> e.isAlive() && radarType(e) >= 0
+		List<Entity> entities = level.getEntities(self, box, e -> e.isAlive() && radarType(e) >= 0
 			&& (e.getX() - c.x) * (e.getX() - c.x) + (e.getZ() - c.z) * (e.getZ() - c.z) <= RANGE * RANGE);
 		entities.sort(Comparator.comparingInt(RadarStationBlockEntity::radarType));
 		for (Entity e : entities) {
@@ -104,7 +109,7 @@ public class RadarStationBlockEntity extends BlockEntity {
 		if (e instanceof InterceptorMissile || e instanceof ExplosiveProjectile) {
 			return TYPE_ROCKET;
 		}
-		if (e instanceof FighterJetEntity) {
+		if (e instanceof FighterJetEntity || e instanceof de.militarymod.entity.GunshipEntity) {
 			return TYPE_AIRCRAFT;
 		}
 		if (e instanceof TankEntity || e instanceof MissileTruckEntity) {
@@ -121,7 +126,7 @@ public class RadarStationBlockEntity extends BlockEntity {
 
 	public void sendScreen(ServerPlayer player) {
 		if (player.level() instanceof ServerLevel level) {
-			ServerPlayNetworking.send(player, new ModNetworking.RadarDataPayload(this.worldPosition, scan(level)));
+			ServerPlayNetworking.send(player, new ModNetworking.RadarDataPayload(this.worldPosition, scan(level), -1, Float.NaN, Float.NaN, 0.0F));
 		}
 	}
 }

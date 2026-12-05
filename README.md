@@ -25,6 +25,15 @@ Die Waffen werden über Magazine nachgeladen (Pistole, MP, STANAG, Scharfschütz
   - Wer in der Luft aussteigt, wird mit dem Schleudersitz herauskatapultiert und schwebt langsam zu Boden.
 - **Dampfkatapult**: Ein Jet, der mit mehr als halbem Schub auf diesem Block steht, ist sofort auf Startgeschwindigkeit.
 
+**Gunship (AC-130-artig)**
+- Viermotorige fliegende Feuerleitzentrale mit 5 Plätzen. Rechtsklick steigt ein, **G** wechselt zum nächsten freien Platz.
+  - **Pilot**: W/S regeln den Schub, gelenkt wird mit der Maus. Abheben ab etwa 45 km/h, Höchstgeschwindigkeit etwa 83 km/h.
+  - **25-mm-Gatling**, **40-mm-Bofors** und **105-mm-Haubitze**: Linksklick feuert, das Mausrad zoomt die Sensorkamera (×1 bis ×8). Die Geschütze decken nur die linke Seite ab.
+  - **Feuerleitstand**: Linksklick feuert Raketen. Rechtsklick öffnet das Radar, ein Klick ins Radarbild legt einen neuen Orbit fest.
+- **Autopilot** (**H**, für Pilot und Feuerleitstand, ab 10 Blöcken Höhe): Das Gunship fliegt eine Linkskurve mit 44 Blöcken Radius um einen Punkt, mindestens 30 Blöcke über dem Boden. So zeigen die Geschütze ständig aufs Ziel und alle Spieler können an die Waffen. Verlässt der Pilot in der Luft das Cockpit, übernimmt der Autopilot automatisch.
+- Beladen: Rechtsklick mit .50-BMG-Patronen (4 Gatling-Schuss pro Patrone, bis 1000), 40-mm-Granaten (bis 120), 105-mm-Granaten (bis 40) oder Raketen (bis 16). Ein Eisenblock repariert. Schleichen + leere Hand packt das Gunship samt Munition wieder ein.
+- Wer in der Luft aussteigt, schwebt langsam zu Boden. Ohne Pilot und Autopilot gleitet das Gunship zu Boden. Zu langsam, zu hart aufgesetzt oder gegen eine Wand geflogen, stürzt es ab.
+
 **Flugzeugträger**
 - Liegt als Struktur in Ozeanen vor Anker: etwa 96 Blöcke lang, mit Flugdeck, zwei Katapulten, Hangar, Brücke, Radar, einem geparkten Kampfjet und einer Kiste voller Nachschub.
 - Mit dem Item **Flugzeugträger** kannst du selbst einen auf offenes Meer setzen.
@@ -84,6 +93,9 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - **Fliegerbombe** (×2): Stahl, 2 TNT
 - **Dampfkatapult** (×4): 2 Stahl, Kolben, 3 Eisenbarren
 - **Flugzeugträger**: 2 Stahl, Radarstation, 2 Dampfkatapulte, Eichenboot, 3 Eisenblöcke
+- **Gunship**: 2 Stahl, Radarstation, 2 Kampfjets, Eisenblock, 2 Waffenläufe, Kommandozentrale
+- **40-mm-Granate** (×4): 3 Stahl, Schwarzpulver, Kupferbarren
+- **105-mm-Granate** (×2): 6 Stahl, TNT, Schwarzpulver, Kupferbarren
 
 ## Voraussetzungen
 

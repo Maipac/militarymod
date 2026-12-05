@@ -1,5 +1,6 @@
 package de.militarymod.mixin.client;
 
+import de.militarymod.client.GunshipView;
 import de.militarymod.client.ScopeState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
@@ -16,6 +17,9 @@ public abstract class SniperScrollMixin {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.gui.screen() == null && ScopeState.sniperScoped(mc.player) && yoffset != 0.0) {
 			ScopeState.scroll(yoffset);
+			ci.cancel();
+		} else if (mc.gui.screen() == null && GunshipView.atStation(mc.player) && yoffset != 0.0) {
+			GunshipView.scroll(yoffset);
 			ci.cancel();
 		}
 	}

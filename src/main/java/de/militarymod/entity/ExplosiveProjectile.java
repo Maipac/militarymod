@@ -23,7 +23,9 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 		GUIDED_MISSILE(3.5F, 24.0F, 0.0, 240),
 		ARTILLERY_ROCKET(3.5F, 10.0F, 0.03, 300),
 		TANK_SHELL(3.0F, 30.0F, 0.01, 200),
-		BOMB(5.0F, 30.0F, BOMB_GRAVITY, 600);
+		BOMB(5.0F, 30.0F, BOMB_GRAVITY, 600),
+		BOFORS(2.2F, 14.0F, 0.005, 100),
+		HOWITZER(5.5F, 40.0F, 0.012, 160);
 
 		final float power;
 		final float directDamage;
@@ -63,6 +65,8 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 		if (t == ModEntities.ARTILLERY_ROCKET) return Kind.ARTILLERY_ROCKET;
 		if (t == ModEntities.TANK_SHELL) return Kind.TANK_SHELL;
 		if (t == ModEntities.AIRCRAFT_BOMB) return Kind.BOMB;
+		if (t == ModEntities.BOFORS_SHELL) return Kind.BOFORS;
+		if (t == ModEntities.HOWITZER_SHELL) return Kind.HOWITZER;
 		return Kind.ROCKET;
 	}
 
@@ -79,6 +83,8 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 			case ARTILLERY_ROCKET -> ModItems.ARTILLERY_ROCKET;
 			case TANK_SHELL -> ModItems.TANK_SHELL;
 			case BOMB -> ModItems.AIRCRAFT_BOMB;
+			case BOFORS -> ModItems.BOFORS_SHELL;
+			case HOWITZER -> ModItems.HOWITZER_SHELL;
 		};
 	}
 
@@ -110,7 +116,7 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 			Vec3 v = this.getDeltaMovement();
 			Vec3 back = this.position().subtract(v.scale(0.5));
 			this.level().addParticle(ParticleTypes.LARGE_SMOKE, back.x, back.y, back.z, 0, 0.02, 0);
-			if (kind() != Kind.TANK_SHELL && kind() != Kind.BOMB) {
+			if (kind() != Kind.TANK_SHELL && kind() != Kind.BOMB && kind() != Kind.BOFORS && kind() != Kind.HOWITZER) {
 				this.level().addParticle(ParticleTypes.FLAME, back.x, back.y, back.z, -v.x * 0.1, -v.y * 0.1, -v.z * 0.1);
 			}
 		} else if (this.tickCount > kind().maxLife) {

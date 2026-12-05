@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "R": "militarymod:radar_station",
+    "J": "militarymod:fighter_jet",
+    "I": "minecraft:iron_block",
+    "B": "militarymod:gun_barrel",
+    "C": "militarymod:command_center"
+  },
+  "pattern": [
+    "SRS",
+    "JIJ",
+    "BCB"
+  ],
+  "result": {
+    "id": "militarymod:gunship",
+    "count": 1
+  }
+}
