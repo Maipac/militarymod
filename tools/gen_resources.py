@@ -306,7 +306,7 @@ extra = {
     'tooltip.militarymod.jet_hint2': ('W/S thrust · mouse steers · take off at about 65 km/h, pull the nose up', 'W/S Schub · Maus lenkt · ab ca. 65 km/h die Nase hochziehen und abheben'),
     'tooltip.militarymod.jet_hint3': ('Left-click cannon (.50 BMG) · right-click rocket/bomb · V switches', 'Linksklick MG (.50 BMG) · Rechtsklick Rakete/Bombe · V wechselt'),
     'tooltip.militarymod.gunship_hint1': ('Right-click on a runway to place · right-click to board (5 stations)', 'Rechtsklick auf eine Startbahn: abstellen · Rechtsklick: einsteigen (5 Plätze)'),
-    'tooltip.militarymod.gunship_hint2': ('Pilot: W/S thrust, mouse steers, take off at about 45 km/h · H autopilot', 'Pilot: W/S Schub, Maus lenkt, Abheben ab ca. 45 km/h · H Autopilot'),
+    'tooltip.militarymod.gunship_hint2': ('Pilot: W/S thrust, mouse steers, take off at about 35 km/h · H autopilot', 'Pilot: W/S Schub, Maus lenkt, Abheben ab ca. 35 km/h · H Autopilot'),
     'tooltip.militarymod.gunship_hint3': ('Autopilot circles a point to the left – G moves you to the guns', 'Autopilot kreist links um einen Punkt – mit G zu den Geschützen wechseln'),
     'tooltip.militarymod.gunship_hint4': ('25 mm Gatling · 40 mm Bofors · 105 mm howitzer · fire control with radar and rockets', '25-mm-Gatling · 40-mm-Bofors · 105-mm-Haubitze · Feuerleitstand mit Radar und Raketen'),
     'tooltip.militarymod.gunship_hint5': ('Load: .50 BMG, 40 mm / 105 mm shells, rockets · iron block repairs · sneak + empty hand packs up', 'Laden: .50 BMG, 40-/105-mm-Granaten, Raketen · Eisenblock repariert · Schleichen + leere Hand: einpacken'),

@@ -27,7 +27,7 @@ Die Waffen werden über Magazine nachgeladen (Pistole, MP, STANAG, Scharfschütz
 
 **Gunship (AC-130-artig)**
 - Viermotorige fliegende Feuerleitzentrale mit 5 Plätzen. Rechtsklick steigt ein, **G** wechselt zum nächsten freien Platz.
-  - **Pilot**: W/S regeln den Schub, gelenkt wird mit der Maus. Abheben ab etwa 45 km/h, Höchstgeschwindigkeit etwa 83 km/h.
+  - **Pilot**: W/S regeln den Schub, gelenkt wird mit der Maus. Abheben ab etwa 35 km/h, Höchstgeschwindigkeit etwa 100 km/h. Mit vollem Schub steigt es auch steil, ohne in den Strömungsabriss zu geraten.
   - **25-mm-Gatling**, **40-mm-Bofors** und **105-mm-Haubitze**: Linksklick feuert, das Mausrad zoomt die Sensorkamera (×1 bis ×8). Die Geschütze decken nur die linke Seite ab.
   - **Feuerleitstand**: Linksklick feuert Raketen. Rechtsklick öffnet das Radar, ein Klick ins Radarbild legt einen neuen Orbit fest.
 - **Autopilot** (**H**, für Pilot und Feuerleitstand, ab 10 Blöcken Höhe): Das Gunship fliegt eine Linkskurve mit 44 Blöcken Radius um einen Punkt, mindestens 30 Blöcke über dem Boden. So zeigen die Geschütze ständig aufs Ziel und alle Spieler können an die Waffen. Verlässt der Pilot in der Luft das Cockpit, übernimmt der Autopilot automatisch.

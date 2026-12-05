@@ -67,10 +67,10 @@ public class GunshipEntity extends Mob {
 	public static final int SEAT_HOWITZER = 3;
 	public static final int SEAT_COMMAND = 4;
 
-	public static final double MAX_SPEED = 1.15;
-	public static final double TAKEOFF_SPEED = 0.6;
-	public static final double STALL_SPEED = 0.4;
-	public static final float CRUISE_THROTTLE = 0.7F;
+	public static final double MAX_SPEED = 1.4;
+	public static final double TAKEOFF_SPEED = 0.5;
+	public static final double STALL_SPEED = 0.34;
+	public static final float CRUISE_THROTTLE = 0.6F;
 	public static final double ORBIT_RADIUS = 44.0;
 	private static final double ORBIT_MIN_HEIGHT = 30.0;
 	private static final double AUTOPILOT_MIN_HEIGHT = 10.0;
@@ -146,7 +146,7 @@ public class GunshipEntity extends Mob {
 			.add(Attributes.MOVEMENT_SPEED, 0.1)
 			.add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
 			.add(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE, 1.0)
-			.add(Attributes.STEP_HEIGHT, 0.6)
+			.add(Attributes.STEP_HEIGHT, 1.1)
 			.add(Attributes.CAMERA_DISTANCE, 32.0);
 	}
 
@@ -557,13 +557,13 @@ public class GunshipEntity extends Mob {
 			double altitude = this.entityData.get(DATA_ORBIT_Y);
 			double floor = surfaceAt(this.getX(), this.getZ()) + 18.0;
 			wantedPitch = this.getY() < floor ? -12.0F : (float) Mth.clamp((this.getY() - altitude) * 1.5, -12.0, 12.0);
-			yawRate = 1.3F;
+			yawRate = 1.8F;
 		} else if (pilot != null) {
 			Input keys = pilot.getLastClientInput();
 			if (keys.forward()) {
-				throttle = Math.min(1.0F, throttle + 0.015F);
+				throttle = Math.min(1.0F, throttle + 0.03F);
 			} else if (keys.backward()) {
-				throttle = Math.max(0.0F, throttle - 0.02F);
+				throttle = Math.max(0.0F, throttle - 0.03F);
 			}
 			wantedYaw = pilot.getYRot();
 			wantedPitch = Mth.clamp(pilot.getXRot(), -25.0F, 25.0F);
@@ -595,8 +595,9 @@ public class GunshipEntity extends Mob {
 		this.entityData.set(DATA_ROLL, ground ? roll * 0.8F : roll);
 
 		double target = throttle * MAX_SPEED;
-		speed += (target - speed) * (target > speed ? 0.012 : 0.008);
-		speed += Math.sin(pitch * Mth.DEG_TO_RAD) * 0.02;
+		speed += (target - speed) * (target > speed ? 0.025 : 0.012);
+		// four turboprops: climbing costs little speed, diving gains more
+		speed += Math.sin(pitch * Mth.DEG_TO_RAD) * (pitch < 0.0F ? 0.008 : 0.02);
 		if (ground && throttle < 0.05F) {
 			speed *= 0.95;
 		}
