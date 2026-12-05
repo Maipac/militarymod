@@ -31,6 +31,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
@@ -137,6 +138,13 @@ public class GunshipEntity extends Mob {
 	public GunshipEntity(EntityType<? extends GunshipEntity> type, Level level) {
 		super(type, level);
 		this.setPersistenceRequired();
+		// the vanilla look control levels a mob's pitch every tick, which would keep the nose from ever coming up
+		this.lookControl = new LookControl(this) {
+			@Override
+			protected boolean resetXRotOnTick() {
+				return false;
+			}
+		};
 	}
 
 	public static AttributeSupplier.Builder createAttributes() {
