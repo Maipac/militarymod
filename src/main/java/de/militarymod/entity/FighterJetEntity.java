@@ -61,6 +61,13 @@ public class FighterJetEntity extends Mob {
 	public static final int WEAPON_BOMBS = 1;
 	private static final float CANNON_DAMAGE = 7.0F;
 	private static final double CANNON_RANGE = 160.0;
+	/** Point the renderer pitches and rolls the model around (+Z = forward). */
+	public static final Vec3 MODEL_PIVOT = new Vec3(0.0, 0.8, 0.0);
+	/** Pilot's eye in the cockpit at level flight, just above the canopy. */
+	private static final Vec3 PILOT_EYE = new Vec3(0.0, 1.62, 1.6);
+	/** Where a bomb is released, relative to the jet's position: just under the hitbox. */
+	public static final double BOMB_DROP_Y = -0.6;
+	public static final double BOMB_DROP_VY = -0.1;
 
 	private static final EntityDataAccessor<Integer> DATA_ROCKETS = SynchedEntityData.defineId(FighterJetEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_BOMBS = SynchedEntityData.defineId(FighterJetEntity.class, EntityDataSerializers.INT);
@@ -200,7 +207,14 @@ public class FighterJetEntity extends Mob {
 
 	@Override
 	protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
-		return new Vec3(0.0, 0.55, 1.6).yRot(-this.getYRot() * Mth.DEG_TO_RAD);
+		// The renderer pitches and rolls the model around MODEL_PIVOT. Rotate the pilot's eye the same way so the
+		// camera stays in the cockpit instead of ending up inside the fuselage when the nose goes up or down.
+		Vec3 eye = PILOT_EYE.subtract(MODEL_PIVOT)
+			.zRot(roll * Mth.DEG_TO_RAD)
+			.xRot(-this.getXRot() * Mth.DEG_TO_RAD)
+			.add(MODEL_PIVOT);
+		double eyeAboveSeat = passenger.getEyeHeight() - passenger.getVehicleAttachmentPoint(this).y;
+		return eye.subtract(0.0, eyeAboveSeat, 0.0).yRot(-this.getYRot() * Mth.DEG_TO_RAD);
 	}
 
 	@Override
@@ -461,12 +475,19 @@ public class FighterJetEntity extends Mob {
 				pilot.sendOverlayMessage(Component.translatable("message.militarymod.jet_empty.1").withStyle(ChatFormatting.RED));
 				return;
 			}
+			if (this.onGround() || groundBelow(2)) {
+				// released on the runway it would go off right under the jet
+				pilot.sendOverlayMessage(Component.translatable("message.militarymod.jet_bomb_ground").withStyle(ChatFormatting.RED));
+				return;
+			}
 			this.entityData.set(DATA_BOMBS, bombs() - 1);
-			Vec3 pos = this.position().add(0, -0.4, 0);
+			Vec3 pos = this.position().add(0, BOMB_DROP_Y, 0);
 			ExplosiveProjectile bomb = ExplosiveProjectile.create(ModEntities.AIRCRAFT_BOMB, level, ExplosiveProjectile.Kind.BOMB, pilot, pos);
-			bomb.setDeltaMovement(serverVelocity.add(0, -0.1, 0));
+			bomb.setDeltaMovement(serverVelocity.add(0, BOMB_DROP_VY, 0));
 			level.addFreshEntity(bomb);
 			level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 1.5F, 0.5F);
+			level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.0F, 0.4F);
+			pilot.sendOverlayMessage(Component.translatable("message.militarymod.jet_bomb_away", bombs(), MAX_BOMBS).withStyle(ChatFormatting.YELLOW));
 		}
 	}
 

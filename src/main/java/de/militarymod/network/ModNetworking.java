@@ -186,6 +186,20 @@ public final class ModNetworking {
 		}
 	}
 
+	/** Server -> client: result of a terminal action, shown inside the satellite screen. */
+	public record SatelliteStatusPayload(net.minecraft.network.chat.Component message, boolean ok) implements CustomPacketPayload {
+		public static final Type<SatelliteStatusPayload> TYPE = new Type<>(MilitaryMod.id("satellite_status"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, SatelliteStatusPayload> CODEC = StreamCodec.composite(
+			net.minecraft.network.chat.ComponentSerialization.TRUSTED_STREAM_CODEC, SatelliteStatusPayload::message,
+			ByteBufCodecs.BOOL, SatelliteStatusPayload::ok,
+			SatelliteStatusPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Server -> client: finished reconnaissance image (map colour ids, 128x128) with contacts. */
 	public record SatelliteImagePayload(int x, int z, int scale, byte[] colors, java.util.List<RadarContact> markers) implements CustomPacketPayload {
 		public static final Type<SatelliteImagePayload> TYPE = new Type<>(MilitaryMod.id("satellite_image"));
@@ -234,6 +248,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(SatelliteActionPayload.TYPE, SatelliteActionPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SatelliteProgressPayload.TYPE, SatelliteProgressPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SatelliteImagePayload.TYPE, SatelliteImagePayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(SatelliteStatusPayload.TYPE, SatelliteStatusPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(JetControlPayload.TYPE, JetControlPayload.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(RadarRequestPayload.TYPE, (payload, context) -> {

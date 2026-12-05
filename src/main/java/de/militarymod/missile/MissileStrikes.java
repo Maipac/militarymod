@@ -90,13 +90,18 @@ public final class MissileStrikes {
 	}
 
 	public static void tick(MinecraftServer server) {
+		// Collect what is due first and act afterwards: launches, descents and blasts can schedule new
+		// entries (an explosion setting off another missile), which must not touch the lists mid-iteration.
+		List<Launch> dueLaunches = new ArrayList<>();
 		Iterator<Launch> launches = LAUNCHES.iterator();
 		while (launches.hasNext()) {
 			Launch l = launches.next();
-			if (--l.delay()[0] > 0) {
-				continue;
+			if (--l.delay()[0] <= 0) {
+				launches.remove();
+				dueLaunches.add(l);
 			}
-			launches.remove();
+		}
+		for (Launch l : dueLaunches) {
 			ServerLevel level = server.getLevel(l.dimension());
 			if (level != null && level.isLoaded(l.pad())) {
 				if (level.getBlockState(l.pad()).getBlock() instanceof de.militarymod.block.StrategicLauncherBlock) {
@@ -107,6 +112,7 @@ public final class MissileStrikes {
 			}
 		}
 
+		List<Flight> descending = new ArrayList<>();
 		Iterator<Flight> flights = FLIGHTS.iterator();
 		while (flights.hasNext()) {
 			Flight f = flights.next();
@@ -123,18 +129,25 @@ public final class MissileStrikes {
 			}
 			if (f.ticksLeft <= DESCENT_TICKS) {
 				flights.remove();
-				keepLoaded(level, f.target);
-				spawnDescent(level, f);
+				descending.add(f);
 			}
 		}
+		for (Flight f : descending) {
+			ServerLevel level = server.getLevel(f.dimension);
+			keepLoaded(level, f.target);
+			spawnDescent(level, f);
+		}
 
+		List<Blast> dueBlasts = new ArrayList<>();
 		Iterator<Blast> blasts = BLASTS.iterator();
 		while (blasts.hasNext()) {
 			Blast b = blasts.next();
-			if (--b.delay()[0] > 0) {
-				continue;
+			if (--b.delay()[0] <= 0) {
+				blasts.remove();
+				dueBlasts.add(b);
 			}
-			blasts.remove();
+		}
+		for (Blast b : dueBlasts) {
 			ServerLevel level = server.getLevel(b.dimension());
 			if (level != null) {
 				level.explode(null, b.pos().x, b.pos().y, b.pos().z, b.power(), false, Level.ExplosionInteraction.TNT);

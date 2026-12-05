@@ -27,6 +27,20 @@ public class SatelliteScreen extends Screen {
 	private static int progress = -1;
 	private static @Nullable Integer selectedX;
 	private static @Nullable Integer selectedZ;
+	private static @Nullable Component status;
+	private static int statusColor;
+	private static long statusUntil;
+
+	// panel rows, relative to the image top
+	private static final int ROW_LABEL = 0;
+	private static final int ROW_X = 12;
+	private static final int ROW_Z = 32;
+	private static final int ROW_SCALE = 54;
+	private static final int ROW_SCAN = 78;
+	private static final int ROW_DESIGNATE = 102;
+	private static final int ROW_TARGET = 128;
+	private static final int ROW_STATUS = 140;
+	private static final int ROW_HINT = 164;
 
 	private final BlockPos pos;
 	private final int satellites;
@@ -50,6 +64,16 @@ public class SatelliteScreen extends Screen {
 
 	public static void onProgress(ModNetworking.SatelliteProgressPayload payload) {
 		progress = payload.percent();
+	}
+
+	public static void onStatus(ModNetworking.SatelliteStatusPayload payload) {
+		showStatus(payload.message(), payload.ok() ? 0xFF60FF60 : 0xFFFF6060);
+	}
+
+	private static void showStatus(Component message, int color) {
+		status = message;
+		statusColor = color;
+		statusUntil = net.minecraft.util.Util.getMillis() + 10000L;
 	}
 
 	public static void onImage(ModNetworking.SatelliteImagePayload payload) {
@@ -87,14 +111,19 @@ public class SatelliteScreen extends Screen {
 		return (this.height - imageSize()) / 2 + 6;
 	}
 
+	/** The done button sits at the bottom of the image, but never on top of the panel text. */
+	private int doneTop() {
+		return imageTop() + Math.max(imageSize() - 20, ROW_HINT + 22);
+	}
+
 	@Override
 	protected void init() {
 		int l = imageLeft() + imageSize() + 12;
 		int t = imageTop();
-		xBox = new EditBox(this.font, l + 12, t + 40, PANEL_W - 12, 16, Component.literal("X"));
+		xBox = new EditBox(this.font, l + 12, t + ROW_X, PANEL_W - 12, 16, Component.literal("X"));
 		xBox.setMaxLength(9);
 		xBox.setValue(String.valueOf(startX));
-		zBox = new EditBox(this.font, l + 12, t + 60, PANEL_W - 12, 16, Component.literal("Z"));
+		zBox = new EditBox(this.font, l + 12, t + ROW_Z, PANEL_W - 12, 16, Component.literal("Z"));
 		zBox.setMaxLength(9);
 		zBox.setValue(String.valueOf(startZ));
 		this.addRenderableWidget(xBox);
@@ -102,13 +131,13 @@ public class SatelliteScreen extends Screen {
 		scaleButton = this.addRenderableWidget(Button.builder(scaleLabel(), b -> {
 			scale = scale == 1 ? 2 : 1;
 			b.setMessage(scaleLabel());
-		}).bounds(l, t + 82, PANEL_W, 20).build());
+		}).bounds(l, t + ROW_SCALE, PANEL_W, 20).build());
 		scanButton = this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.satellite.scan"), b -> scan())
-			.bounds(l, t + 106, PANEL_W, 20).build());
+			.bounds(l, t + ROW_SCAN, PANEL_W, 20).build());
 		designateButton = this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.satellite.designate"), b -> designate())
-			.bounds(l, t + 130, PANEL_W, 20).build());
+			.bounds(l, t + ROW_DESIGNATE, PANEL_W, 20).build());
 		this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> this.onClose())
-			.bounds(l, t + imageSize() - 20, PANEL_W, 20).build());
+			.bounds(l, doneTop(), PANEL_W, 20).build());
 	}
 
 	private static Component scaleLabel() {
@@ -133,10 +162,42 @@ public class SatelliteScreen extends Screen {
 		ClientPlayNetworking.send(new ModNetworking.SatelliteActionPayload(pos, ModNetworking.SAT_SCAN, x, z, scale));
 	}
 
-	private void designate() {
+	/** Clicked point on the image, otherwise the coordinates typed into the X/Z boxes. */
+	private int @Nullable [] designationTarget() {
 		if (selectedX != null && selectedZ != null) {
-			ClientPlayNetworking.send(new ModNetworking.SatelliteActionPayload(pos, ModNetworking.SAT_DESIGNATE, selectedX, selectedZ, 0));
+			return new int[] {selectedX, selectedZ};
 		}
+		Integer x = parse(xBox);
+		Integer z = parse(zBox);
+		return x == null || z == null ? null : new int[] {x, z};
+	}
+
+	private static boolean hasDesignator() {
+		var player = Minecraft.getInstance().player;
+		if (player == null) {
+			return false;
+		}
+		if (player.getOffhandItem().is(de.militarymod.item.ModItems.TARGET_DESIGNATOR)) {
+			return true;
+		}
+		for (var stack : player.getInventory().getNonEquipmentItems()) {
+			if (stack.is(de.militarymod.item.ModItems.TARGET_DESIGNATOR)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private void designate() {
+		int[] t = designationTarget();
+		if (t == null) {
+			return;
+		}
+		if (!hasDesignator()) {
+			showStatus(Component.translatable("message.militarymod.satellite_no_designator"), 0xFFFF6060);
+			return;
+		}
+		ClientPlayNetworking.send(new ModNetworking.SatelliteActionPayload(pos, ModNetworking.SAT_DESIGNATE, t[0], t[1], 0));
 	}
 
 	/** World block under a screen position, or null outside the image. */
@@ -159,9 +220,11 @@ public class SatelliteScreen extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		int[] w = worldAt(event.x(), event.y());
-		if (w != null && event.button() == 0) {
+		if (w != null) {
+			// any mouse button picks the target
 			selectedX = w[0];
 			selectedZ = w[1];
+			Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.6F));
 			return true;
 		}
 		return super.mouseClicked(event, doubleClick);
@@ -175,7 +238,7 @@ public class SatelliteScreen extends Screen {
 		int left = imageLeft();
 		int top = imageTop();
 		int l = left + size + 12;
-		g.fill(left - 4, top - 18, l + PANEL_W + 4, top + size + 4, 0xE0081018);
+		g.fill(left - 4, top - 18, l + PANEL_W + 4, Math.max(top + size, doneTop() + 20) + 4, 0xE0081018);
 		g.fill(left - 1, top - 1, left + size + 1, top + size + 1, 0xFF40B0E0);
 		g.fill(left, top, left + size, top + size, 0xFF000000);
 		g.text(this.font, Component.translatable("screen.militarymod.satellite.title", satellites), left, top - 14, 0xFF70D0FF, false);
@@ -233,16 +296,45 @@ public class SatelliteScreen extends Screen {
 		}
 
 		// panel
-		g.text(this.font, Component.translatable("screen.militarymod.satellite.target_area"), l, top + 26, 0xFF70D0FF, false);
-		g.text(this.font, "X", l + 2, top + 44, 0xFFFFFFFF, false);
-		g.text(this.font, "Z", l + 2, top + 64, 0xFFFFFFFF, false);
+		g.text(this.font, Component.translatable("screen.militarymod.satellite.target_area"), l, top + ROW_LABEL, 0xFF70D0FF, false);
+		g.text(this.font, "X", l + 2, top + ROW_X + 4, 0xFFFFFFFF, false);
+		g.text(this.font, "Z", l + 2, top + ROW_Z + 4, 0xFFFFFFFF, false);
 		scanButton.active = progress < 0 && parse(xBox) != null && parse(zBox) != null;
-		designateButton.active = selectedX != null;
-		Component sel = selectedX != null
-			? Component.translatable("screen.militarymod.satellite.selected", selectedX, selectedZ)
-			: Component.translatable("screen.militarymod.satellite.click_hint");
-		g.text(this.font, this.font.plainSubstrByWidth(sel.getString(), PANEL_W), l, top + 156, selectedX != null ? 0xFFFF6060 : 0xFF8090A0, false);
-		g.text(this.font, this.font.plainSubstrByWidth(Component.translatable("screen.militarymod.satellite.designate_hint").getString(), PANEL_W), l, top + 168, 0xFF8090A0, false);
+		int[] target = designationTarget();
+		designateButton.active = target != null;
+		Component sel;
+		int selColor;
+		if (selectedX != null) {
+			sel = Component.translatable("screen.militarymod.satellite.selected", selectedX, selectedZ);
+			selColor = 0xFFFF6060;
+		} else if (target != null) {
+			sel = Component.translatable("screen.militarymod.satellite.selected_fields", target[0], target[1]);
+			selColor = 0xFFE0C060;
+		} else {
+			sel = Component.translatable("screen.militarymod.satellite.click_hint");
+			selColor = 0xFF8090A0;
+		}
+		g.text(this.font, this.font.plainSubstrByWidth(sel.getString(), PANEL_W), l, top + ROW_TARGET, selColor, false);
+		if (status != null && net.minecraft.util.Util.getMillis() < statusUntil) {
+			int row = 0;
+			for (var line : this.font.split(status, PANEL_W)) {
+				if (row < 2) {
+					g.text(this.font, line, l, top + ROW_STATUS + row * 10, statusColor, false);
+				}
+				row++;
+			}
+		}
+		String hintKey = selectedX != null ? "screen.militarymod.satellite.designate_hint"
+			: target != null ? "screen.militarymod.satellite.click_hint" : null;
+		if (hintKey != null) {
+			int row = 0;
+			for (var line : this.font.split(Component.translatable(hintKey), PANEL_W)) {
+				if (row < 2) {
+					g.text(this.font, line, l, top + ROW_HINT + row * 10, 0xFF8090A0, false);
+				}
+				row++;
+			}
+		}
 		super.extractRenderState(g, mouseX, mouseY, a);
 
 		if (hoveredMarker != null) {

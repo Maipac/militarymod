@@ -75,6 +75,7 @@ public class MilitaryModClient implements ClientModInitializer {
 			context.client().gui.setScreen(new SatelliteScreen(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteProgressPayload.TYPE, (payload, context) -> SatelliteScreen.onProgress(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteImagePayload.TYPE, (payload, context) -> SatelliteScreen.onImage(payload));
+		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteStatusPayload.TYPE, (payload, context) -> SatelliteScreen.onStatus(payload));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (reloadKey.consumeClick()) {
@@ -154,6 +155,9 @@ public class MilitaryModClient implements ClientModInitializer {
 					(int) Math.round(jet.speed() * 72.0), (int) jet.getY(), Math.round(jet.throttle() * 100), weapon,
 					rounds < 0 ? "∞" : String.valueOf(rounds), (int) jet.getHealth(), (int) jet.getMaxHealth());
 				color = jet.speed() < FighterJetEntity.STALL_SPEED && !jet.onGround() ? 0xFFFF5050 : 0xFF60E0FF;
+				if (jet.weapon() == FighterJetEntity.WEAPON_BOMBS && jet.bombs() > 0 && !jet.onGround()) {
+					BombSight.draw(graphics, mc, jet, delta.getGameTimeDeltaPartialTick(true));
+				}
 				if (jet.speed() < FighterJetEntity.STALL_SPEED && !jet.onGround() && mc.player.tickCount / 5 % 2 == 0) {
 					net.minecraft.network.chat.Component stall = net.minecraft.network.chat.Component.translatable("hud.militarymod.jet_stall");
 					graphics.centeredText(mc.font, stall, graphics.guiWidth() / 2, graphics.guiHeight() / 2 + 20, 0xFFFF4040);

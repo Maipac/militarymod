@@ -50,14 +50,16 @@ public class SatelliteTerminalBlock extends Block {
 			return;
 		}
 		if (SatelliteNetwork.get(player.level().getServer()).satellites() <= 0) {
+			feedback(player, Component.translatable("message.militarymod.no_satellite"), false);
 			return;
 		}
 		if (Math.abs(x - pos.getX()) > MAX_DISTANCE || Math.abs(z - pos.getZ()) > MAX_DISTANCE) {
-			player.sendOverlayMessage(Component.translatable("message.militarymod.satellite_too_far", MAX_DISTANCE).withStyle(ChatFormatting.RED));
+			feedback(player, Component.translatable("message.militarymod.satellite_too_far", MAX_DISTANCE), false);
 			return;
 		}
 		if (action == ModNetworking.SAT_SCAN) {
 			if (SatelliteScanner.busy(player)) {
+				feedback(player, Component.translatable("message.militarymod.satellite_busy"), false);
 				return;
 			}
 			SatelliteScanner.start(player, x, z, scale);
@@ -68,13 +70,20 @@ public class SatelliteTerminalBlock extends Block {
 			BlockPos target = new BlockPos(x, y, z);
 			ItemStack designator = findDesignator(player);
 			if (designator == null) {
-				player.sendOverlayMessage(Component.translatable("message.militarymod.satellite_no_designator").withStyle(ChatFormatting.RED));
+				feedback(player, Component.translatable("message.militarymod.satellite_no_designator"), false);
 				return;
 			}
 			designator.set(ModComponents.TARGET, target);
-			player.sendOverlayMessage(Component.translatable("message.militarymod.satellite_designated", x, z).withStyle(ChatFormatting.GREEN));
+			player.getInventory().setChanged();
+			feedback(player, Component.translatable("message.militarymod.satellite_designated", x, z), true);
 			level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.8F, 1.8F);
 		}
+	}
+
+	/** The screen covers the action bar, so results are also shown inside the satellite screen. */
+	private static void feedback(ServerPlayer player, Component message, boolean ok) {
+		player.sendOverlayMessage(message.copy().withStyle(ok ? ChatFormatting.GREEN : ChatFormatting.RED));
+		ServerPlayNetworking.send(player, new ModNetworking.SatelliteStatusPayload(message, ok));
 	}
 
 	private static ItemStack findDesignator(Player player) {

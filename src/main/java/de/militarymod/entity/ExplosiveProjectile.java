@@ -23,7 +23,7 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 		GUIDED_MISSILE(3.5F, 24.0F, 0.0, 240),
 		ARTILLERY_ROCKET(3.5F, 10.0F, 0.03, 300),
 		TANK_SHELL(3.0F, 30.0F, 0.01, 200),
-		BOMB(5.0F, 30.0F, 0.04, 600);
+		BOMB(5.0F, 30.0F, BOMB_GRAVITY, 600);
 
 		final float power;
 		final float directDamage;
@@ -37,6 +37,10 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 			this.maxLife = maxLife;
 		}
 	}
+
+	/** Bomb ballistics, also used by the jet's bomb sight on the client. */
+	public static final double BOMB_GRAVITY = 0.04;
+	public static final float BOMB_DRAG = 0.99F;
 
 	private int targetId = -1;
 	private double guidedSpeed = 2.0;
@@ -85,7 +89,7 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 
 	@Override
 	protected float getAirDrag() {
-		return kind() == Kind.BOMB ? 0.99F : 0.999F;
+		return kind() == Kind.BOMB ? BOMB_DRAG : 0.999F;
 	}
 
 	@Override
@@ -110,6 +114,14 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 				this.level().addParticle(ParticleTypes.FLAME, back.x, back.y, back.z, -v.x * 0.1, -v.y * 0.1, -v.z * 0.1);
 			}
 		} else if (this.tickCount > kind().maxLife) {
+			detonate();
+		} else if (kind() == Kind.BOMB && this.isInWater()) {
+			// bombs go off on the water surface instead of sinking silently to the sea floor
+			if (this.level() instanceof ServerLevel server) {
+				server.sendParticles(ParticleTypes.SPLASH, this.getX(), this.getY() + 0.5, this.getZ(), 80, 2.0, 0.6, 2.0, 0.4);
+				server.sendParticles(ParticleTypes.BUBBLE, this.getX(), this.getY(), this.getZ(), 60, 2.0, 1.0, 2.0, 0.2);
+				server.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 1.0, this.getZ(), 30, 1.5, 2.5, 1.5, 0.08);
+			}
 			detonate();
 		}
 	}
