@@ -37,6 +37,7 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 	public static final int ACTION_SAVE = 0;
 	public static final int ACTION_FIRE_ONE = 1;
 	public static final int ACTION_SALVO = 2;
+	public static final int ACTION_ICBM = 3;
 
 	public CommandCenterBlock(Properties properties) {
 		super(properties);
@@ -85,24 +86,43 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 	public static List<BlockPos> findPads(Level level, BlockPos center) {
 		List<BlockPos> pads = new ArrayList<>();
 		for (BlockPos p : BlockPos.betweenClosed(center.offset(-RADIUS, -VERTICAL, -RADIUS), center.offset(RADIUS, VERTICAL, RADIUS))) {
-			if (level.getBlockState(p).getBlock() instanceof LaunchPadBlock) {
+			if (level.getBlockState(p).getBlock() instanceof LaunchPadBlock || level.getBlockState(p).getBlock() instanceof IcbmComplexBlock) {
 				pads.add(p.immutable());
 			}
 		}
 		return pads;
 	}
 
+	/** Missile ready on a launch pad or launch complex. */
+	public static MissileType padMissile(BlockState state) {
+		if (state.getBlock() instanceof LaunchPadBlock) {
+			return state.getValue(LaunchPadBlock.MISSILE);
+		}
+		if (state.getBlock() instanceof IcbmComplexBlock) {
+			return state.getValue(IcbmComplexBlock.LOADED) ? MissileType.ICBM : MissileType.NONE;
+		}
+		return MissileType.NONE;
+	}
+
+	/** Pads controlled by the console at {@code pos}: everything in range for a command center, itself for a launch complex. */
+	private static List<BlockPos> controlledPads(Level level, BlockPos pos) {
+		return level.getBlockState(pos).getBlock() instanceof IcbmComplexBlock ? List.of(pos) : findPads(level, pos);
+	}
+
+	/** Opens the console of a command center or ICBM launch complex. */
 	public static void openConsole(ServerPlayer player, ServerLevel level, BlockPos pos) {
-		if (!(level.getBlockEntity(pos) instanceof CommandCenterBlockEntity be)) {
+		if (!(level.getBlockEntity(pos) instanceof TargetHolder be)) {
 			return;
 		}
 		int cruise = 0;
 		int ballistic = 0;
-		List<BlockPos> pads = findPads(level, pos);
+		int icbm = 0;
+		List<BlockPos> pads = controlledPads(level, pos);
 		for (BlockPos p : pads) {
-			MissileType t = level.getBlockState(p).getValue(LaunchPadBlock.MISSILE);
+			MissileType t = padMissile(level.getBlockState(p));
 			if (t == MissileType.CRUISE) cruise++;
 			if (t == MissileType.BALLISTIC) ballistic++;
+			if (t == MissileType.ICBM) icbm++;
 		}
 		int tx = be.hasTarget() ? be.targetX() : pos.getX();
 		int tz = be.hasTarget() ? be.targetZ() : pos.getZ();
@@ -116,18 +136,25 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 				}
 			}
 		}
-		ServerPlayNetworking.send(player, new ModNetworking.OpenConsolePayload(pos, tx, tz, pads.size(), cruise, ballistic));
+		int mode = level.getBlockState(pos).getBlock() instanceof IcbmComplexBlock ? ModNetworking.MODE_ICBM_COMPLEX : ModNetworking.MODE_COMMAND_CENTER;
+		ServerPlayNetworking.send(player, new ModNetworking.OpenConsolePayload(pos, mode, -1, tx, tz, pads.size(), cruise, ballistic, icbm));
 	}
 
 	/** Handles a console action sent by a player. */
-	public static void handleAction(ServerPlayer player, BlockPos pos, int x, int z, int action) {
+	public static void handleAction(ServerPlayer player, BlockPos pos, int vehicleId, int x, int z, int action) {
 		ServerLevel level = player.level();
-		if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof CommandCenterBlockEntity be)
+		x = Math.clamp(x, -30_000_000, 30_000_000);
+		z = Math.clamp(z, -30_000_000, 30_000_000);
+		if (vehicleId >= 0) {
+			if (level.getEntity(vehicleId) instanceof de.militarymod.entity.MissileTruckEntity truck) {
+				truck.handleConsole(player, x, z, action);
+			}
+			return;
+		}
+		if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof TargetHolder be)
 			|| player.distanceToSqr(Vec3.atCenterOf(pos)) > 64.0) {
 			return;
 		}
-		x = Math.clamp(x, -30_000_000, 30_000_000);
-		z = Math.clamp(z, -30_000_000, 30_000_000);
 		be.setTarget(x, z);
 		if (action == ACTION_SAVE) {
 			player.sendOverlayMessage(Component.translatable("message.militarymod.target_saved", x, z).withStyle(ChatFormatting.GREEN));
@@ -135,16 +162,17 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 		}
 
 		Vec3 target = new Vec3(x + 0.5, level.getMinY(), z + 0.5);
-		double dist = Math.sqrt(pos.distToCenterSqr(target.x, pos.getY(), target.z));
 		int launched = 0;
 		int outOfRange = 0;
 		int maxFlight = 0;
+		double shownDist = Math.sqrt(pos.distToCenterSqr(target.x, pos.getY(), target.z));
 		int delay = 1;
-		for (BlockPos pad : findPads(level, pos)) {
-			MissileType type = level.getBlockState(pad).getValue(LaunchPadBlock.MISSILE);
-			if (type == MissileType.NONE) {
+		for (BlockPos pad : controlledPads(level, pos)) {
+			MissileType type = padMissile(level.getBlockState(pad));
+			if (type == MissileType.NONE || (type == MissileType.ICBM) != (action == ACTION_ICBM)) {
 				continue;
 			}
+			double dist = Math.sqrt(pad.distToCenterSqr(target.x, pad.getY(), target.z));
 			if (dist < type.minRange || dist > type.maxRange) {
 				outOfRange++;
 				continue;
@@ -155,19 +183,21 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 				aim = target.add((level.getRandom().nextDouble() * 2 - 1) * 6, 0, (level.getRandom().nextDouble() * 2 - 1) * 6);
 			}
 			de.militarymod.missile.MissileStrikes.queueLaunch(level, pad, aim, delay);
+			int countdown = type == MissileType.ICBM ? IcbmComplexBlock.COUNTDOWN : 0;
+			maxFlight = Math.max(maxFlight, type.flightSeconds(dist) + (delay + countdown) / 20);
 			delay += 12;
 			launched++;
-			maxFlight = Math.max(maxFlight, type.flightSeconds(dist) + delay / 20);
-			if (action == ACTION_FIRE_ONE) {
+			if (action == ACTION_FIRE_ONE || action == ACTION_ICBM) {
 				break;
 			}
 		}
 
 		if (launched > 0) {
-			player.sendSystemMessage(Component.translatable("message.militarymod.missiles_launched", launched, x, z, maxFlight).withStyle(ChatFormatting.GOLD));
+			String key = action == ACTION_ICBM ? "message.militarymod.icbm_launched" : "message.militarymod.missiles_launched";
+			player.sendSystemMessage(Component.translatable(key, launched, x, z, maxFlight).withStyle(action == ACTION_ICBM ? ChatFormatting.DARK_RED : ChatFormatting.GOLD));
 			level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.4F);
 		} else if (outOfRange > 0) {
-			player.sendSystemMessage(Component.translatable("message.militarymod.out_of_range", (int) dist).withStyle(ChatFormatting.RED));
+			player.sendSystemMessage(Component.translatable("message.militarymod.out_of_range", (int) shownDist).withStyle(ChatFormatting.RED));
 		} else {
 			player.sendSystemMessage(Component.translatable("message.militarymod.no_missiles").withStyle(ChatFormatting.RED));
 		}

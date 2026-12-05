@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "T": "minecraft:tnt",
+    "N": "minecraft:netherite_ingot",
+    "I": "minecraft:iron_block",
+    "S": "minecraft:nether_star"
+  },
+  "pattern": [
+    "TNT",
+    "ISI",
+    "TNT"
+  ],
+  "result": {
+    "id": "militarymod:nuclear_warhead",
+    "count": 1
+  }
+}

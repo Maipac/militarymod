@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "E": "militarymod:electronics",
+    "G": "minecraft:gunpowder"
+  },
+  "pattern": [
+    " S ",
+    "SES",
+    " G "
+  ],
+  "result": {
+    "id": "militarymod:interceptor",
+    "count": 4
+  }
+}

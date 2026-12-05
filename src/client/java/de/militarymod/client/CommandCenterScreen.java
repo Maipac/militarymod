@@ -13,13 +13,18 @@ import net.minecraft.network.chat.Component;
 /** Console of the missile command center: enter target coordinates and launch. */
 public class CommandCenterScreen extends Screen {
 	private static final int W = 280;
-	private static final int H = 196;
+
+	private int panelHeight() {
+		return status.icbm() > 0 ? 222 : 196;
+	}
 
 	private final ModNetworking.OpenConsolePayload status;
 	private EditBox xBox;
 	private EditBox zBox;
 	private Button fireOne;
 	private Button salvo;
+	private Button nuke;
+	private boolean nukeArmed;
 
 	public CommandCenterScreen(ModNetworking.OpenConsolePayload status) {
 		super(Component.translatable("screen.militarymod.console"));
@@ -31,7 +36,7 @@ public class CommandCenterScreen extends Screen {
 	}
 
 	private int top() {
-		return (this.height - H) / 2;
+		return (this.height - panelHeight()) / 2;
 	}
 
 	@Override
@@ -58,6 +63,16 @@ public class CommandCenterScreen extends Screen {
 		boolean loaded = status.cruise() + status.ballistic() > 0;
 		fireOne.active = loaded;
 		salvo.active = loaded;
+		if (status.icbm() > 0) {
+			nuke = this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.console.icbm"), b -> {
+				if (!nukeArmed) {
+					nukeArmed = true;
+					b.setMessage(Component.translatable("screen.militarymod.console.icbm_confirm").withStyle(net.minecraft.ChatFormatting.RED, net.minecraft.ChatFormatting.BOLD));
+				} else {
+					send(CommandCenterBlock.ACTION_ICBM, true);
+				}
+			}).bounds(l + 20, t + 184, 240, 20).build());
+		}
 		this.setInitialFocus(xBox);
 	}
 
@@ -75,7 +90,7 @@ public class CommandCenterScreen extends Screen {
 		if (x == null || z == null) {
 			return;
 		}
-		ClientPlayNetworking.send(new ModNetworking.ConsoleActionPayload(status.pos(), x, z, action));
+		ClientPlayNetworking.send(new ModNetworking.ConsoleActionPayload(status.pos(), status.vehicleId(), x, z, action));
 		if (close) {
 			this.onClose();
 		}
@@ -85,18 +100,32 @@ public class CommandCenterScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		int l = left();
 		int t = top();
+		int H = panelHeight();
+		int frame = status.icbm() > 0 ? 0xFFE04030 : 0xFF40C040;
 		graphics.fill(l, t, l + W, t + H, 0xE0101810);
-		graphics.fill(l, t, l + W, t + 1, 0xFF40C040);
-		graphics.fill(l, t + H - 1, l + W, t + H, 0xFF40C040);
-		graphics.fill(l, t, l + 1, t + H, 0xFF40C040);
-		graphics.fill(l + W - 1, t, l + W, t + H, 0xFF40C040);
+		graphics.fill(l, t, l + W, t + 1, frame);
+		graphics.fill(l, t + H - 1, l + W, t + H, frame);
+		graphics.fill(l, t, l + 1, t + H, frame);
+		graphics.fill(l + W - 1, t, l + W, t + H, frame);
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 
-		graphics.centeredText(this.font, this.title, l + W / 2, t + 8, 0xFF60FF60);
+		Component title = switch (status.mode()) {
+			case ModNetworking.MODE_ICBM_COMPLEX -> Component.translatable("screen.militarymod.console.icbm_title");
+			case ModNetworking.MODE_TRUCK -> Component.translatable("screen.militarymod.console.truck_title");
+			default -> this.title;
+		};
+		graphics.centeredText(this.font, title, l + W / 2, t + 8, status.icbm() > 0 ? 0xFFFF6050 : 0xFF60FF60);
 		graphics.text(this.font, Component.translatable("screen.militarymod.console.position", status.pos().getX(), status.pos().getY(), status.pos().getZ()), l + 12, t + 24, 0xFFB0D0B0, false);
-		graphics.text(this.font, Component.translatable("screen.militarymod.console.pads", status.pads(), CommandCenterBlock.RADIUS), l + 12, t + 36, 0xFFB0D0B0, false);
-		graphics.text(this.font, Component.translatable("screen.militarymod.console.loaded", status.cruise(), status.ballistic()),
-			l + 12, t + 48, status.cruise() + status.ballistic() > 0 ? 0xFFFFD060 : 0xFFFF6060, false);
+		Component padsLine = switch (status.mode()) {
+			case ModNetworking.MODE_ICBM_COMPLEX -> Component.translatable("screen.militarymod.console.complex");
+			case ModNetworking.MODE_TRUCK -> Component.translatable("screen.militarymod.console.truck");
+			default -> Component.translatable("screen.militarymod.console.pads", status.pads(), CommandCenterBlock.RADIUS);
+		};
+		graphics.text(this.font, padsLine, l + 12, t + 36, 0xFFB0D0B0, false);
+		Component loadedLine = status.icbm() > 0
+			? Component.translatable("screen.militarymod.console.loaded_icbm", status.cruise(), status.ballistic(), status.icbm())
+			: Component.translatable("screen.militarymod.console.loaded", status.cruise(), status.ballistic());
+		graphics.text(this.font, loadedLine, l + 12, t + 48, status.cruise() + status.ballistic() + status.icbm() > 0 ? 0xFFFFD060 : 0xFFFF6060, false);
 		graphics.text(this.font, Component.translatable("screen.militarymod.console.target"), l + 12, t + 64, 0xFF60FF60, false);
 		graphics.text(this.font, "X", l + 28, t + 81, 0xFFFFFFFF, false);
 		graphics.text(this.font, "Z", l + 158, t + 81, 0xFFFFFFFF, false);
@@ -110,11 +139,13 @@ public class CommandCenterScreen extends Screen {
 			color = 0xFFFF6060;
 		} else {
 			double dist = Math.sqrt(Math.pow(x + 0.5 - (status.pos().getX() + 0.5), 2) + Math.pow(z + 0.5 - (status.pos().getZ() + 0.5), 2));
-			MissileType best = status.ballistic() > 0 ? MissileType.BALLISTIC : MissileType.CRUISE;
+			MissileType best = status.icbm() > 0 ? MissileType.ICBM : status.ballistic() > 0 ? MissileType.BALLISTIC : MissileType.CRUISE;
 			boolean inRange = (status.cruise() > 0 && dist >= MissileType.CRUISE.minRange && dist <= MissileType.CRUISE.maxRange)
-				|| (status.ballistic() > 0 && dist >= MissileType.BALLISTIC.minRange && dist <= MissileType.BALLISTIC.maxRange);
-			info = Component.translatable("screen.militarymod.console.distance", (int) dist, best.flightSeconds(dist));
-			if (status.cruise() + status.ballistic() > 0 && !inRange) {
+				|| (status.ballistic() > 0 && dist >= MissileType.BALLISTIC.minRange && dist <= MissileType.BALLISTIC.maxRange)
+				|| (status.icbm() > 0 && dist >= MissileType.ICBM.minRange && dist <= MissileType.ICBM.maxRange);
+			int seconds = best.flightSeconds(dist) + (best == MissileType.ICBM ? de.militarymod.block.IcbmComplexBlock.COUNTDOWN / 20 : 0);
+			info = Component.translatable("screen.militarymod.console.distance", (int) dist, seconds);
+			if (status.cruise() + status.ballistic() + status.icbm() > 0 && !inRange) {
 				info = Component.translatable("screen.militarymod.console.out_of_range", (int) dist);
 				color = 0xFFFF6060;
 			}

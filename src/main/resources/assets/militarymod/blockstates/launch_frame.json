@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "part=deck": {
+      "model": "militarymod:block/launch_frame_deck"
+    },
+    "part=tower": {
+      "model": "militarymod:block/launch_frame_tower"
+    },
+    "part=arm": {
+      "model": "militarymod:block/launch_frame_arm"
+    }
+  }
+}

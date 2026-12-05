@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "L": "militarymod:launch_pad",
+    "E": "militarymod:electronics",
+    "F": "minecraft:blast_furnace",
+    "I": "minecraft:iron_block"
+  },
+  "pattern": [
+    "SLS",
+    "EFE",
+    "III"
+  ],
+  "result": {
+    "id": "militarymod:missile_truck",
+    "count": 1
+  }
+}

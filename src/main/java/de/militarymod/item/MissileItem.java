@@ -25,8 +25,12 @@ public class MissileItem extends Item {
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
 		builder.accept(Component.translatable("tooltip.militarymod.missile.range", type.minRange, type.maxRange).withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod.missile.warhead", String.valueOf((int) type.power)).withStyle(ChatFormatting.GRAY));
+		if (type.nuclear()) {
+			builder.accept(Component.translatable("tooltip.militarymod.missile.nuclear").withStyle(ChatFormatting.RED));
+		} else {
+			builder.accept(Component.translatable("tooltip.militarymod.missile.warhead", String.valueOf((int) type.power)).withStyle(ChatFormatting.GRAY));
+		}
 		builder.accept(Component.translatable("tooltip.militarymod.missile.speed", (int) Math.round(type.speed * 20)).withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod.missile.hint").withStyle(ChatFormatting.DARK_GRAY));
+		builder.accept(Component.translatable(type.nuclear() ? "tooltip.militarymod.missile.icbm_hint" : "tooltip.militarymod.missile.hint").withStyle(ChatFormatting.DARK_GRAY));
 	}
 }

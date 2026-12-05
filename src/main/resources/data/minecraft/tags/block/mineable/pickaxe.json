@@ -2,6 +2,9 @@
   "replace": false,
   "values": [
     "militarymod:launch_pad",
-    "militarymod:command_center"
+    "militarymod:command_center",
+    "militarymod:air_defense",
+    "militarymod:icbm_complex",
+    "militarymod:launch_frame"
   ]
 }

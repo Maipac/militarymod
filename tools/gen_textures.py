@@ -532,6 +532,76 @@ S['target_designator'] = [
 "................",
 "................"]
 
+
+S['interceptor'] = [
+"..............k.",
+".............ksk",
+"............kssk",
+"...........kLsk.",
+"..........kLsk..",
+".........keek...",
+"........kLsk....",
+".......kLsk.....",
+"......kLsk......",
+".....kLsk.......",
+"..kkkLsk........",
+"..kddsk.........",
+"...kdk..........",
+"..kdkdk.........",
+".kfk.kk.........",
+".Fk............."]
+S['nuclear_warhead'] = [
+"................",
+"......kkkk......",
+".....kyyyyk.....",
+"....kyykkyyk....",
+"...kyykyykyyk...",
+"...kykyyyykyk...",
+"..kyyykyykyyyk..",
+"..kyyyykkyyyyk..",
+"..kyykyyyykyyk..",
+"..kykyyyyyykyk..",
+"..kyyyyyyyyyyk..",
+"..kYYYYYYYYYYk..",
+"..kddddddddddk..",
+"..kgggggggggk...",
+"...kkkkkkkkkk...",
+"................"]
+S['icbm'] = [
+"..............k.",
+".............kRk",
+"............kssk",
+"...........ksssk",
+"..........ksyskk",
+".........kssssk.",
+"........kslssk..",
+".......kkkkkk...",
+"......kslssk....",
+".....kslssk.....",
+"....kslssk......",
+"..kkkkkkk.......",
+"..kddssk........",
+"..kdddk.........",
+".kfkdkk.........",
+".Fk.kk.........."]
+S['missile_truck'] = [
+"................",
+"................",
+"................",
+"................",
+"..........kk....",
+"........kkssk...",
+"......kkssrk....",
+"....kkssssk.....",
+"..kksssskk......",
+"kkkkkkkkkkkk....",
+"kooooooooookkkk.",
+"kOOOOOOOOOOkeek.",
+"kOOOOOOOOOOkOOk.",
+"kkdkkdkkkdkkdkk.",
+".kbk.kbk.kbk.kbk",
+"................"]
+
 for n, rows in S.items():
     sprite(n, rows)
 
@@ -649,6 +719,75 @@ block_tex('command_center_front', console_front)
 block_tex('command_center_side', console_side)
 block_tex('command_center_top', console_top)
 
+def tubes(x, y):
+    # 4 x 2 launch tubes seen from above
+    cx, cy = x % 4, y % 8
+    if x in (0, 15) or y in (0, 15):
+        return (50, 54, 40, 255)
+    if 1 <= cx <= 2 and 2 <= cy <= 5:
+        return (20, 20, 22, 255) if (cx, cy) != (1, 2) else (60, 60, 64, 255)
+    v = random.randint(-5, 5)
+    return (84 + v, 92 + v, 60 + v, 255)
+def ad_side(x, y):
+    v = random.randint(-5, 5)
+    c = (84 + v, 92 + v, 60 + v)
+    if y in (0, 15) or x in (0, 15):
+        c = (50, 54, 40)
+    if 4 <= y <= 5 and 3 <= x <= 12:
+        return (220, 220, 220, 255) if x % 3 else (30, 30, 30, 255)
+    return c + (255,)
+def ad_radar(x, y):
+    if x in (0, 15) or y in (0, 15):
+        return (40, 42, 46, 255)
+    v = 120 + random.randint(-6, 6)
+    if (x + y) % 4 == 0:
+        v -= 30
+    return (v - 20, v, v - 10, 255)
+def complex_top(x, y):
+    cx, cy = x - 7.5, y - 7.5
+    if cx * cx + cy * cy < 30:
+        v = 22 + random.randint(-4, 4)
+        return (v, v, v, 255) if (x + y) % 2 else (60, 30, 20, 255)
+    return pad_top(x, y)
+def complex_side(x, y):
+    if y < 3 or y > 12:
+        return (220, 180, 30, 255) if ((x + y) // 2) % 2 == 0 else (30, 30, 30, 255)
+    if 6 <= y <= 9 and 4 <= x <= 11:
+        return (200, 40, 36, 255) if x in (4, 11) or y in (6, 9) else (30, 30, 30, 255)
+    return steel(x, y)
+def frame_deck(x, y):
+    v = 92 + random.randint(-6, 6)
+    if x in (0, 15) or y in (0, 15):
+        v = 60
+    if (x == 7 or y == 7) and random.random() < 0.9:
+        v = 70
+    if x in (3, 12) and y in (3, 12):
+        return (40, 40, 44, 255)
+    return (v, v + 2, v + 4, 255)
+def frame_tower(x, y):
+    # red steel lattice
+    edge = x in (0, 1, 14, 15) or y in (0, 1, 14, 15)
+    diag = abs(x - y) <= 1 or abs(x + y - 15) <= 1
+    if edge or diag:
+        v = random.randint(-8, 8)
+        return (176 + v, 44 + v // 2, 36 + v // 2, 255)
+    return (34, 30, 30, 255)
+def frame_arm(x, y):
+    if y in (0, 1, 14, 15):
+        return (210, 170, 40, 255) if (x // 2) % 2 == 0 else (30, 30, 30, 255)
+    v = 96 + random.randint(-6, 6)
+    if x % 5 == 0:
+        v -= 30
+    return (v, v + 2, v + 4, 255)
+block_tex('air_defense_tubes', tubes)
+block_tex('air_defense_side', ad_side)
+block_tex('air_defense_radar', ad_radar)
+block_tex('icbm_complex_top', complex_top)
+block_tex('icbm_complex_side', complex_side)
+block_tex('launch_frame_deck', frame_deck)
+block_tex('launch_frame_tower', frame_tower)
+block_tex('launch_frame_arm', frame_arm)
+
 # ---- long-range missile entity textures (64x64, regions match MissileModel) ----
 def missile_entity(name, body_fn, nose_rgb, fin_rgb):
     random.seed(11)
@@ -667,4 +806,53 @@ def missile_entity(name, body_fn, nose_rgb, fin_rgb):
     write_png(os.path.join(ROOT, 'entity', name + '.png'), W2, W2, img)
 missile_entity('cruise_missile', missile_white, (175, 38, 34, 255), (60, 62, 68, 255))
 missile_entity('ballistic_missile', missile_olive, (30, 30, 32, 255), (40, 46, 28, 255))
+
+def icbm_body(x, y):
+    if 3 <= y <= 4:
+        return (40, 40, 44, 255)
+    v = 226 + random.randint(-5, 3)
+    if x % 6 == 0:
+        v -= 14
+    return (v, v, v + 2, 255)
+missile_entity('icbm', icbm_body, (36, 36, 40, 255), (50, 52, 58, 255))
+def interceptor_body(x, y):
+    if 3 <= y <= 4:
+        return (40, 110, 200, 255)
+    v = 214 + random.randint(-5, 5)
+    return (v, v, v + 4, 255)
+missile_entity('interceptor', interceptor_body, (60, 64, 70, 255), (90, 94, 100, 255))
+
+# ---- missile truck entity texture (256x256), regions match TruckModel UVs ----
+random.seed(21)
+TW = 256
+tpx = []
+for y in range(TW):
+    for x in range(TW):
+        cx, cy = x // 6, y // 6
+        r = random.Random(cx * 7919 + cy * 104729 + 3)
+        c = base[r.randint(0, 3)] if r.random() < 0.55 else base[0]
+        j = random.randint(-5, 5)
+        tpx.append((max(0, min(255, c[0] + j)), max(0, min(255, c[1] + j)), max(0, min(255, c[2] + j)), 255))
+def tfill(x0, y0, x1, y1, fn):
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            tpx[y * TW + x] = fn(x, y)
+def tyre(x, y):
+    v = 26 if (x + y) % 4 < 2 else 36
+    if 10 <= (x % 28) <= 17 and 13 <= y <= 16:
+        v = 70
+    return (v, v, v + 2, 255)
+tfill(0, 0, 28, 20, tyre)
+# cab windscreen on the front face (box at 0,120: front face u 16..46, v 136..153)
+def glass(x, y):
+    return (60, 90, 110, 255) if (x + y) % 7 else (140, 170, 190, 255)
+tfill(18, 137, 44, 144, glass)
+# rail: dark metal with yellow edge stripes
+def rail(x, y):
+    v = 52 + random.randint(-4, 4)
+    if x % 30 == 0:
+        return (210, 170, 40, 255)
+    return (v, v + 2, v - 2, 255)
+tfill(0, 160, 200, 230, rail)
+write_png(os.path.join(ROOT, 'entity', 'missile_truck.png'), TW, TW, tpx)
 print('generated', len(S), 'item textures + block, tank and missile textures')

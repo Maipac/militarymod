@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "militarymod:nuclear_warhead",
+    "E": "militarymod:electronics",
+    "B": "militarymod:ballistic_missile",
+    "S": "militarymod:steel_ingot"
+  },
+  "pattern": [
+    " W ",
+    "EBE",
+    "SBS"
+  ],
+  "result": {
+    "id": "militarymod:icbm",
+    "count": 1
+  }
+}

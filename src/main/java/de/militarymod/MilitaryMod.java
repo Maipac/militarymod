@@ -28,14 +28,16 @@ public class MilitaryMod implements ModInitializer {
 
 		ServerTickEvents.END_SERVER_TICK.register(ArtilleryStrikes::tick);
 		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.missile.MissileStrikes::tick);
+		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.missile.NuclearBlast::tick);
 
 		// Crew inside a tank is protected: damage is passed on to the (armoured) tank instead.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
-			if (entity.getVehicle() instanceof TankEntity tank
+			if ((entity.getVehicle() instanceof TankEntity || entity.getVehicle() instanceof de.militarymod.entity.MissileTruckEntity)
+				&& entity.getVehicle() instanceof net.minecraft.world.entity.Mob vehicle
 				&& !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-				&& source.getEntity() != tank
+				&& source.getEntity() != vehicle
 				&& entity.level() instanceof ServerLevel level) {
-				tank.hurtServer(level, source, amount * 0.5F);
+				vehicle.hurtServer(level, source, amount * 0.5F);
 				return false;
 			}
 			return true;

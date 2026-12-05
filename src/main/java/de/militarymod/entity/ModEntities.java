@@ -24,6 +24,12 @@ public final class ModEntities {
 	public static final EntityType<LongRangeMissile> LONG_RANGE_MISSILE = register("long_range_missile",
 		EntityType.Builder.<LongRangeMissile>of(LongRangeMissile::new, MobCategory.MISC).noLootTable().noSave().sized(0.8F, 0.8F).clientTrackingRange(16).updateInterval(1).fireImmune());
 
+	public static final EntityType<InterceptorMissile> INTERCEPTOR = register("interceptor",
+		EntityType.Builder.<InterceptorMissile>of(InterceptorMissile::new, MobCategory.MISC).noLootTable().noSave().sized(0.4F, 0.4F).clientTrackingRange(16).updateInterval(1).fireImmune());
+
+	public static final EntityType<MissileTruckEntity> MISSILE_TRUCK = register("missile_truck",
+		EntityType.Builder.of(MissileTruckEntity::new, MobCategory.MISC).sized(3.0F, 2.2F).eyeHeight(1.8F).clientTrackingRange(10).updateInterval(1));
+
 	private ModEntities() {}
 
 	private static EntityType<ExplosiveProjectile> projectile(String name, ExplosiveProjectile.Kind kind) {
@@ -38,5 +44,6 @@ public final class ModEntities {
 
 	public static void init() {
 		FabricDefaultAttributeRegistry.register(TANK, TankEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(MISSILE_TRUCK, MissileTruckEntity.createAttributes());
 	}
 }

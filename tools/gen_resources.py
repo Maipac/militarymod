@@ -16,7 +16,8 @@ GUNS = ['pistol', 'smg', 'assault_rifle', 'shotgun', 'sniper_rifle', 'rocket_lau
 OTHER = ['steel_ingot', 'gun_barrel', 'gun_mechanism', 'electronics', 'bullet_9mm', 'bullet_556', 'bullet_50bmg',
          'shotgun_shell', 'rocket', 'guided_missile', 'artillery_rocket', 'tank_shell', 'grenade', 'pistol_magazine',
          'smg_magazine', 'rifle_magazine', 'sniper_magazine', 'artillery_radio', 'tank',
-         'cruise_missile', 'ballistic_missile', 'target_designator']
+         'cruise_missile', 'ballistic_missile', 'target_designator',
+         'interceptor', 'missile_truck', 'nuclear_warhead', 'icbm']
 
 # --- models
 write(f'assets/{NS}/models/item/gun.json', {
@@ -64,9 +65,44 @@ names = {
     'cruise_missile': ('Cruise Missile', 'Marschflugkörper'),
     'ballistic_missile': ('Ballistic Missile', 'Ballistische Rakete'),
     'target_designator': ('Laser Target Designator', 'Laser-Zielmarkierer'),
+    'interceptor': ('Interceptor Missile', 'Abfangrakete'),
+    'missile_truck': ('Mobile Missile Launcher', 'Raketen-LKW (mobiler Werfer)'),
+    'nuclear_warhead': ('Nuclear Warhead', 'Atomsprengkopf'),
+    'icbm': ('ICBM (Nuclear)', 'Interkontinentalrakete (nuklear)'),
 }
 extra = {
     'itemGroup.militarymod.arsenal': ('Military Arsenal', 'Militär-Arsenal'),
+    'block.militarymod.air_defense': ('Missile Defense Battery', 'Raketenabwehr-Batterie'),
+    'block.militarymod.icbm_complex': ('ICBM Launch Complex', 'ICBM-Startkomplex'),
+    'block.militarymod.launch_frame': ('Launch Tower Frame', 'Startturm-Gerüst'),
+    'entity.militarymod.interceptor': ('Interceptor Missile', 'Abfangrakete'),
+    'entity.militarymod.missile_truck': ('Mobile Missile Launcher', 'Raketen-LKW'),
+    'tooltip.militarymod.missile.nuclear': ('Warhead: NUCLEAR – crater, fire storm, fallout', 'Sprengkopf: NUKLEAR – Krater, Feuersturm, Fallout'),
+    'tooltip.militarymod.missile.icbm_hint': ('Only fits the ICBM launch complex', 'Passt nur auf den ICBM-Startkomplex'),
+    'tooltip.militarymod.truck_hint1': ('Right-click on ground to deploy · right-click to board · missile on truck: load (2 slots)', 'Rechtsklick auf Boden: aufstellen · Rechtsklick: einsteigen · Rakete auf LKW: laden (2 Plätze)'),
+    'tooltip.militarymod.truck_hint2': ('W/S drive · A/D steer · Left-click: fire control (stand still to launch)', 'W/S fahren · A/D lenken · Linksklick: Feuerleitstand (zum Starten anhalten)'),
+    'tooltip.militarymod.truck_hint3': ('Iron block: repair · Sneak + empty hand: pack up', 'Eisenblock: reparieren · Schleichen + leere Hand: einpacken'),
+    'hud.militarymod.truck': ('Rail: %s | %s · Left-click: fire control · Hull %s/%s', 'Schiene: %s | %s · Linksklick: Feuerleitstand · Panzerung %s/%s'),
+    'hud.militarymod.slot.none': ('empty', 'leer'),
+    'hud.militarymod.slot.cruise': ('Cruise', 'Marschflugkörper'),
+    'hud.militarymod.slot.ballistic': ('Ballistic', 'Ballistisch'),
+    'hud.militarymod.slot.icbm': ('ICBM', 'ICBM'),
+    'message.militarymod.needs_icbm_complex': ('The ICBM only fits the ICBM launch complex', 'Die ICBM passt nur auf den ICBM-Startkomplex'),
+    'message.militarymod.air_defense_status': ('Interceptors: %s / %s · protects %s blocks around', 'Abfangraketen: %s / %s · schützt %s Blöcke im Umkreis'),
+    'message.militarymod.complex_no_space': ('Needs a free, level %1$s x %1$s area with %2$s blocks of height', 'Braucht eine freie, ebene Fläche von %1$s x %1$s und %2$s Blöcke Höhe'),
+    'message.militarymod.icbm_countdown': ('☢ ICBM LAUNCH IN %s ☢', '☢ ICBM-START IN %s ☢'),
+    'message.militarymod.icbm_launched': ('☢ Countdown running: %s ICBM on X %s Z %s – impact in about %ss', '☢ Countdown läuft: %s ICBM auf X %s Z %s – Einschlag in ca. %ss'),
+    'message.militarymod.nuclear_alarm': ('☢ NUCLEAR MISSILE INBOUND – RUN! ☢', '☢ ATOMRAKETE IM ANFLUG – LAUF! ☢'),
+    'message.militarymod.truck_busy': ('Launch rail is busy', 'Startschiene ist gerade in Betrieb'),
+    'message.militarymod.truck_full': ('Both rails are loaded', 'Beide Plätze sind schon beladen'),
+    'message.militarymod.truck_moving': ('Stop the truck before launching', 'Zum Starten muss der LKW stehen'),
+    'screen.militarymod.console.icbm': ('☢ LAUNCH ICBM', '☢ ICBM STARTEN'),
+    'screen.militarymod.console.icbm_confirm': ('CONFIRM: LAUNCH NUCLEAR MISSILE?', 'BESTÄTIGEN: ATOMRAKETE STARTEN?'),
+    'screen.militarymod.console.icbm_title': ('ICBM LAUNCH CONTROL', 'ICBM-STARTKONTROLLE'),
+    'screen.militarymod.console.truck_title': ('MOBILE LAUNCHER – FIRE CONTROL', 'RAKETEN-LKW – FEUERLEITSTAND'),
+    'screen.militarymod.console.complex': ('ICBM launch complex · countdown 10 s', 'ICBM-Startkomplex · Countdown 10 s'),
+    'screen.militarymod.console.truck': ('Launch rail with 2 slots · truck must stand still', 'Startschiene mit 2 Plätzen · LKW muss stehen'),
+    'screen.militarymod.console.loaded_icbm': ('Ready: %s cruise · %s ballistic · %s ICBM', 'Einsatzbereit: %s Marschflugkörper · %s ballistisch · %s ICBM'),
     'block.militarymod.launch_pad': ('Missile Launch Pad', 'Raketen-Startrampe'),
     'block.militarymod.command_center': ('Missile Command Center', 'Raketen-Kommandozentrale'),
     'entity.militarymod.long_range_missile': ('Long-Range Missile', 'Langstreckenrakete'),
@@ -193,11 +229,37 @@ write(f'assets/{NS}/blockstates/command_center.json', {"variants": {
     for f, r in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})
 write(f'assets/{NS}/items/command_center.json', {"model": {"type": "minecraft:model", "model": f"{NS}:block/command_center"}})
 
-for b in ('launch_pad', 'command_center'):
+# --- air defense battery
+write(f'assets/{NS}/models/block/air_defense.json', {"parent": "minecraft:block/block", "textures": {
+    "particle": f"{NS}:block/launch_pad_side", "base_top": f"{NS}:block/launch_pad_top", "base_side": f"{NS}:block/launch_pad_side",
+    "tubes": f"{NS}:block/air_defense_tubes", "box": f"{NS}:block/air_defense_side", "radar": f"{NS}:block/air_defense_radar",
+    "mast": f"{NS}:block/missile_nose_black"},
+    "elements": [
+        el([0, 0, 0], [16, 6, 16], {'n': '#base_side', 's': '#base_side', 'e': '#base_side', 'w': '#base_side', 'u': '#base_top', 'd': '#base_side'}),
+        el([1, 6, 1], [15, 14, 10], {'n': '#box', 's': '#box', 'e': '#box', 'w': '#box', 'u': '#tubes', 'd': '#box'}),
+        el([7, 6, 11.5], [9, 18, 13.5], '#mast'),
+        el([3, 16, 12], [13, 23, 13], {'n': '#radar', 's': '#radar', 'e': '#mast', 'w': '#mast', 'u': '#mast', 'd': '#mast'}),
+    ]})
+write(f'assets/{NS}/blockstates/air_defense.json', {"variants": {"": {"model": f"{NS}:block/air_defense"}}})
+write(f'assets/{NS}/items/air_defense.json', {"model": {"type": "minecraft:model", "model": f"{NS}:block/air_defense"}})
+
+# --- ICBM launch complex + its frame
+write(f'assets/{NS}/models/block/icbm_complex.json', {"parent": "minecraft:block/cube_bottom_top", "textures": {
+    "top": f"{NS}:block/icbm_complex_top", "side": f"{NS}:block/icbm_complex_side", "bottom": f"{NS}:block/missile_nose_black"}})
+write(f'assets/{NS}/blockstates/icbm_complex.json', {"variants": {"": {"model": f"{NS}:block/icbm_complex"}}})
+write(f'assets/{NS}/items/icbm_complex.json', {"model": {"type": "minecraft:model", "model": f"{NS}:block/icbm_complex"}})
+write(f'assets/{NS}/models/block/launch_frame_deck.json', {"parent": "minecraft:block/cube_bottom_top", "textures": {
+    "top": f"{NS}:block/launch_frame_deck", "side": f"{NS}:block/launch_pad_side", "bottom": f"{NS}:block/missile_nose_black"}})
+write(f'assets/{NS}/models/block/launch_frame_tower.json', {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/launch_frame_tower"}})
+write(f'assets/{NS}/models/block/launch_frame_arm.json', {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/launch_frame_arm"}})
+write(f'assets/{NS}/blockstates/launch_frame.json', {"variants": {
+    f"part={p}": {"model": f"{NS}:block/launch_frame_{p}"} for p in ('deck', 'tower', 'arm')}})
+
+for b in ('launch_pad', 'command_center', 'air_defense', 'icbm_complex'):
     write(f'data/{NS}/loot_table/blocks/{b}.json', {"type": "minecraft:block", "random_sequence": f"{NS}:blocks/{b}", "pools": [{
         "rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:item", "name": f"{NS}:{b}"}],
         "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
-write('data/minecraft/tags/block/mineable/pickaxe.json', {"replace": False, "values": [f"{NS}:launch_pad", f"{NS}:command_center"]})
+write('data/minecraft/tags/block/mineable/pickaxe.json', {"replace": False, "values": [f"{NS}:launch_pad", f"{NS}:command_center", f"{NS}:air_defense", f"{NS}:icbm_complex", f"{NS}:launch_frame"]})
 
 # --- data
 write(f'data/{NS}/damage_type/bullet.json', {"exhaustion": 0.1, "message_id": f"{NS}.bullet", "scaling": "when_caused_by_living_non_player"})
@@ -254,4 +316,10 @@ shaped('ballistic_missile', ['SES', 'TNT', 'SFS'], {'S': S, 'E': E, 'T': 'minecr
 shaped('target_designator', [' G ', 'SER', ' S '], {'G': 'minecraft:spyglass', 'S': S, 'E': E, 'R': 'minecraft:redstone'})
 shaped('launch_pad', ['S S', 'SES', 'III'], {'S': S, 'E': E, 'I': 'minecraft:iron_block'})
 shaped('command_center', ['GGG', 'ECE', 'SDS'], {'G': 'minecraft:glass_pane', 'E': E, 'C': 'minecraft:comparator', 'S': S, 'D': 'minecraft:diamond'})
+shaped('interceptor', [' S ', 'SES', ' G '], {'S': S, 'E': E, 'G': 'minecraft:gunpowder'}, 4)
+shaped('air_defense', ['SOS', 'ECE', 'III'], {'S': S, 'O': 'minecraft:observer', 'E': E, 'C': 'minecraft:comparator', 'I': 'minecraft:iron_block'})
+shaped('missile_truck', ['SLS', 'EFE', 'III'], {'S': S, 'L': 'launch_pad', 'E': E, 'F': 'minecraft:blast_furnace', 'I': 'minecraft:iron_block'})
+shaped('nuclear_warhead', ['TNT', 'ISI', 'TNT'], {'T': 'minecraft:tnt', 'N': 'minecraft:netherite_ingot', 'I': 'minecraft:iron_block', 'S': 'minecraft:nether_star'})
+shaped('icbm', [' W ', 'EBE', 'SBS'], {'W': 'nuclear_warhead', 'E': E, 'B': 'ballistic_missile', 'S': S})
+shaped('icbm_complex', ['IEI', 'LCL', 'III'], {'I': 'minecraft:iron_block', 'E': E, 'L': 'launch_pad', 'C': 'command_center'})
 print('ok')

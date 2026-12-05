@@ -3,7 +3,9 @@ package de.militarymod.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import de.militarymod.MilitaryMod;
 import de.militarymod.entity.ModEntities;
+import de.militarymod.entity.MissileTruckEntity;
 import de.militarymod.entity.TankEntity;
+import de.militarymod.missile.MissileType;
 import de.militarymod.item.GunItem;
 import de.militarymod.item.LauncherItem;
 import de.militarymod.item.MagazineItem;
@@ -41,6 +43,10 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.TANK, TankRenderer::new);
 		ModelLayerRegistry.registerModelLayer(MissileModel.LAYER, MissileModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.LONG_RANGE_MISSILE, MissileRenderer::new);
+		EntityRendererRegistry.register(ModEntities.INTERCEPTOR, InterceptorRenderer::new);
+		ModelLayerRegistry.registerModelLayer(TruckModel.LAYER, TruckModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.MISSILE_TRUCK, TruckRenderer::new);
+		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.ICBM_COMPLEX_ENTITY, IcbmComplexRenderer::new);
 
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.OpenConsolePayload.TYPE, (payload, context) ->
 			context.client().gui.setScreen(new CommandCenterScreen(payload)));
@@ -50,6 +56,20 @@ public class MilitaryModClient implements ClientModInitializer {
 				if (client.player != null) {
 					ClientPlayNetworking.send(ModNetworking.ReloadPayload.INSTANCE);
 				}
+			}
+		});
+
+		// Missile truck: left-click opens the fire control.
+		ClientTickEvents.START_CLIENT_TICK.register(client -> {
+			if (client.player == null || client.gui.screen() != null || !(client.player.getVehicle() instanceof MissileTruckEntity)) {
+				return;
+			}
+			boolean open = false;
+			while (client.options.keyAttack.consumeClick()) {
+				open = true;
+			}
+			if (open) {
+				ClientPlayNetworking.send(ModNetworking.TruckConsolePayload.INSTANCE);
 			}
 		});
 
@@ -75,7 +95,12 @@ public class MilitaryModClient implements ClientModInitializer {
 			net.minecraft.network.chat.Component text = null;
 			int color = 0xFFFFFFFF;
 			ItemStack held = mc.player.getMainHandItem();
-			if (mc.player.getVehicle() instanceof TankEntity tank) {
+			boolean vehicle = mc.player.getVehicle() instanceof TankEntity || mc.player.getVehicle() instanceof MissileTruckEntity;
+			if (mc.player.getVehicle() instanceof MissileTruckEntity truck) {
+				text = net.minecraft.network.chat.Component.translatable("hud.militarymod.truck",
+					slotName(truck.slot(0)), slotName(truck.slot(1)), (int) truck.getHealth(), (int) truck.getMaxHealth());
+				color = 0xFFE0C040;
+			} else if (mc.player.getVehicle() instanceof TankEntity tank) {
 				int shells = mc.player.getAbilities().instabuild ? -1 : AmmoHelper.count(mc.player, de.militarymod.item.ModItems.TANK_SHELL);
 				text = net.minecraft.network.chat.Component.translatable("hud.militarymod.tank", shells < 0 ? "∞" : String.valueOf(shells), (int) tank.getHealth(), (int) tank.getMaxHealth(), Math.max(0, tank.getFireCooldown() / 20 + (tank.getFireCooldown() > 0 ? 1 : 0)));
 				color = 0xFFE0C040;
@@ -103,11 +128,15 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 			if (text != null) {
 				int w = mc.font.width(text);
-				int x = mc.player.getVehicle() instanceof TankEntity ? (graphics.guiWidth() - w) / 2 : graphics.guiWidth() - w - 8;
-				int y = graphics.guiHeight() - (mc.player.getVehicle() instanceof TankEntity ? 72 : 20);
+				int x = vehicle ? (graphics.guiWidth() - w) / 2 : graphics.guiWidth() - w - 8;
+				int y = graphics.guiHeight() - (vehicle ? 72 : 20);
 				graphics.fill(x - 4, y - 4, x + w + 4, y + 12, 0x90000000);
 				graphics.text(mc.font, text, x, y, color, true);
 			}
 		});
+	}
+
+	private static net.minecraft.network.chat.Component slotName(MissileType type) {
+		return net.minecraft.network.chat.Component.translatable("hud.militarymod.slot." + type.getSerializedName());
 	}
 }

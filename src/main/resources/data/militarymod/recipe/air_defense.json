@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "O": "minecraft:observer",
+    "E": "militarymod:electronics",
+    "C": "minecraft:comparator",
+    "I": "minecraft:iron_block"
+  },
+  "pattern": [
+    "SOS",
+    "ECE",
+    "III"
+  ],
+  "result": {
+    "id": "militarymod:air_defense",
+    "count": 1
+  }
+}

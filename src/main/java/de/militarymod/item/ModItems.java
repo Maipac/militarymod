@@ -64,6 +64,12 @@ public final class ModItems {
 	public static final Item BALLISTIC_MISSILE = register("ballistic_missile", p -> new MissileItem(de.militarymod.missile.MissileType.BALLISTIC, p), new Item.Properties().stacksTo(2).rarity(Rarity.EPIC));
 	public static final Item TARGET_DESIGNATOR = register("target_designator", TargetDesignatorItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 
+	// --- air defense, mobile launcher, strategic weapons
+	public static final Item INTERCEPTOR = register("interceptor", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
+	public static final Item MISSILE_TRUCK = register("missile_truck", MissileTruckItem::new, new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item NUCLEAR_WARHEAD = register("nuclear_warhead", Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
+	public static final Item ICBM = register("icbm", p -> new MissileItem(de.militarymod.missile.MissileType.ICBM, p), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
+
 	public static final ResourceKey<CreativeModeTab> TAB_KEY = ResourceKey.create(Registries.CREATIVE_MODE_TAB, MilitaryMod.id("arsenal"));
 
 	private ModItems() {}

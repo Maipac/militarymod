@@ -31,7 +31,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class MissileStrikes {
 	/** Ticks the descending missile needs from its spawn point to the ground. */
-	private static final int DESCENT_TICKS = 50;
+	private static final int DESCENT_TICKS = 70;
 	private static final double DESCENT_SPEED = 3.0;
 	private static final int WARNING_TICKS = 160;
 
@@ -72,7 +72,7 @@ public final class MissileStrikes {
 
 	/** Ticks from launch to impact. */
 	public static int flightTicks(MissileType type, double distance) {
-		return ASCENT_TICKS + inboundTicks(type, distance);
+		return (type == MissileType.ICBM ? 130 : ASCENT_TICKS) + inboundTicks(type, distance);
 	}
 
 	public static void queueLaunch(ServerLevel level, BlockPos pad, Vec3 target, int delay) {
@@ -99,7 +99,11 @@ public final class MissileStrikes {
 			launches.remove();
 			ServerLevel level = server.getLevel(l.dimension());
 			if (level != null && level.isLoaded(l.pad())) {
-				LaunchPadBlock.launch(level, l.pad(), l.target());
+				if (level.getBlockState(l.pad()).getBlock() instanceof de.militarymod.block.IcbmComplexBlock) {
+					de.militarymod.block.IcbmComplexBlock.startCountdown(level, l.pad(), l.target());
+				} else {
+					LaunchPadBlock.launch(level, l.pad(), l.target());
+				}
 			}
 		}
 
@@ -115,7 +119,7 @@ public final class MissileStrikes {
 			if (!f.warned && f.ticksLeft <= WARNING_TICKS + DESCENT_TICKS) {
 				f.warned = true;
 				keepLoaded(level, f.target);
-				warn(level, f.target);
+				warn(level, f.target, f.type);
 			}
 			if (f.ticksLeft <= DESCENT_TICKS) {
 				flights.remove();
@@ -138,16 +142,30 @@ public final class MissileStrikes {
 		}
 	}
 
-	/** Keeps the target area loaded until the missile has hit (the ticket expires by itself). */
+	/**
+	 * Keeps the target area loaded and ticking until the missile has hit (the ticket expires by itself).
+	 * Radius 5: entities tick within 3 chunks and blocks (air defense batteries) within 4 chunks of the target.
+	 */
 	private static void keepLoaded(ServerLevel level, Vec3 pos) {
-		level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, ChunkPos.containing(BlockPos.containing(pos)), 2);
+		level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, ChunkPos.containing(BlockPos.containing(pos)), 5);
 	}
 
-	private static void warn(ServerLevel level, Vec3 target) {
+	/** Makes every chunk along the descent path entity-ticking, so the missile keeps flying with no player around. */
+	private static void keepPathLoaded(ServerLevel level, Vec3 from, Vec3 to) {
+		Vec3 d = new Vec3(to.x - from.x, 0, to.z - from.z);
+		int steps = Math.max(1, (int) Math.ceil(d.length() / 12.0));
+		for (int i = 0; i <= steps; i++) {
+			Vec3 p = from.add(d.scale(i / (double) steps));
+			level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, ChunkPos.containing(BlockPos.containing(p)), 3);
+		}
+	}
+
+	private static void warn(ServerLevel level, Vec3 target, MissileType type) {
 		level.playSound(null, target.x, target.y + 10, target.z, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 64.0F, 0.8F);
+		int radius = type.nuclear() ? 400 : 128;
 		for (ServerPlayer p : level.players()) {
-			if (p.distanceToSqr(target.x, p.getY(), target.z) < 128 * 128) {
-				p.sendOverlayMessage(Component.translatable("message.militarymod.air_raid").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+			if (p.distanceToSqr(target.x, p.getY(), target.z) < (double) radius * radius) {
+				p.sendOverlayMessage(Component.translatable(type.nuclear() ? "message.militarymod.nuclear_alarm" : "message.militarymod.air_raid").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
 				level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 1.5F, 0.8F);
 			}
 		}
@@ -166,12 +184,17 @@ public final class MissileStrikes {
 		if (start.y > level.getMaxY() + 60) {
 			start = new Vec3(start.x, level.getMaxY() + 60, start.z);
 		}
+		keepPathLoaded(level, start, impact);
 		level.addFreshEntity(LongRangeMissile.descent(level, f.type, start, impact, DESCENT_SPEED));
 		level.playSound(null, impact.x, impact.y + 30, impact.z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.HOSTILE, 16.0F, 0.3F);
 	}
 
 	/** Warhead detonation: main blast, optional secondary blasts and fire. */
 	public static void detonate(ServerLevel level, MissileType type, Vec3 pos, @Nullable Entity source) {
+		if (type.nuclear()) {
+			NuclearBlast.trigger(level, pos);
+			return;
+		}
 		level.explode(source, pos.x, pos.y, pos.z, type.power, type.incendiary, Level.ExplosionInteraction.TNT);
 		level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, pos.x, pos.y, pos.z, 3, 2.0, 1.0, 2.0, 0);
 		level.sendParticles(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, pos.x, pos.y + 2, pos.z, 40, 4.0, 2.0, 4.0, 0.02);

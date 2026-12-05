@@ -30,6 +30,29 @@ Die Waffen werden über Magazine nachgeladen (Pistole, MP, STANAG, Scharfschütz
 
 Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Warnung. Eine beladene Startrampe explodiert mit, wenn sie getroffen wird.
 
+**Raketenabwehr-Batterie** (Iron-Dome-artig)
+- Mit Abfangraketen beladen (bis 16 Stück). Danach arbeitet sie selbstständig.
+- Fängt anfliegende Langstreckenraketen ab, deren Ziel im Umkreis von 100 Blöcken liegt, außerdem Artillerieraketen in der Nähe.
+- Trefferchance pro Abfangrakete: Marschflugkörper 85 %, ballistisch 60 %, ICBM 30 %. Gegen schwere Raketen setzt sie mehrere Abfangraketen ein.
+
+**Raketen-LKW (mobiler Werfer)**
+- Fährt wie der Panzer und trägt 2 Marschflugkörper oder ballistische Raketen.
+- Linksklick öffnet den Feuerleitstand. Zum Starten muss der LKW stehen, dann richtet er die Startschiene auf.
+
+**Interkontinentalrakete mit Atomsprengkopf**
+- Braucht den **ICBM-Startkomplex**: Er baut beim Platzieren eine 9×9-Startplattform und einen 26 Blöcke hohen Startturm mit Zugangsarmen.
+- Reichweite 500–30000 Blöcke. Start nur mit Bestätigung und 10 Sekunden Countdown.
+- Einschlag: Krater mit etwa 30 Blöcken Radius, Druckwelle bis 90 Blöcke, Brände, Pilzwolke und eine radioaktive Fallout-Wolke.
+
+## Rezepte der Großwaffen
+
+- **Abfangrakete** (×4): Stahl, Elektronik, Schwarzpulver
+- **Raketenabwehr-Batterie**: Stahl, Beobachter, Elektronik, Komparator, 3 Eisenblöcke
+- **Raketen-LKW**: Stahl, Startrampe, Elektronik, Schmelzofen, 3 Eisenblöcke
+- **Atomsprengkopf**: Netherstern, 2 Netheritbarren, 2 Eisenblöcke, 4 TNT
+- **Interkontinentalrakete**: Atomsprengkopf, 2 ballistische Raketen, Elektronik, Stahl
+- **ICBM-Startkomplex**: 5 Eisenblöcke, Elektronik, 2 Startrampen, Kommandozentrale
+
 ## Voraussetzungen
 
 - Minecraft Java 26.3

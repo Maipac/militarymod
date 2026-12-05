@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "minecraft:iron_block",
+    "E": "militarymod:electronics",
+    "L": "militarymod:launch_pad",
+    "C": "militarymod:command_center"
+  },
+  "pattern": [
+    "IEI",
+    "LCL",
+    "III"
+  ],
+  "result": {
+    "id": "militarymod:icbm_complex",
+    "count": 1
+  }
+}

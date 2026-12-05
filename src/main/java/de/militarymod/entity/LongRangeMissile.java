@@ -69,6 +69,26 @@ public class LongRangeMissile extends Entity {
 		return MissileType.byId(this.entityData.get(DATA_TYPE));
 	}
 
+	/** Impact point (descent) or aim point (ascent). */
+	public Vec3 target() {
+		return target;
+	}
+
+	/** Destroyed in flight by an interceptor: harmless airburst, no warhead detonation. */
+	public void intercept(ServerLevel level) {
+		if (this.isRemoved()) {
+			return;
+		}
+		Vec3 p = this.position();
+		float s = missileType().renderScale;
+		level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, true, true, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+		level.sendParticles(ParticleTypes.EXPLOSION, true, true, p.x, p.y, p.z, (int) (6 * s), 1.5 * s, 1.5 * s, 1.5 * s, 0);
+		level.sendParticles(ParticleTypes.LARGE_SMOKE, true, true, p.x, p.y, p.z, (int) (30 * s), 2.0 * s, 2.0 * s, 2.0 * s, 0.05);
+		level.playSound(null, p.x, p.y, p.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 12.0F, 0.7F);
+		level.playSound(null, p.x, p.y, p.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, SoundSource.HOSTILE, 16.0F, 0.6F);
+		this.discard();
+	}
+
 	public int phase() {
 		return this.entityData.get(DATA_PHASE);
 	}
@@ -93,6 +113,10 @@ public class LongRangeMissile extends Entity {
 			// collision along this tick's path
 			Vec3 from = this.position();
 			Vec3 to = from.add(v);
+			if (phase() == DESCENT && v.lengthSqr() > 1.0E-6) {
+				// the warhead sits at the nose, well ahead of the entity origin on big missiles
+				to = to.add(v.normalize().scale(28.0 / 16.0 * 1.6 * missileType().renderScale));
+			}
 			if (!(phase() == ASCENT && this.tickCount < 6)) {
 				BlockHitResult hit = this.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
 				if (hit.getType() != HitResult.Type.MISS) {
@@ -101,12 +125,13 @@ public class LongRangeMissile extends Entity {
 					return;
 				}
 			}
-			if (phase() == ASCENT && (this.getY() > launchY + 110 || this.getY() > server.getMaxY() + 32 || this.tickCount > 160)) {
+			boolean icbm = missileType() == MissileType.ICBM;
+			if (phase() == ASCENT && (this.getY() > launchY + (icbm ? 180 : 110) || this.getY() > server.getMaxY() + 32 || this.tickCount > (icbm ? 320 : 160))) {
 				MissileStrikes.inbound(server, missileType(), this.position(), target);
 				this.discard();
 				return;
 			}
-			if (phase() == DESCENT && (this.tickCount > 200 || this.getY() < server.getMinY())) {
+			if (phase() == DESCENT && (this.tickCount > 300 || this.getY() < server.getMinY())) {
 				detonate(server);
 				return;
 			}
@@ -118,18 +143,24 @@ public class LongRangeMissile extends Entity {
 		if (this.level().isClientSide()) {
 			spawnTrail(v);
 		} else if (phase() == ASCENT && this.tickCount % 10 == 0) {
-			this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, SoundSource.HOSTILE, 4.0F, 0.5F);
+			boolean icbm = missileType() == MissileType.ICBM;
+			this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, SoundSource.HOSTILE, icbm ? 24.0F : 4.0F, icbm ? 0.3F : 0.5F);
+			if (icbm && this.tickCount % 20 == 0) {
+				this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 16.0F, 0.3F);
+			}
 		}
 	}
 
 	/** Accelerates upwards, then pitches over gently towards the target. */
 	private Vec3 ascentVelocity(Vec3 v) {
-		double vy = Math.min(v.y + 0.06, 2.2);
+		boolean icbm = missileType() == MissileType.ICBM;
+		double vy = Math.min(v.y + (icbm ? 0.022 : 0.06), icbm ? 2.6 : 2.2);
+		int tiltStart = icbm ? 90 : 25;
 		Vec3 horiz = Vec3.ZERO;
-		if (this.tickCount > 25) {
+		if (this.tickCount > tiltStart) {
 			Vec3 dir = new Vec3(target.x - this.getX(), 0, target.z - this.getZ());
 			if (dir.lengthSqr() > 1.0E-4) {
-				double tilt = Math.min((this.tickCount - 25) * 0.02, 0.9);
+				double tilt = Math.min((this.tickCount - tiltStart) * (icbm ? 0.012 : 0.02), 0.9);
 				horiz = dir.normalize().scale(tilt);
 			}
 		}
@@ -154,14 +185,19 @@ public class LongRangeMissile extends Entity {
 		Level level = this.level();
 		Vec3 back = v.lengthSqr() > 1.0E-6 ? v.normalize() : new Vec3(0, 1, 0);
 		float s = missileType().renderScale;
-		for (int i = 0; i < 3; i++) {
-			Vec3 p = this.position().subtract(back.scale(1.6 * s + i * 0.6));
-			level.addParticle(ParticleTypes.FLAME, p.x, p.y, p.z, -back.x * 0.2 + rnd(0.05), -back.y * 0.2 + rnd(0.05), -back.z * 0.2 + rnd(0.05));
-			level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, true, p.x + rnd(0.3), p.y + rnd(0.3), p.z + rnd(0.3), 0, 0.02, 0);
+		// distance from the entity origin to the nozzle (model units 19px * render scale)
+		double tail = 19.0 / 16.0 * 1.6 * s;
+		int puffs = s > 2 ? 8 : 3;
+		double spread = s > 2 ? 0.25 * s : 0.3;
+		for (int i = 0; i < puffs; i++) {
+			Vec3 p = this.position().subtract(back.scale(tail + i * 0.6));
+			level.addParticle(ParticleTypes.FLAME, p.x + rnd(spread * 0.5), p.y, p.z + rnd(spread * 0.5), -back.x * 0.2 + rnd(0.05), -back.y * 0.2 + rnd(0.05), -back.z * 0.2 + rnd(0.05));
+			level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, true, p.x + rnd(spread), p.y + rnd(spread), p.z + rnd(spread), 0, 0.02, 0);
 		}
-		if (phase() == ASCENT && this.tickCount < 30) {
-			for (int i = 0; i < 4; i++) {
-				level.addParticle(ParticleTypes.LARGE_SMOKE, this.getX() + rnd(1.5), this.getY() - 1.5, this.getZ() + rnd(1.5), rnd(0.3), 0.02, rnd(0.3));
+		if (phase() == ASCENT && this.tickCount < (s > 2 ? 80 : 30)) {
+			double ground = this.position().y - tail;
+			for (int i = 0; i < (s > 2 ? 14 : 4); i++) {
+				level.addParticle(ParticleTypes.LARGE_SMOKE, this.getX() + rnd(1.5 * s), ground, this.getZ() + rnd(1.5 * s), rnd(0.3 * s), 0.02, rnd(0.3 * s));
 			}
 		}
 	}

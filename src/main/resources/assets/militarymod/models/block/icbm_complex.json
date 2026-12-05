@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "militarymod:block/icbm_complex_top",
+    "side": "militarymod:block/icbm_complex_side",
+    "bottom": "militarymod:block/missile_nose_black"
+  }
+}

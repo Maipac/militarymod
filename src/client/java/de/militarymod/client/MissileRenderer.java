@@ -16,6 +16,16 @@ import net.minecraft.resources.Identifier;
 public class MissileRenderer extends EntityRenderer<LongRangeMissile, MissileRenderState> {
 	private static final Identifier CRUISE = MilitaryMod.id("textures/entity/cruise_missile.png");
 	private static final Identifier BALLISTIC = MilitaryMod.id("textures/entity/ballistic_missile.png");
+	private static final Identifier ICBM = MilitaryMod.id("textures/entity/icbm.png");
+	public static final Identifier INTERCEPTOR = MilitaryMod.id("textures/entity/interceptor.png");
+
+	public static Identifier texture(MissileType type) {
+		return switch (type) {
+			case BALLISTIC -> BALLISTIC;
+			case ICBM -> ICBM;
+			default -> CRUISE;
+		};
+	}
 	private final MissileModel model;
 
 	public MissileRenderer(EntityRendererProvider.Context context) {
@@ -48,7 +58,7 @@ public class MissileRenderer extends EntityRenderer<LongRangeMissile, MissileRen
 		poseStack.rotateDegrees(Axis.YP, state.yRot);
 		poseStack.rotateDegrees(Axis.XP, 90.0F - state.xRot);
 		poseStack.scale(s, s, s);
-		Identifier texture = state.type == MissileType.BALLISTIC ? BALLISTIC : CRUISE;
+		Identifier texture = texture(state.type);
 		collector.submitModel(this.model, state, poseStack, texture, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
 		poseStack.popPose();
 		super.submit(state, poseStack, collector, camera);

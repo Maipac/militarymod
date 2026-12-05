@@ -8,11 +8,13 @@ import net.minecraft.world.item.ItemStack;
 
 /** Long-range missile types that can sit on a launch pad. */
 public enum MissileType implements StringRepresentable {
-	NONE("none", 0, 0, 0, 0, 0, false, 1.0F, () -> null),
+	NONE("none", 0, 0, 0, 0, 0, false, 1.0F, 0.0F, () -> null),
 	/** Cheaper, slower, smaller warhead. */
-	CRUISE("cruise", 7.0F, 1.0, 48, 1500, 0, false, 1.0F, () -> ModItems.CRUISE_MISSILE),
+	CRUISE("cruise", 7.0F, 1.0, 48, 1500, 0, false, 1.0F, 0.85F, () -> ModItems.CRUISE_MISSILE),
 	/** Expensive, fast, heavy warhead with secondary blasts and fire. */
-	BALLISTIC("ballistic", 9.0F, 2.5, 64, 4000, 4, true, 1.5F, () -> ModItems.BALLISTIC_MISSILE);
+	BALLISTIC("ballistic", 9.0F, 2.5, 64, 4000, 4, true, 1.5F, 0.6F, () -> ModItems.BALLISTIC_MISSILE),
+	/** Intercontinental ballistic missile with a nuclear warhead. Needs the ICBM launch complex. */
+	ICBM("icbm", 0.0F, 6.0, 500, 30000, 0, true, 4.5F, 0.3F, () -> ModItems.ICBM);
 
 	private final String name;
 	public final float power;
@@ -23,9 +25,11 @@ public enum MissileType implements StringRepresentable {
 	public final int secondaryBlasts;
 	public final boolean incendiary;
 	public final float renderScale;
+	/** Chance that a single interceptor destroys this missile. */
+	public final float interceptChance;
 	private final Supplier<Item> item;
 
-	MissileType(String name, float power, double speed, int minRange, int maxRange, int secondaryBlasts, boolean incendiary, float renderScale, Supplier<Item> item) {
+	MissileType(String name, float power, double speed, int minRange, int maxRange, int secondaryBlasts, boolean incendiary, float renderScale, float interceptChance, Supplier<Item> item) {
 		this.name = name;
 		this.power = power;
 		this.speed = speed;
@@ -34,7 +38,26 @@ public enum MissileType implements StringRepresentable {
 		this.secondaryBlasts = secondaryBlasts;
 		this.incendiary = incendiary;
 		this.renderScale = renderScale;
+		this.interceptChance = interceptChance;
 		this.item = item;
+	}
+
+	public boolean nuclear() {
+		return this == ICBM;
+	}
+
+	/** Missiles that fit on a normal launch pad or the missile truck. */
+	public boolean tactical() {
+		return this == CRUISE || this == BALLISTIC;
+	}
+
+	/** Interceptors an air defense battery commits against one of these. */
+	public int interceptorsPerThreat() {
+		return switch (this) {
+			case BALLISTIC -> 2;
+			case ICBM -> 4;
+			default -> 1;
+		};
 	}
 
 	public Item item() {

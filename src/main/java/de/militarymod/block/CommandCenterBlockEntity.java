@@ -7,7 +7,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 /** Remembers the target coordinates entered at the console. */
-public class CommandCenterBlockEntity extends BlockEntity {
+public class CommandCenterBlockEntity extends BlockEntity implements TargetHolder {
 	private boolean hasTarget;
 	private int targetX;
 	private int targetZ;
