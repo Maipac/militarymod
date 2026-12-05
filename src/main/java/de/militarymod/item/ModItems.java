@@ -70,6 +70,12 @@ public final class ModItems {
 	public static final Item NUCLEAR_WARHEAD = register("nuclear_warhead", Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
 	public static final Item ICBM = register("icbm", p -> new MissileItem(de.militarymod.missile.MissileType.ICBM, p), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
 
+	// --- reconnaissance, air force, navy
+	public static final Item SPY_SATELLITE = register("spy_satellite", p -> new MissileItem(de.militarymod.missile.MissileType.SATELLITE, p), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
+	public static final Item FIGHTER_JET = register("fighter_jet", JetItem::new, new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item AIRCRAFT_BOMB = register("aircraft_bomb", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
+	public static final Item AIRCRAFT_CARRIER = register("aircraft_carrier", CarrierItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
+
 	public static final ResourceKey<CreativeModeTab> TAB_KEY = ResourceKey.create(Registries.CREATIVE_MODE_TAB, MilitaryMod.id("arsenal"));
 
 	private ModItems() {}

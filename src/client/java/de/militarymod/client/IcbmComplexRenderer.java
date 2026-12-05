@@ -1,7 +1,8 @@
 package de.militarymod.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import de.militarymod.block.IcbmComplexBlock;
+import de.militarymod.block.StrategicLauncherBlock;
+import net.minecraft.core.BlockPos;
 import de.militarymod.block.IcbmComplexBlockEntity;
 import de.militarymod.missile.MissileType;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -15,10 +16,12 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
-/** Draws the giant ICBM standing on its launch complex. */
+/** Draws the giant ICBM or satellite rocket standing on its launch complex or inside its silo. */
 public class IcbmComplexRenderer implements BlockEntityRenderer<IcbmComplexBlockEntity, IcbmComplexRenderer.State> {
 	public static class State extends BlockEntityRenderState {
 		boolean loaded;
+		MissileType type = MissileType.ICBM;
+		Vec3 origin = Vec3.ZERO;
 	}
 
 	private final MissileModel model;
@@ -37,10 +40,17 @@ public class IcbmComplexRenderer implements BlockEntityRenderer<IcbmComplexBlock
 	public void extractRenderState(IcbmComplexBlockEntity be, State state, float partialTicks, Vec3 cameraPosition,
 		ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
 		BlockEntityRenderer.super.extractRenderState(be, state, partialTicks, cameraPosition, breakProgress);
-		state.loaded = be.getBlockState().getValue(IcbmComplexBlock.LOADED);
+		var blockState = be.getBlockState();
+		if (!(blockState.getBlock() instanceof StrategicLauncherBlock launcher)) {
+			state.loaded = false;
+			return;
+		}
+		state.type = StrategicLauncherBlock.payload(blockState);
+		state.loaded = state.type != MissileType.NONE;
+		state.origin = launcher.missileOrigin(blockState);
 		if (be.getLevel() != null) {
-			// the core block is solid, take the light from the open air beside the missile
-			state.lightCoords = LightCoordsUtil.getLightCoords(be.getLevel(), be.getBlockPos().above(6).relative(be.getBlockState().getValue(IcbmComplexBlock.FACING).getOpposite(), 2));
+			// the core block is solid, take the light from the air around the missile body
+			state.lightCoords = LightCoordsUtil.getLightCoords(be.getLevel(), BlockPos.containing(Vec3.atLowerCornerOf(be.getBlockPos()).add(state.origin).add(0, 6, 0)));
 		}
 	}
 
@@ -51,9 +61,9 @@ public class IcbmComplexRenderer implements BlockEntityRenderer<IcbmComplexBlock
 		}
 		float s = MissileType.ICBM.renderScale * 1.6F;
 		poseStack.pushPose();
-		poseStack.translate(0.5, IcbmComplexBlock.MISSILE_BASE, 0.5);
+		poseStack.translate(state.origin.x, state.origin.y, state.origin.z);
 		poseStack.scale(s, s, s);
-		collector.submitModel(this.model, modelState, poseStack, MissileRenderer.texture(MissileType.ICBM), state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+		collector.submitModel(this.model, modelState, poseStack, MissileRenderer.texture(state.type), state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
 		poseStack.popPose();
 	}
 

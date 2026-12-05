@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "D": "minecraft:daylight_detector",
+    "G": "minecraft:spyglass",
+    "E": "militarymod:electronics",
+    "Y": "minecraft:ender_eye",
+    "B": "militarymod:ballistic_missile"
+  },
+  "pattern": [
+    "DGD",
+    "EYE",
+    " B "
+  ],
+  "result": {
+    "id": "militarymod:spy_satellite",
+    "count": 1
+  }
+}

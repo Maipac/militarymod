@@ -5,6 +5,12 @@
     "militarymod:command_center",
     "militarymod:air_defense",
     "militarymod:icbm_complex",
-    "militarymod:launch_frame"
+    "militarymod:launch_frame",
+    "militarymod:missile_silo",
+    "militarymod:silo_part",
+    "militarymod:sentry_turret",
+    "militarymod:radar_station",
+    "militarymod:satellite_terminal",
+    "militarymod:catapult"
   ]
 }

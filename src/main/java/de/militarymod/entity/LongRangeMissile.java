@@ -125,9 +125,14 @@ public class LongRangeMissile extends Entity {
 					return;
 				}
 			}
-			boolean icbm = missileType() == MissileType.ICBM;
-			if (phase() == ASCENT && (this.getY() > launchY + (icbm ? 180 : 110) || this.getY() > server.getMaxY() + 32 || this.tickCount > (icbm ? 320 : 160))) {
-				MissileStrikes.inbound(server, missileType(), this.position(), target);
+			boolean icbm = missileType().strategic();
+			boolean satellite = missileType() == MissileType.SATELLITE;
+			if (phase() == ASCENT && (this.getY() > launchY + (satellite ? 260 : icbm ? 180 : 110) || this.getY() > server.getMaxY() + (satellite ? 96 : 32) || this.tickCount > (satellite ? 420 : icbm ? 320 : 160))) {
+				if (satellite) {
+					de.militarymod.missile.SatelliteNetwork.reachOrbit(server, this.position());
+				} else {
+					MissileStrikes.inbound(server, missileType(), this.position(), target);
+				}
 				this.discard();
 				return;
 			}
@@ -143,7 +148,7 @@ public class LongRangeMissile extends Entity {
 		if (this.level().isClientSide()) {
 			spawnTrail(v);
 		} else if (phase() == ASCENT && this.tickCount % 10 == 0) {
-			boolean icbm = missileType() == MissileType.ICBM;
+			boolean icbm = missileType().strategic();
 			this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, SoundSource.HOSTILE, icbm ? 24.0F : 4.0F, icbm ? 0.3F : 0.5F);
 			if (icbm && this.tickCount % 20 == 0) {
 				this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 16.0F, 0.3F);
@@ -153,11 +158,11 @@ public class LongRangeMissile extends Entity {
 
 	/** Accelerates upwards, then pitches over gently towards the target. */
 	private Vec3 ascentVelocity(Vec3 v) {
-		boolean icbm = missileType() == MissileType.ICBM;
+		boolean icbm = missileType().strategic();
 		double vy = Math.min(v.y + (icbm ? 0.022 : 0.06), icbm ? 2.6 : 2.2);
 		int tiltStart = icbm ? 90 : 25;
 		Vec3 horiz = Vec3.ZERO;
-		if (this.tickCount > tiltStart) {
+		if (this.tickCount > tiltStart && missileType() != MissileType.SATELLITE) {
 			Vec3 dir = new Vec3(target.x - this.getX(), 0, target.z - this.getZ());
 			if (dir.lengthSqr() > 1.0E-4) {
 				double tilt = Math.min((this.tickCount - tiltStart) * (icbm ? 0.012 : 0.02), 0.9);

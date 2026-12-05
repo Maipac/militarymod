@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "militarymod:block/missile_silo_top",
+    "side": "militarymod:block/missile_silo_side",
+    "bottom": "militarymod:block/silo_floor"
+  }
+}

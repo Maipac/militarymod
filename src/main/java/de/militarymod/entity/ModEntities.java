@@ -14,6 +14,7 @@ public final class ModEntities {
 	public static final EntityType<ExplosiveProjectile> GUIDED_MISSILE = projectile("guided_missile", ExplosiveProjectile.Kind.GUIDED_MISSILE);
 	public static final EntityType<ExplosiveProjectile> ARTILLERY_ROCKET = projectile("artillery_rocket", ExplosiveProjectile.Kind.ARTILLERY_ROCKET);
 	public static final EntityType<ExplosiveProjectile> TANK_SHELL = projectile("tank_shell", ExplosiveProjectile.Kind.TANK_SHELL);
+	public static final EntityType<ExplosiveProjectile> AIRCRAFT_BOMB = projectile("aircraft_bomb", ExplosiveProjectile.Kind.BOMB);
 
 	public static final EntityType<GrenadeEntity> GRENADE = register("grenade",
 		EntityType.Builder.<GrenadeEntity>of(GrenadeEntity::new, MobCategory.MISC).noLootTable().sized(0.3F, 0.3F).clientTrackingRange(6).updateInterval(5));
@@ -30,6 +31,9 @@ public final class ModEntities {
 	public static final EntityType<MissileTruckEntity> MISSILE_TRUCK = register("missile_truck",
 		EntityType.Builder.of(MissileTruckEntity::new, MobCategory.MISC).sized(3.0F, 2.2F).eyeHeight(1.8F).clientTrackingRange(10).updateInterval(1));
 
+	public static final EntityType<FighterJetEntity> FIGHTER_JET = register("fighter_jet",
+		EntityType.Builder.of(FighterJetEntity::new, MobCategory.MISC).sized(4.0F, 2.0F).eyeHeight(1.6F).clientTrackingRange(16).updateInterval(1).fireImmune());
+
 	private ModEntities() {}
 
 	private static EntityType<ExplosiveProjectile> projectile(String name, ExplosiveProjectile.Kind kind) {
@@ -45,5 +49,6 @@ public final class ModEntities {
 	public static void init() {
 		FabricDefaultAttributeRegistry.register(TANK, TankEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(MISSILE_TRUCK, MissileTruckEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(FIGHTER_JET, FighterJetEntity.createAttributes());
 	}
 }

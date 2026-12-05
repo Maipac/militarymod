@@ -15,7 +15,7 @@ public class CommandCenterScreen extends Screen {
 	private static final int W = 280;
 
 	private int panelHeight() {
-		return status.icbm() > 0 ? 222 : 196;
+		return status.icbm() > 0 || status.satellites() > 0 ? 222 : 196;
 	}
 
 	private final ModNetworking.OpenConsolePayload status;
@@ -72,6 +72,9 @@ public class CommandCenterScreen extends Screen {
 					send(CommandCenterBlock.ACTION_ICBM, true);
 				}
 			}).bounds(l + 20, t + 184, 240, 20).build());
+		} else if (status.satellites() > 0) {
+			this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.console.satellite"), b -> send(CommandCenterBlock.ACTION_ICBM, true))
+				.bounds(l + 20, t + 184, 240, 20).build());
 		}
 		this.setInitialFocus(xBox);
 	}
@@ -101,7 +104,7 @@ public class CommandCenterScreen extends Screen {
 		int l = left();
 		int t = top();
 		int H = panelHeight();
-		int frame = status.icbm() > 0 ? 0xFFE04030 : 0xFF40C040;
+		int frame = status.icbm() > 0 ? 0xFFE04030 : status.satellites() > 0 ? 0xFF40B0E0 : 0xFF40C040;
 		graphics.fill(l, t, l + W, t + H, 0xE0101810);
 		graphics.fill(l, t, l + W, t + 1, frame);
 		graphics.fill(l, t + H - 1, l + W, t + H, frame);
@@ -111,21 +114,25 @@ public class CommandCenterScreen extends Screen {
 
 		Component title = switch (status.mode()) {
 			case ModNetworking.MODE_ICBM_COMPLEX -> Component.translatable("screen.militarymod.console.icbm_title");
+			case ModNetworking.MODE_SILO -> Component.translatable("screen.militarymod.console.silo_title");
 			case ModNetworking.MODE_TRUCK -> Component.translatable("screen.militarymod.console.truck_title");
 			default -> this.title;
 		};
-		graphics.centeredText(this.font, title, l + W / 2, t + 8, status.icbm() > 0 ? 0xFFFF6050 : 0xFF60FF60);
+		graphics.centeredText(this.font, title, l + W / 2, t + 8, status.icbm() > 0 ? 0xFFFF6050 : status.satellites() > 0 ? 0xFF70D0FF : 0xFF60FF60);
 		graphics.text(this.font, Component.translatable("screen.militarymod.console.position", status.pos().getX(), status.pos().getY(), status.pos().getZ()), l + 12, t + 24, 0xFFB0D0B0, false);
 		Component padsLine = switch (status.mode()) {
 			case ModNetworking.MODE_ICBM_COMPLEX -> Component.translatable("screen.militarymod.console.complex");
+			case ModNetworking.MODE_SILO -> Component.translatable("screen.militarymod.console.silo");
 			case ModNetworking.MODE_TRUCK -> Component.translatable("screen.militarymod.console.truck");
 			default -> Component.translatable("screen.militarymod.console.pads", status.pads(), CommandCenterBlock.RADIUS);
 		};
 		graphics.text(this.font, padsLine, l + 12, t + 36, 0xFFB0D0B0, false);
-		Component loadedLine = status.icbm() > 0
+		Component loadedLine = status.satellites() > 0
+			? Component.translatable("screen.militarymod.console.loaded_satellite")
+			: status.icbm() > 0
 			? Component.translatable("screen.militarymod.console.loaded_icbm", status.cruise(), status.ballistic(), status.icbm())
 			: Component.translatable("screen.militarymod.console.loaded", status.cruise(), status.ballistic());
-		graphics.text(this.font, loadedLine, l + 12, t + 48, status.cruise() + status.ballistic() + status.icbm() > 0 ? 0xFFFFD060 : 0xFFFF6060, false);
+		graphics.text(this.font, loadedLine, l + 12, t + 48, status.cruise() + status.ballistic() + status.icbm() + status.satellites() > 0 ? 0xFFFFD060 : 0xFFFF6060, false);
 		graphics.text(this.font, Component.translatable("screen.militarymod.console.target"), l + 12, t + 64, 0xFF60FF60, false);
 		graphics.text(this.font, "X", l + 28, t + 81, 0xFFFFFFFF, false);
 		graphics.text(this.font, "Z", l + 158, t + 81, 0xFFFFFFFF, false);
@@ -143,12 +150,16 @@ public class CommandCenterScreen extends Screen {
 			boolean inRange = (status.cruise() > 0 && dist >= MissileType.CRUISE.minRange && dist <= MissileType.CRUISE.maxRange)
 				|| (status.ballistic() > 0 && dist >= MissileType.BALLISTIC.minRange && dist <= MissileType.BALLISTIC.maxRange)
 				|| (status.icbm() > 0 && dist >= MissileType.ICBM.minRange && dist <= MissileType.ICBM.maxRange);
-			int seconds = best.flightSeconds(dist) + (best == MissileType.ICBM ? de.militarymod.block.IcbmComplexBlock.COUNTDOWN / 20 : 0);
+			int seconds = best.flightSeconds(dist) + (best == MissileType.ICBM ? de.militarymod.block.StrategicLauncherBlock.COUNTDOWN / 20 : 0);
 			info = Component.translatable("screen.militarymod.console.distance", (int) dist, seconds);
 			if (status.cruise() + status.ballistic() + status.icbm() > 0 && !inRange) {
 				info = Component.translatable("screen.militarymod.console.out_of_range", (int) dist);
 				color = 0xFFFF6060;
 			}
+		}
+		if (status.satellites() > 0 && status.icbm() + status.cruise() + status.ballistic() == 0) {
+			info = Component.translatable("screen.militarymod.console.satellite_info");
+			color = 0xFF70D0FF;
 		}
 		graphics.text(this.font, info, l + 12, t + 104, color, false);
 		graphics.text(this.font, Component.translatable("screen.militarymod.console.hint"), l + 12, t + 116, 0xFF708070, false);

@@ -218,7 +218,7 @@ public class MissileTruckEntity extends Mob {
 			}
 		}
 		ServerPlayNetworking.send(player, new ModNetworking.OpenConsolePayload(this.blockPosition(), ModNetworking.MODE_TRUCK, this.getId(),
-			tx, tz, 1, cruise, ballistic, 0));
+			tx, tz, 1, cruise, ballistic, 0, 0));
 	}
 
 	public void handleConsole(ServerPlayer player, int x, int z, int action) {

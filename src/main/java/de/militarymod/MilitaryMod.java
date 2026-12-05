@@ -25,14 +25,18 @@ public class MilitaryMod implements ModInitializer {
 		ModItems.init();
 		de.militarymod.block.ModBlocks.init();
 		ModNetworking.init();
+		de.militarymod.structure.ModStructures.init();
+		de.militarymod.missile.SatelliteScanner.init();
 
 		ServerTickEvents.END_SERVER_TICK.register(ArtilleryStrikes::tick);
 		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.missile.MissileStrikes::tick);
 		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.missile.NuclearBlast::tick);
+		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.missile.SatelliteScanner::tick);
 
 		// Crew inside a tank is protected: damage is passed on to the (armoured) tank instead.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
-			if ((entity.getVehicle() instanceof TankEntity || entity.getVehicle() instanceof de.militarymod.entity.MissileTruckEntity)
+			if ((entity.getVehicle() instanceof TankEntity || entity.getVehicle() instanceof de.militarymod.entity.MissileTruckEntity
+				|| entity.getVehicle() instanceof de.militarymod.entity.FighterJetEntity)
 				&& entity.getVehicle() instanceof net.minecraft.world.entity.Mob vehicle
 				&& !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
 				&& source.getEntity() != vehicle

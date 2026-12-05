@@ -1,0 +1,7 @@
+{
+  "type": "militarymod:aircraft_carrier",
+  "biomes": "#militarymod:has_structure/aircraft_carrier",
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}

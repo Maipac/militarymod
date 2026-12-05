@@ -5,6 +5,7 @@ import de.militarymod.MilitaryMod;
 import de.militarymod.entity.ModEntities;
 import de.militarymod.entity.MissileTruckEntity;
 import de.militarymod.entity.TankEntity;
+import de.militarymod.entity.FighterJetEntity;
 import de.militarymod.missile.MissileType;
 import de.militarymod.item.GunItem;
 import de.militarymod.item.LauncherItem;
@@ -28,11 +29,14 @@ import net.minecraft.world.item.ItemStack;
 public class MilitaryModClient implements ClientModInitializer {
 	public static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(MilitaryMod.id("keys"));
 	public static KeyMapping reloadKey;
+	public static KeyMapping jetWeaponKey;
 
 	@Override
 	public void onInitializeClient() {
 		reloadKey = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.militarymod.reload", InputConstants.Type.KEYBOARD, InputConstants.KEY_R, CATEGORY));
+		jetWeaponKey = KeyMappingHelper.registerKeyMapping(
+			new KeyMapping("key.militarymod.jet_weapon", InputConstants.Type.KEYBOARD, InputConstants.KEY_V, CATEGORY));
 
 		EntityRendererRegistry.register(ModEntities.ROCKET, ctx -> new ThrownItemRenderer<>(ctx, 1.25F, true));
 		EntityRendererRegistry.register(ModEntities.GUIDED_MISSILE, ctx -> new ThrownItemRenderer<>(ctx, 1.25F, true));
@@ -47,9 +51,30 @@ public class MilitaryModClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(TruckModel.LAYER, TruckModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.MISSILE_TRUCK, TruckRenderer::new);
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.ICBM_COMPLEX_ENTITY, IcbmComplexRenderer::new);
+		ModelLayerRegistry.registerModelLayer(TurretModel.LAYER, TurretModel::createLayer);
+		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.SENTRY_TURRET_ENTITY, TurretRenderer::new);
+		ModelLayerRegistry.registerModelLayer(RadarDishModel.LAYER, RadarDishModel::createLayer);
+		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.RADAR_STATION_ENTITY, RadarRenderer::new);
+		ModelLayerRegistry.registerModelLayer(JetModel.LAYER, JetModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.FIGHTER_JET, JetRenderer::new);
+		EntityRendererRegistry.register(ModEntities.AIRCRAFT_BOMB, ctx -> new ThrownItemRenderer<>(ctx, 1.5F, false));
+
+		FighterJetEntity.clientCrashReporter = () -> ClientPlayNetworking.send(new ModNetworking.JetControlPayload(ModNetworking.JET_CRASH));
+		FighterJetEntity.clientSoundStarter = jet -> Minecraft.getInstance().getSoundManager().play(new JetSoundInstance(jet));
 
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.OpenConsolePayload.TYPE, (payload, context) ->
 			context.client().gui.setScreen(new CommandCenterScreen(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.RadarDataPayload.TYPE, (payload, context) -> {
+			if (context.client().gui.screen() instanceof RadarScreen radar && radar.pos().equals(payload.pos())) {
+				radar.update(payload);
+			} else {
+				context.client().gui.setScreen(new RadarScreen(payload));
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.OpenSatellitePayload.TYPE, (payload, context) ->
+			context.client().gui.setScreen(new SatelliteScreen(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteProgressPayload.TYPE, (payload, context) -> SatelliteScreen.onProgress(payload));
+		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteImagePayload.TYPE, (payload, context) -> SatelliteScreen.onImage(payload));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (reloadKey.consumeClick()) {
@@ -70,6 +95,30 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 			if (open) {
 				ClientPlayNetworking.send(ModNetworking.TruckConsolePayload.INSTANCE);
+			}
+		});
+
+		// Fighter jet: left click = cannon (hold), right click = rocket / bomb, V = switch weapon.
+		ClientTickEvents.START_CLIENT_TICK.register(client -> {
+			if (client.player == null || !(client.player.getVehicle() instanceof FighterJetEntity)) {
+				return;
+			}
+			if (client.gui.screen() != null) {
+				return;
+			}
+			boolean fire = false;
+			while (client.options.keyAttack.consumeClick()) {
+				fire = true;
+			}
+			if (fire || client.options.keyAttack.isDown()) {
+				ClientPlayNetworking.send(new ModNetworking.JetControlPayload(ModNetworking.JET_CANNON));
+			}
+			while (client.options.keyUse.consumeClick()) {
+				ClientPlayNetworking.send(new ModNetworking.JetControlPayload(ModNetworking.JET_SECONDARY));
+			}
+			client.options.keyUse.setDown(false);
+			while (jetWeaponKey.consumeClick()) {
+				ClientPlayNetworking.send(new ModNetworking.JetControlPayload(ModNetworking.JET_SWITCH));
 			}
 		});
 
@@ -95,8 +144,21 @@ public class MilitaryModClient implements ClientModInitializer {
 			net.minecraft.network.chat.Component text = null;
 			int color = 0xFFFFFFFF;
 			ItemStack held = mc.player.getMainHandItem();
-			boolean vehicle = mc.player.getVehicle() instanceof TankEntity || mc.player.getVehicle() instanceof MissileTruckEntity;
-			if (mc.player.getVehicle() instanceof MissileTruckEntity truck) {
+			boolean vehicle = mc.player.getVehicle() instanceof TankEntity || mc.player.getVehicle() instanceof MissileTruckEntity
+				|| mc.player.getVehicle() instanceof FighterJetEntity;
+			if (mc.player.getVehicle() instanceof FighterJetEntity jet) {
+				int rounds = mc.player.getAbilities().instabuild ? -1 : AmmoHelper.count(mc.player, de.militarymod.item.ModItems.BULLET_50BMG);
+				net.minecraft.network.chat.Component weapon = net.minecraft.network.chat.Component.translatable("hud.militarymod.jet_weapon." + jet.weapon(),
+					jet.weapon() == FighterJetEntity.WEAPON_ROCKETS ? jet.rockets() : jet.bombs());
+				text = net.minecraft.network.chat.Component.translatable("hud.militarymod.jet",
+					(int) Math.round(jet.speed() * 72.0), (int) jet.getY(), Math.round(jet.throttle() * 100), weapon,
+					rounds < 0 ? "∞" : String.valueOf(rounds), (int) jet.getHealth(), (int) jet.getMaxHealth());
+				color = jet.speed() < FighterJetEntity.STALL_SPEED && !jet.onGround() ? 0xFFFF5050 : 0xFF60E0FF;
+				if (jet.speed() < FighterJetEntity.STALL_SPEED && !jet.onGround() && mc.player.tickCount / 5 % 2 == 0) {
+					net.minecraft.network.chat.Component stall = net.minecraft.network.chat.Component.translatable("hud.militarymod.jet_stall");
+					graphics.centeredText(mc.font, stall, graphics.guiWidth() / 2, graphics.guiHeight() / 2 + 20, 0xFFFF4040);
+				}
+			} else if (mc.player.getVehicle() instanceof MissileTruckEntity truck) {
 				text = net.minecraft.network.chat.Component.translatable("hud.militarymod.truck",
 					slotName(truck.slot(0)), slotName(truck.slot(1)), (int) truck.getHealth(), (int) truck.getMaxHealth());
 				color = 0xFFE0C040;

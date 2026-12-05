@@ -1,0 +1,127 @@
+package de.militarymod.block;
+
+import de.militarymod.entity.ExplosiveProjectile;
+import de.militarymod.entity.FighterJetEntity;
+import de.militarymod.entity.InterceptorMissile;
+import de.militarymod.entity.LongRangeMissile;
+import de.militarymod.entity.MissileTruckEntity;
+import de.militarymod.entity.TankEntity;
+import de.militarymod.network.ModNetworking;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/** Scans a {@link #RANGE} block radius once a second; missiles switch the redstone alarm on. */
+public class RadarStationBlockEntity extends BlockEntity {
+	public static final int RANGE = 192;
+	public static final int MAX_CONTACTS = 96;
+	public static final int TYPE_MISSILE = 0;
+	public static final int TYPE_ROCKET = 1;
+	public static final int TYPE_AIRCRAFT = 2;
+	public static final int TYPE_VEHICLE = 3;
+	public static final int TYPE_PLAYER = 4;
+	public static final int TYPE_HOSTILE = 5;
+
+	private int scanTimer;
+
+	public RadarStationBlockEntity(BlockPos pos, BlockState state) {
+		super(ModBlocks.RADAR_STATION_ENTITY, pos, state);
+	}
+
+	public static void serverTick(Level level, BlockPos pos, BlockState state, RadarStationBlockEntity be) {
+		if (!(level instanceof ServerLevel server) || --be.scanTimer > 0) {
+			return;
+		}
+		be.scanTimer = 20;
+		boolean threat = !server.getEntitiesOfClass(LongRangeMissile.class, be.scanBox(), Entity::isAlive).isEmpty();
+		if (threat != state.getValue(RadarStationBlock.ALERT)) {
+			server.setBlock(pos, state.setValue(RadarStationBlock.ALERT, threat), Block.UPDATE_ALL);
+			if (threat) {
+				server.playSound(null, pos, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 2.0F, 0.5F);
+				for (ServerPlayer p : server.players()) {
+					if (p.blockPosition().distSqr(pos) < 48 * 48) {
+						p.sendOverlayMessage(Component.translatable("message.militarymod.radar_alert").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+					}
+				}
+			}
+		} else if (threat && server.getGameTime() % 40 == 0) {
+			server.playSound(null, pos, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 2.0F, 0.5F);
+		}
+	}
+
+	private AABB scanBox() {
+		BlockPos p = this.worldPosition;
+		return new AABB(p.getX() - RANGE, p.getY() - 96, p.getZ() - RANGE, p.getX() + RANGE + 1, p.getY() + 640, p.getZ() + RANGE + 1);
+	}
+
+	public List<ModNetworking.RadarContact> scan(ServerLevel level) {
+		Vec3 c = Vec3.atBottomCenterOf(this.worldPosition);
+		List<ModNetworking.RadarContact> out = new ArrayList<>();
+		List<Entity> entities = level.getEntities((Entity) null, scanBox(), e -> e.isAlive() && radarType(e) >= 0
+			&& (e.getX() - c.x) * (e.getX() - c.x) + (e.getZ() - c.z) * (e.getZ() - c.z) <= RANGE * RANGE);
+		entities.sort(Comparator.comparingInt(RadarStationBlockEntity::radarType));
+		for (Entity e : entities) {
+			if (out.size() >= MAX_CONTACTS) {
+				break;
+			}
+			int type = radarType(e);
+			String label = e instanceof Player p ? p.getGameProfile().name() : e.getType().getDescriptionId();
+			Vec3 v = e.getDeltaMovement();
+			float tx = Float.NaN;
+			float tz = Float.NaN;
+			if (e instanceof LongRangeMissile m && m.phase() == LongRangeMissile.DESCENT && m.target() != null) {
+				tx = (float) (m.target().x - c.x);
+				tz = (float) (m.target().z - c.z);
+			}
+			out.add(new ModNetworking.RadarContact(type, (float) (e.getX() - c.x), (float) (e.getZ() - c.z), (int) e.getY(), label,
+				(float) v.x, (float) v.z, tx, tz));
+		}
+		return out;
+	}
+
+	/** Radar class of an entity, or -1 when the radar ignores it. */
+	public static int radarType(Entity e) {
+		if (e instanceof LongRangeMissile) {
+			return TYPE_MISSILE;
+		}
+		if (e instanceof InterceptorMissile || e instanceof ExplosiveProjectile) {
+			return TYPE_ROCKET;
+		}
+		if (e instanceof FighterJetEntity) {
+			return TYPE_AIRCRAFT;
+		}
+		if (e instanceof TankEntity || e instanceof MissileTruckEntity) {
+			return TYPE_VEHICLE;
+		}
+		if (e instanceof Player p) {
+			return p.isSpectator() || p.getVehicle() != null ? -1 : TYPE_PLAYER;
+		}
+		if (e instanceof Enemy) {
+			return TYPE_HOSTILE;
+		}
+		return -1;
+	}
+
+	public void sendScreen(ServerPlayer player) {
+		if (player.level() instanceof ServerLevel level) {
+			ServerPlayNetworking.send(player, new ModNetworking.RadarDataPayload(this.worldPosition, scan(level)));
+		}
+	}
+}

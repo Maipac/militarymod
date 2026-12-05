@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "B": "militarymod:gun_barrel",
+    "E": "militarymod:electronics",
+    "O": "minecraft:observer",
+    "I": "minecraft:iron_block"
+  },
+  "pattern": [
+    "SBS",
+    "EOE",
+    "SIS"
+  ],
+  "result": {
+    "id": "militarymod:sentry_turret",
+    "count": 1
+  }
+}

@@ -30,12 +30,32 @@ public final class ModBlocks {
 	public static final Block LAUNCH_FRAME = registerNoItem("launch_frame", LaunchFrameBlock::new,
 		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(10.0F, 1200.0F).sound(SoundType.METAL).noLootTable());
 
+	public static final Block MISSILE_SILO = register("missile_silo", MissileSiloBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(25.0F, 1200.0F).sound(SoundType.NETHERITE_BLOCK).lightLevel(s -> 4), Rarity.EPIC);
+	public static final Block SILO_PART = registerNoItem("silo_part", SiloPartBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(15.0F, 1200.0F).sound(SoundType.STONE).noLootTable()
+			.lightLevel(s -> s.getValue(SiloPartBlock.PART) == SiloPartBlock.Part.LAMP ? 13 : 0));
+	public static final Block SENTRY_TURRET = register("sentry_turret", SentryTurretBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(6.0F, 20.0F).sound(SoundType.METAL).noOcclusion(), Rarity.RARE);
+	public static final Block RADAR_STATION = register("radar_station", RadarStationBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5.0F, 12.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 5), Rarity.RARE);
+	public static final Block SATELLITE_TERMINAL = register("satellite_terminal", SatelliteTerminalBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(5.0F, 12.0F).sound(SoundType.METAL).lightLevel(s -> 7), Rarity.EPIC);
+	public static final Block CATAPULT = register("catapult", CatapultBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5.0F, 12.0F).sound(SoundType.METAL), Rarity.UNCOMMON);
+
 	public static final BlockEntityType<AirDefenseBlockEntity> AIR_DEFENSE_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE, MilitaryMod.id("air_defense"),
 		new BlockEntityType<>(AirDefenseBlockEntity::new, Set.of(AIR_DEFENSE)));
 	public static final BlockEntityType<IcbmComplexBlockEntity> ICBM_COMPLEX_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE, MilitaryMod.id("icbm_complex"),
-		new BlockEntityType<>(IcbmComplexBlockEntity::new, Set.of(ICBM_COMPLEX)));
+		new BlockEntityType<>(IcbmComplexBlockEntity::new, Set.of(ICBM_COMPLEX, MISSILE_SILO)));
+	public static final BlockEntityType<SentryTurretBlockEntity> SENTRY_TURRET_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, MilitaryMod.id("sentry_turret"),
+		new BlockEntityType<>(SentryTurretBlockEntity::new, Set.of(SENTRY_TURRET)));
+	public static final BlockEntityType<RadarStationBlockEntity> RADAR_STATION_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, MilitaryMod.id("radar_station"),
+		new BlockEntityType<>(RadarStationBlockEntity::new, Set.of(RADAR_STATION)));
 
 	public static final BlockEntityType<CommandCenterBlockEntity> COMMAND_CENTER_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE, MilitaryMod.id("command_center"),

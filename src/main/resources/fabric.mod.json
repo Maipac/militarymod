@@ -12,7 +12,10 @@
 		"main": ["de.militarymod.MilitaryMod"],
 		"client": ["de.militarymod.client.MilitaryModClient"]
 	},
-	"mixins": ["militarymod.mixins.json"],
+	"mixins": [
+		"militarymod.mixins.json",
+		{"config": "militarymod.client.mixins.json", "environment": "client"}
+	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.3",

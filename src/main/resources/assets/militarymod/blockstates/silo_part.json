@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "part=wall": {
+      "model": "militarymod:block/silo_wall"
+    },
+    "part=lamp": {
+      "model": "militarymod:block/silo_lamp"
+    },
+    "part=hatch": {
+      "model": "militarymod:block/silo_hatch"
+    },
+    "part=floor": {
+      "model": "militarymod:block/silo_floor"
+    }
+  }
+}

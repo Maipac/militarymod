@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "P": "minecraft:piston",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "SPS",
+    "III"
+  ],
+  "result": {
+    "id": "militarymod:catapult",
+    "count": 4
+  }
+}

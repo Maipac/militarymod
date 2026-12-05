@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "E": "militarymod:electronics",
+    "S": "militarymod:steel_ingot",
+    "I": "minecraft:iron_block",
+    "F": "minecraft:blast_furnace",
+    "B": "militarymod:gun_barrel"
+  },
+  "pattern": [
+    " E ",
+    "SIS",
+    "FBF"
+  ],
+  "result": {
+    "id": "militarymod:fighter_jet",
+    "count": 1
+  }
+}

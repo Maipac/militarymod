@@ -17,12 +17,14 @@ public class MissileRenderer extends EntityRenderer<LongRangeMissile, MissileRen
 	private static final Identifier CRUISE = MilitaryMod.id("textures/entity/cruise_missile.png");
 	private static final Identifier BALLISTIC = MilitaryMod.id("textures/entity/ballistic_missile.png");
 	private static final Identifier ICBM = MilitaryMod.id("textures/entity/icbm.png");
+	private static final Identifier SATELLITE = MilitaryMod.id("textures/entity/satellite_rocket.png");
 	public static final Identifier INTERCEPTOR = MilitaryMod.id("textures/entity/interceptor.png");
 
 	public static Identifier texture(MissileType type) {
 		return switch (type) {
 			case BALLISTIC -> BALLISTIC;
 			case ICBM -> ICBM;
+			case SATELLITE -> SATELLITE;
 			default -> CRUISE;
 		};
 	}

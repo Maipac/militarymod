@@ -14,7 +14,9 @@ public enum MissileType implements StringRepresentable {
 	/** Expensive, fast, heavy warhead with secondary blasts and fire. */
 	BALLISTIC("ballistic", 9.0F, 2.5, 64, 4000, 4, true, 1.5F, 0.6F, () -> ModItems.BALLISTIC_MISSILE),
 	/** Intercontinental ballistic missile with a nuclear warhead. Needs the ICBM launch complex. */
-	ICBM("icbm", 0.0F, 6.0, 500, 30000, 0, true, 4.5F, 0.3F, () -> ModItems.ICBM);
+	ICBM("icbm", 0.0F, 6.0, 500, 30000, 0, true, 4.5F, 0.3F, () -> ModItems.ICBM),
+	/** Reconnaissance satellite: no warhead, flies straight into orbit. Needs a launch complex or silo. */
+	SATELLITE("satellite", 0.0F, 6.0, 0, 0, 0, false, 4.5F, 0.0F, () -> ModItems.SPY_SATELLITE);
 
 	private final String name;
 	public final float power;
@@ -44,6 +46,11 @@ public enum MissileType implements StringRepresentable {
 
 	public boolean nuclear() {
 		return this == ICBM;
+	}
+
+	/** Heavy rockets for the ICBM launch complex and the missile silo. */
+	public boolean strategic() {
+		return this == ICBM || this == SATELLITE;
 	}
 
 	/** Missiles that fit on a normal launch pad or the missile truck. */

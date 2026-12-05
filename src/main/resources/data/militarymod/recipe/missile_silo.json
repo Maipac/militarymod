@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "O": "minecraft:obsidian",
+    "E": "militarymod:electronics",
+    "L": "militarymod:launch_pad",
+    "C": "militarymod:command_center",
+    "I": "minecraft:iron_block"
+  },
+  "pattern": [
+    "OEO",
+    "LCL",
+    "OIO"
+  ],
+  "result": {
+    "id": "militarymod:missile_silo",
+    "count": 1
+  }
+}

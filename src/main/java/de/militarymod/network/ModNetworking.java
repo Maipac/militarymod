@@ -43,9 +43,10 @@ public final class ModNetworking {
 	public static final int MODE_COMMAND_CENTER = 0;
 	public static final int MODE_ICBM_COMPLEX = 1;
 	public static final int MODE_TRUCK = 2;
+	public static final int MODE_SILO = 3;
 
 	/** Server -> client: open the missile console screen with its current status. */
-	public record OpenConsolePayload(BlockPos pos, int mode, int vehicleId, int targetX, int targetZ, int pads, int cruise, int ballistic, int icbm)
+	public record OpenConsolePayload(BlockPos pos, int mode, int vehicleId, int targetX, int targetZ, int pads, int cruise, int ballistic, int icbm, int satellites)
 		implements CustomPacketPayload {
 		public static final Type<OpenConsolePayload> TYPE = new Type<>(MilitaryMod.id("open_console"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, OpenConsolePayload> CODEC = StreamCodec.composite(
@@ -58,6 +59,7 @@ public final class ModNetworking {
 			ByteBufCodecs.VAR_INT, OpenConsolePayload::cruise,
 			ByteBufCodecs.VAR_INT, OpenConsolePayload::ballistic,
 			ByteBufCodecs.VAR_INT, OpenConsolePayload::icbm,
+			ByteBufCodecs.VAR_INT, OpenConsolePayload::satellites,
 			OpenConsolePayload::new);
 
 		@Override
@@ -95,6 +97,129 @@ public final class ModNetworking {
 		}
 	}
 
+	/** One radar / satellite contact, relative to the station (or the image centre). */
+	public record RadarContact(int type, float dx, float dz, int y, String label, float vx, float vz, float tx, float tz) {
+		public static final StreamCodec<RegistryFriendlyByteBuf, RadarContact> STREAM_CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, RadarContact::type,
+			ByteBufCodecs.FLOAT, RadarContact::dx,
+			ByteBufCodecs.FLOAT, RadarContact::dz,
+			ByteBufCodecs.VAR_INT, RadarContact::y,
+			ByteBufCodecs.STRING_UTF8, RadarContact::label,
+			ByteBufCodecs.FLOAT, RadarContact::vx,
+			ByteBufCodecs.FLOAT, RadarContact::vz,
+			ByteBufCodecs.FLOAT, RadarContact::tx,
+			ByteBufCodecs.FLOAT, RadarContact::tz,
+			RadarContact::new);
+	}
+
+	/** Server -> client: radar picture (opens the radar screen or refreshes it). */
+	public record RadarDataPayload(BlockPos pos, java.util.List<RadarContact> contacts) implements CustomPacketPayload {
+		public static final Type<RadarDataPayload> TYPE = new Type<>(MilitaryMod.id("radar_data"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, RadarDataPayload> CODEC = StreamCodec.composite(
+			BlockPos.STREAM_CODEC, RadarDataPayload::pos,
+			RadarContact.STREAM_CODEC.apply(ByteBufCodecs.list(256)), RadarDataPayload::contacts,
+			RadarDataPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client -> server: the radar screen asks for a fresh picture. */
+	public record RadarRequestPayload(BlockPos pos) implements CustomPacketPayload {
+		public static final Type<RadarRequestPayload> TYPE = new Type<>(MilitaryMod.id("radar_request"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, RadarRequestPayload> CODEC = StreamCodec.composite(
+			BlockPos.STREAM_CODEC, RadarRequestPayload::pos, RadarRequestPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Server -> client: open the satellite terminal. */
+	public record OpenSatellitePayload(BlockPos pos, int satellites, int x, int z) implements CustomPacketPayload {
+		public static final Type<OpenSatellitePayload> TYPE = new Type<>(MilitaryMod.id("open_satellite"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, OpenSatellitePayload> CODEC = StreamCodec.composite(
+			BlockPos.STREAM_CODEC, OpenSatellitePayload::pos,
+			ByteBufCodecs.VAR_INT, OpenSatellitePayload::satellites,
+			ByteBufCodecs.VAR_INT, OpenSatellitePayload::x,
+			ByteBufCodecs.VAR_INT, OpenSatellitePayload::z,
+			OpenSatellitePayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	public static final int SAT_SCAN = 0;
+	public static final int SAT_DESIGNATE = 1;
+
+	/** Client -> server: satellite terminal action (scan an area / copy a target onto the designator). */
+	public record SatelliteActionPayload(BlockPos pos, int action, int x, int z, int scale) implements CustomPacketPayload {
+		public static final Type<SatelliteActionPayload> TYPE = new Type<>(MilitaryMod.id("satellite_action"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, SatelliteActionPayload> CODEC = StreamCodec.composite(
+			BlockPos.STREAM_CODEC, SatelliteActionPayload::pos,
+			ByteBufCodecs.VAR_INT, SatelliteActionPayload::action,
+			ByteBufCodecs.VAR_INT, SatelliteActionPayload::x,
+			ByteBufCodecs.VAR_INT, SatelliteActionPayload::z,
+			ByteBufCodecs.VAR_INT, SatelliteActionPayload::scale,
+			SatelliteActionPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Server -> client: scan progress in percent. */
+	public record SatelliteProgressPayload(int percent) implements CustomPacketPayload {
+		public static final Type<SatelliteProgressPayload> TYPE = new Type<>(MilitaryMod.id("satellite_progress"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, SatelliteProgressPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, SatelliteProgressPayload::percent, SatelliteProgressPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Server -> client: finished reconnaissance image (map colour ids, 128x128) with contacts. */
+	public record SatelliteImagePayload(int x, int z, int scale, byte[] colors, java.util.List<RadarContact> markers) implements CustomPacketPayload {
+		public static final Type<SatelliteImagePayload> TYPE = new Type<>(MilitaryMod.id("satellite_image"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, SatelliteImagePayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, SatelliteImagePayload::x,
+			ByteBufCodecs.VAR_INT, SatelliteImagePayload::z,
+			ByteBufCodecs.VAR_INT, SatelliteImagePayload::scale,
+			ByteBufCodecs.BYTE_ARRAY, SatelliteImagePayload::colors,
+			RadarContact.STREAM_CODEC.apply(ByteBufCodecs.list(512)), SatelliteImagePayload::markers,
+			SatelliteImagePayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	public static final int JET_CANNON = 0;
+	public static final int JET_SECONDARY = 1;
+	public static final int JET_SWITCH = 2;
+	public static final int JET_CRASH = 3;
+
+	/** Client -> server: weapon controls of the fighter jet the player is flying. */
+	public record JetControlPayload(int action) implements CustomPacketPayload {
+		public static final Type<JetControlPayload> TYPE = new Type<>(MilitaryMod.id("jet_control"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, JetControlPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, JetControlPayload::action, JetControlPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	private ModNetworking() {}
 
 	public static void init() {
@@ -103,6 +228,28 @@ public final class ModNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(ConsoleActionPayload.TYPE, ConsoleActionPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(TruckConsolePayload.TYPE, TruckConsolePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenConsolePayload.TYPE, OpenConsolePayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(RadarRequestPayload.TYPE, RadarRequestPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(RadarDataPayload.TYPE, RadarDataPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(OpenSatellitePayload.TYPE, OpenSatellitePayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SatelliteActionPayload.TYPE, SatelliteActionPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(SatelliteProgressPayload.TYPE, SatelliteProgressPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(SatelliteImagePayload.TYPE, SatelliteImagePayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(JetControlPayload.TYPE, JetControlPayload.CODEC);
+
+		ServerPlayNetworking.registerGlobalReceiver(RadarRequestPayload.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			if (player.blockPosition().closerThan(payload.pos(), 10.0)
+				&& player.level().getBlockEntity(payload.pos()) instanceof de.militarymod.block.RadarStationBlockEntity radar) {
+				radar.sendScreen(player);
+			}
+		});
+		ServerPlayNetworking.registerGlobalReceiver(SatelliteActionPayload.TYPE, (payload, context) ->
+			de.militarymod.block.SatelliteTerminalBlock.handleAction(context.player(), payload.pos(), payload.action(), payload.x(), payload.z(), payload.scale()));
+		ServerPlayNetworking.registerGlobalReceiver(JetControlPayload.TYPE, (payload, context) -> {
+			if (context.player().getVehicle() instanceof de.militarymod.entity.FighterJetEntity jet) {
+				jet.control(context.player(), payload.action());
+			}
+		});
 
 		ServerPlayNetworking.registerGlobalReceiver(ConsoleActionPayload.TYPE, (payload, context) ->
 			CommandCenterBlock.handleAction(context.player(), payload.pos(), payload.vehicleId(), payload.targetX(), payload.targetZ(), payload.action()));

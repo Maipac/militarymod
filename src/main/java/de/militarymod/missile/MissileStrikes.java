@@ -72,7 +72,7 @@ public final class MissileStrikes {
 
 	/** Ticks from launch to impact. */
 	public static int flightTicks(MissileType type, double distance) {
-		return (type == MissileType.ICBM ? 130 : ASCENT_TICKS) + inboundTicks(type, distance);
+		return (type.strategic() ? 130 : ASCENT_TICKS) + inboundTicks(type, distance);
 	}
 
 	public static void queueLaunch(ServerLevel level, BlockPos pad, Vec3 target, int delay) {
@@ -99,8 +99,8 @@ public final class MissileStrikes {
 			launches.remove();
 			ServerLevel level = server.getLevel(l.dimension());
 			if (level != null && level.isLoaded(l.pad())) {
-				if (level.getBlockState(l.pad()).getBlock() instanceof de.militarymod.block.IcbmComplexBlock) {
-					de.militarymod.block.IcbmComplexBlock.startCountdown(level, l.pad(), l.target());
+				if (level.getBlockState(l.pad()).getBlock() instanceof de.militarymod.block.StrategicLauncherBlock) {
+					de.militarymod.block.StrategicLauncherBlock.startCountdown(level, l.pad(), l.target());
 				} else {
 					LaunchPadBlock.launch(level, l.pad(), l.target());
 				}

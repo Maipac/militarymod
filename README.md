@@ -7,6 +7,7 @@ Fabric-Mod für **Minecraft Java 26.3** mit militärischen Waffen, Fahrzeugen un
 ## Inhalt
 
 **Handfeuerwaffen**: Pistole, Maschinenpistole, Sturmgewehr, Schrotflinte, Scharfschützengewehr (.50).
+Das Scharfschützengewehr hat ein echtes Zielfernrohr: Schleichen zoomt hinein (4×, 8× oder 12×, umschalten mit dem Mausrad), mit Mil-Dot-Absehen und Entfernungsmesser. Durch das Zielfernrohr trifft es genau, aus der Hüfte streut es stark.
 Die Waffen werden über Magazine nachgeladen (Pistole, MP, STANAG, Scharfschütze). Munition gibt es in 9 mm, 5,56 mm, .50 BMG und Kaliber 12.
 
 **Schwere Waffen**
@@ -15,7 +16,24 @@ Die Waffen werden über Magazine nachgeladen (Pistole, MP, STANAG, Scharfschütz
 - Handgranaten
 - Artillerie-Funkgerät: ruft Raketenartillerie auf ein Ziel
 
-**Fahrzeuge**: ein fahrbarer Kampfpanzer mit 120-mm-Kanone.
+**Fahrzeuge**
+- Fahrbarer Kampfpanzer mit 120-mm-Kanone.
+- **Kampfjet**: W/S regeln den Schub, gelenkt wird mit der Maus (der Jet dreht dorthin, wohin du schaust). Ab etwa 65 km/h die Nase hochziehen und abheben, Höchstgeschwindigkeit etwa 160 km/h. Wer zu langsam wird, verliert den Auftrieb. Wer zu hart aufsetzt oder gegen eine Wand fliegt, stürzt ab.
+  - Linksklick: Bordkanone (.50-BMG-Patronen aus dem Inventar)
+  - Rechtsklick: Rakete abfeuern oder Bombe abwerfen, **V** wechselt die Waffe
+  - Beladen: den Jet mit Raketen (bis 8) oder Fliegerbomben (bis 6) rechtsklicken. Ein Eisenblock repariert ihn.
+  - Wer in der Luft aussteigt, wird mit dem Schleudersitz herauskatapultiert und schwebt langsam zu Boden.
+- **Dampfkatapult**: Ein Jet, der mit mehr als halbem Schub auf diesem Block steht, ist sofort auf Startgeschwindigkeit.
+
+**Flugzeugträger**
+- Liegt als Struktur in Ozeanen vor Anker: etwa 96 Blöcke lang, mit Flugdeck, zwei Katapulten, Hangar, Brücke, Radar, einem geparkten Kampfjet und einer Kiste voller Nachschub.
+- Mit dem Item **Flugzeugträger** kannst du selbst einen auf offenes Meer setzen.
+
+**Verteidigung und Aufklärung**
+- **Automatischer Geschützturm**: Mit 5,56-mm-Patronen beladen (bis 512). Er schießt auf Monster in 28 Blöcken Umkreis, auf Wunsch auch auf fremde Spieler. Rechtsklick schaltet den Modus um, Schleichen + Rechtsklick entlädt. Nur der Besitzer darf ihn bedienen.
+- **Radarstation**: Rechtsklick öffnet einen Radarschirm mit 192 Blöcken Reichweite. Er zeigt Raketen, Flugzeuge, Fahrzeuge, Spieler und Monster mit Kurs, bei anfliegenden Raketen auch den berechneten Einschlagpunkt. Solange eine Rakete im Bereich ist, gibt die Station ein Redstone-Signal aus.
+- **Spionagesatellit**: Wird wie eine ICBM aus dem Raketensilo oder dem ICBM-Startkomplex gestartet und fliegt senkrecht in den Orbit.
+- **Satelliten-Terminal**: Funktioniert, sobald mindestens ein Satellit im Orbit ist. Es macht Aufklärungsbilder von jedem Ort bis 30000 Blöcke entfernt (128 oder 256 Blöcke breit), auch von Gebieten, die noch nie geladen waren. Ein Klick ins Bild wählt ein Ziel, das sich auf den Zielmarkierer übertragen lässt.
 
 **Langstreckenraketen**
 - **Raketen-Startrampe**: Mit einer Rakete in der Hand rechtsklicken, um sie zu laden. Schleichen + leere Hand entlädt sie.
@@ -44,6 +62,11 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - Reichweite 500–30000 Blöcke. Start nur mit Bestätigung und 10 Sekunden Countdown.
 - Einschlag: Krater mit etwa 30 Blöcken Radius, Druckwelle bis 90 Blöcke, Brände, Pilzwolke und eine radioaktive Fallout-Wolke.
 
+**Unterirdisches Raketensilo**
+- Beim Platzieren gräbt es neben sich einen 5×5-Schacht, 23 Blöcke tief, mit Betonwänden, Lampen und einer Luke an der Oberfläche.
+- Nimmt eine ICBM oder einen Spionagesatelliten auf. Gestartet wird über die Konsole (Rechtsklick auf das Silo) mit 10 Sekunden Countdown.
+- Die Luke öffnet sich beim Countdown und schließt sich einige Sekunden nach dem Start wieder.
+
 ## Rezepte der Großwaffen
 
 - **Abfangrakete** (×4): Stahl, Elektronik, Schwarzpulver
@@ -52,6 +75,15 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - **Atomsprengkopf**: Netherstern, 2 Netheritbarren, 2 Eisenblöcke, 4 TNT
 - **Interkontinentalrakete**: Atomsprengkopf, 2 ballistische Raketen, Elektronik, Stahl
 - **ICBM-Startkomplex**: 5 Eisenblöcke, Elektronik, 2 Startrampen, Kommandozentrale
+- **Raketensilo**: 4 Obsidian, Elektronik, 2 Startrampen, Kommandozentrale, Eisenblock
+- **Spionagesatellit**: 2 Tageslichtsensoren, Fernrohr, 2 Elektronik, Enderauge, ballistische Rakete
+- **Satelliten-Terminal**: 3 Glasscheiben, 2 Elektronik, Enderauge, 2 Stahl, Diamant
+- **Radarstation**: 4 Stahl, Blitzableiter, 2 Elektronik, Kompass, Eisenblock
+- **Geschützturm**: 4 Stahl, Waffenlauf, 2 Elektronik, Beobachter, Eisenblock
+- **Kampfjet**: Elektronik, 2 Stahl, Eisenblock, 2 Schmelzöfen, Waffenlauf
+- **Fliegerbombe** (×2): Stahl, 2 TNT
+- **Dampfkatapult** (×4): 2 Stahl, Kolben, 3 Eisenbarren
+- **Flugzeugträger**: 2 Stahl, Radarstation, 2 Dampfkatapulte, Eichenboot, 3 Eisenblöcke
 
 ## Voraussetzungen
 

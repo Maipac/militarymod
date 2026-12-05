@@ -86,7 +86,7 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 	public static List<BlockPos> findPads(Level level, BlockPos center) {
 		List<BlockPos> pads = new ArrayList<>();
 		for (BlockPos p : BlockPos.betweenClosed(center.offset(-RADIUS, -VERTICAL, -RADIUS), center.offset(RADIUS, VERTICAL, RADIUS))) {
-			if (level.getBlockState(p).getBlock() instanceof LaunchPadBlock || level.getBlockState(p).getBlock() instanceof IcbmComplexBlock) {
+			if (level.getBlockState(p).getBlock() instanceof LaunchPadBlock || level.getBlockState(p).getBlock() instanceof StrategicLauncherBlock) {
 				pads.add(p.immutable());
 			}
 		}
@@ -98,15 +98,15 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 		if (state.getBlock() instanceof LaunchPadBlock) {
 			return state.getValue(LaunchPadBlock.MISSILE);
 		}
-		if (state.getBlock() instanceof IcbmComplexBlock) {
-			return state.getValue(IcbmComplexBlock.LOADED) ? MissileType.ICBM : MissileType.NONE;
+		if (state.getBlock() instanceof StrategicLauncherBlock) {
+			return StrategicLauncherBlock.payload(state);
 		}
 		return MissileType.NONE;
 	}
 
 	/** Pads controlled by the console at {@code pos}: everything in range for a command center, itself for a launch complex. */
 	private static List<BlockPos> controlledPads(Level level, BlockPos pos) {
-		return level.getBlockState(pos).getBlock() instanceof IcbmComplexBlock ? List.of(pos) : findPads(level, pos);
+		return level.getBlockState(pos).getBlock() instanceof StrategicLauncherBlock ? List.of(pos) : findPads(level, pos);
 	}
 
 	/** Opens the console of a command center or ICBM launch complex. */
@@ -117,12 +117,14 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 		int cruise = 0;
 		int ballistic = 0;
 		int icbm = 0;
+		int satellites = 0;
 		List<BlockPos> pads = controlledPads(level, pos);
 		for (BlockPos p : pads) {
 			MissileType t = padMissile(level.getBlockState(p));
 			if (t == MissileType.CRUISE) cruise++;
 			if (t == MissileType.BALLISTIC) ballistic++;
 			if (t == MissileType.ICBM) icbm++;
+			if (t == MissileType.SATELLITE) satellites++;
 		}
 		int tx = be.hasTarget() ? be.targetX() : pos.getX();
 		int tz = be.hasTarget() ? be.targetZ() : pos.getZ();
@@ -136,8 +138,10 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 				}
 			}
 		}
-		int mode = level.getBlockState(pos).getBlock() instanceof IcbmComplexBlock ? ModNetworking.MODE_ICBM_COMPLEX : ModNetworking.MODE_COMMAND_CENTER;
-		ServerPlayNetworking.send(player, new ModNetworking.OpenConsolePayload(pos, mode, -1, tx, tz, pads.size(), cruise, ballistic, icbm));
+		var block = level.getBlockState(pos).getBlock();
+		int mode = block instanceof MissileSiloBlock ? ModNetworking.MODE_SILO
+			: block instanceof IcbmComplexBlock ? ModNetworking.MODE_ICBM_COMPLEX : ModNetworking.MODE_COMMAND_CENTER;
+		ServerPlayNetworking.send(player, new ModNetworking.OpenConsolePayload(pos, mode, -1, tx, tz, pads.size(), cruise, ballistic, icbm, satellites));
 	}
 
 	/** Handles a console action sent by a player. */
@@ -167,13 +171,14 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 		int maxFlight = 0;
 		double shownDist = Math.sqrt(pos.distToCenterSqr(target.x, pos.getY(), target.z));
 		int delay = 1;
+		boolean satelliteLaunch = false;
 		for (BlockPos pad : controlledPads(level, pos)) {
 			MissileType type = padMissile(level.getBlockState(pad));
-			if (type == MissileType.NONE || (type == MissileType.ICBM) != (action == ACTION_ICBM)) {
+			if (type == MissileType.NONE || type.strategic() != (action == ACTION_ICBM)) {
 				continue;
 			}
 			double dist = Math.sqrt(pad.distToCenterSqr(target.x, pad.getY(), target.z));
-			if (dist < type.minRange || dist > type.maxRange) {
+			if (type != MissileType.SATELLITE && (dist < type.minRange || dist > type.maxRange)) {
 				outOfRange++;
 				continue;
 			}
@@ -183,7 +188,10 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 				aim = target.add((level.getRandom().nextDouble() * 2 - 1) * 6, 0, (level.getRandom().nextDouble() * 2 - 1) * 6);
 			}
 			de.militarymod.missile.MissileStrikes.queueLaunch(level, pad, aim, delay);
-			int countdown = type == MissileType.ICBM ? IcbmComplexBlock.COUNTDOWN : 0;
+			int countdown = type.strategic() ? StrategicLauncherBlock.COUNTDOWN : 0;
+			if (type == MissileType.SATELLITE) {
+				satelliteLaunch = true;
+			}
 			maxFlight = Math.max(maxFlight, type.flightSeconds(dist) + (delay + countdown) / 20);
 			delay += 12;
 			launched++;
@@ -192,7 +200,10 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 			}
 		}
 
-		if (launched > 0) {
+		if (launched > 0 && satelliteLaunch) {
+			player.sendSystemMessage(Component.translatable("message.militarymod.satellite_launched").withStyle(ChatFormatting.AQUA));
+			level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.4F);
+		} else if (launched > 0) {
 			String key = action == ACTION_ICBM ? "message.militarymod.icbm_launched" : "message.militarymod.missiles_launched";
 			player.sendSystemMessage(Component.translatable(key, launched, x, z, maxFlight).withStyle(action == ACTION_ICBM ? ChatFormatting.DARK_RED : ChatFormatting.GOLD));
 			level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.4F);

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "minecraft:glass_pane",
+    "E": "militarymod:electronics",
+    "Y": "minecraft:ender_eye",
+    "S": "militarymod:steel_ingot",
+    "D": "minecraft:diamond"
+  },
+  "pattern": [
+    "GGG",
+    "EYE",
+    "SDS"
+  ],
+  "result": {
+    "id": "militarymod:satellite_terminal",
+    "count": 1
+  }
+}

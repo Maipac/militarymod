@@ -1,0 +1,603 @@
+package de.militarymod.entity;
+
+import de.militarymod.ModDamageTypes;
+import de.militarymod.block.ModBlocks;
+import de.militarymod.item.AmmoHelper;
+import de.militarymod.item.ModItems;
+import de.militarymod.network.ModNetworking;
+import java.util.function.Consumer;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Fighter jet. The pilot steers with the mouse (the jet turns towards where the pilot looks), W/S set the throttle.
+ * Left click fires the 20 mm cannon (.50 BMG rounds), right click fires a rocket or drops a bomb, V switches.
+ * Flight physics run on the pilot's client, like every ridden vehicle; the client reports crashes.
+ */
+public class FighterJetEntity extends Mob {
+	public static final double MAX_SPEED = 2.2;
+	public static final double TAKEOFF_SPEED = 0.9;
+	public static final double STALL_SPEED = 0.55;
+	public static final int MAX_ROCKETS = 8;
+	public static final int MAX_BOMBS = 6;
+	public static final int WEAPON_ROCKETS = 0;
+	public static final int WEAPON_BOMBS = 1;
+	private static final float CANNON_DAMAGE = 7.0F;
+	private static final double CANNON_RANGE = 160.0;
+
+	private static final EntityDataAccessor<Integer> DATA_ROCKETS = SynchedEntityData.defineId(FighterJetEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_BOMBS = SynchedEntityData.defineId(FighterJetEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_WEAPON = SynchedEntityData.defineId(FighterJetEntity.class, EntityDataSerializers.INT);
+
+	/** Set by the client: reports a crash of the locally flown jet to the server. */
+	public static @Nullable Runnable clientCrashReporter;
+	/** Set by the client: starts the engine sound for a jet. */
+	public static @Nullable Consumer<FighterJetEntity> clientSoundStarter;
+
+	// pilot-side flight state (only meaningful on the controlling client)
+	private float throttle;
+	private double speed;
+	private double lastVy;
+	private boolean crashed;
+
+	// client visuals
+	public float roll;
+	public float rollO;
+	public double clientSpeed;
+	public boolean gearDown = true;
+	public boolean soundPlaying;
+
+	// server state
+	private int cannonCooldown;
+	private int secondaryCooldown;
+	private Vec3 lastServerPos;
+	private Vec3 serverVelocity = Vec3.ZERO;
+	private double prevServerVy;
+
+	public FighterJetEntity(EntityType<? extends FighterJetEntity> type, Level level) {
+		super(type, level);
+		this.setPersistenceRequired();
+	}
+
+	public static AttributeSupplier.Builder createAttributes() {
+		return Mob.createMobAttributes()
+			.add(Attributes.MAX_HEALTH, 80.0)
+			.add(Attributes.ARMOR, 4.0)
+			.add(Attributes.MOVEMENT_SPEED, 0.2)
+			.add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
+			.add(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE, 1.0)
+			.add(Attributes.STEP_HEIGHT, 0.6)
+			.add(Attributes.CAMERA_DISTANCE, 14.0);
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(DATA_ROCKETS, 0);
+		builder.define(DATA_BOMBS, 0);
+		builder.define(DATA_WEAPON, WEAPON_ROCKETS);
+	}
+
+	public int rockets() {
+		return this.entityData.get(DATA_ROCKETS);
+	}
+
+	public int bombs() {
+		return this.entityData.get(DATA_BOMBS);
+	}
+
+	public int weapon() {
+		return this.entityData.get(DATA_WEAPON);
+	}
+
+	public float throttle() {
+		return throttle;
+	}
+
+	public double speed() {
+		return speed;
+	}
+
+	// ------------------------------------------------------------------ interaction
+
+	@Override
+	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+		ItemStack held = player.getItemInHand(hand);
+		if (held.is(ModItems.ROCKET) || held.is(ModItems.AIRCRAFT_BOMB)) {
+			if (!this.level().isClientSide()) {
+				boolean rockets = held.is(ModItems.ROCKET);
+				EntityDataAccessor<Integer> data = rockets ? DATA_ROCKETS : DATA_BOMBS;
+				int cap = rockets ? MAX_ROCKETS : MAX_BOMBS;
+				int taken = Math.min(held.getCount(), cap - this.entityData.get(data));
+				if (taken > 0) {
+					this.entityData.set(data, this.entityData.get(data) + taken);
+					if (!player.getAbilities().instabuild) {
+						held.shrink(taken);
+					}
+					this.playSound(SoundEvents.IRON_DOOR_CLOSE, 1.0F, 1.3F);
+				}
+				player.sendOverlayMessage(Component.translatable("message.militarymod.jet_stores", rockets(), MAX_ROCKETS, bombs(), MAX_BOMBS).withStyle(ChatFormatting.GREEN));
+			}
+			return InteractionResult.SUCCESS;
+		}
+		if (held.is(Items.IRON_BLOCK) && this.getHealth() < this.getMaxHealth()) {
+			if (!this.level().isClientSide()) {
+				this.heal(20.0F);
+				held.consume(1, player);
+				this.playSound(SoundEvents.ANVIL_USE, 0.8F, 1.2F);
+			}
+			return InteractionResult.SUCCESS;
+		}
+		if (player.isSecondaryUseActive() && held.isEmpty() && this.getPassengers().isEmpty()) {
+			if (this.level() instanceof ServerLevel level) {
+				if (this.getHealth() >= this.getMaxHealth() * 0.5F) {
+					give(player, level, new ItemStack(ModItems.FIGHTER_JET));
+					give(player, level, new ItemStack(ModItems.ROCKET, rockets()));
+					give(player, level, new ItemStack(ModItems.AIRCRAFT_BOMB, bombs()));
+					this.discard();
+				} else {
+					player.sendOverlayMessage(Component.translatable("message.militarymod.tank_too_damaged").withStyle(ChatFormatting.RED));
+				}
+			}
+			return InteractionResult.SUCCESS;
+		}
+		if (this.getPassengers().isEmpty() && !player.isSecondaryUseActive()) {
+			if (!this.level().isClientSide()) {
+				player.startRiding(this);
+			}
+			return InteractionResult.SUCCESS;
+		}
+		return super.mobInteract(player, hand);
+	}
+
+	private static void give(Player player, ServerLevel level, ItemStack stack) {
+		if (!stack.isEmpty() && !player.getInventory().add(stack)) {
+			player.spawnAtLocation(level, stack);
+		}
+	}
+
+	@Override
+	public @Nullable LivingEntity getControllingPassenger() {
+		return this.getFirstPassenger() instanceof Player p ? p : null;
+	}
+
+	@Override
+	protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
+		return new Vec3(0.0, 0.55, 1.6).yRot(-this.getYRot() * Mth.DEG_TO_RAD);
+	}
+
+	@Override
+	public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+		Vec3 side = new Vec3(3.2, 0, 0).yRot(-this.getYRot() * Mth.DEG_TO_RAD);
+		return this.position().add(side);
+	}
+
+	@Override
+	protected void addPassenger(Entity passenger) {
+		super.addPassenger(passenger);
+		throttle = 0.0F;
+		speed = 0.0;
+		crashed = false;
+	}
+
+	@Override
+	protected void removePassenger(Entity passenger) {
+		super.removePassenger(passenger);
+		if (this.level() instanceof ServerLevel && !this.isRemoved()) {
+			// keep the momentum when the pilot bails out
+			this.setDeltaMovement(serverVelocity);
+			if (passenger instanceof Player p && !groundBelow(4)) {
+				// ejection seat
+				p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 400, 0));
+				p.setDeltaMovement(p.getDeltaMovement().add(0, 1.2, 0));
+				p.needsSync = true;
+				this.playSound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 2.0F, 0.6F);
+			}
+		}
+	}
+
+	private boolean groundBelow(int blocks) {
+		BlockPos p = this.blockPosition();
+		for (int i = 0; i <= blocks; i++) {
+			if (!this.level().getBlockState(p.below(i)).getCollisionShape(this.level(), p.below(i)).isEmpty()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	@Override
+	public boolean isFlyingVehicle() {
+		return true;
+	}
+
+	// ------------------------------------------------------------------ flight
+
+	@Override
+	protected void tickRidden(Player controller, Vec3 riddenInput) {
+		super.tickRidden(controller, riddenInput);
+		this.yBodyRot = this.yHeadRot = this.getYRot();
+	}
+
+	@Override
+	protected Vec3 getRiddenInput(Player controller, Vec3 selfInput) {
+		return new Vec3(controller.xxa, 0.0, controller.zza);
+	}
+
+	@Override
+	public void travel(Vec3 input) {
+		LivingEntity pilot = this.getControllingPassenger();
+		if (!(pilot instanceof Player player) || !this.isVehicle()) {
+			super.travel(input);
+			return;
+		}
+		boolean ground = this.onGround();
+		// throttle
+		if (input.z > 0) {
+			throttle = Math.min(1.0F, throttle + 0.02F);
+		} else if (input.z < 0) {
+			throttle = Math.max(0.0F, throttle - 0.03F);
+		}
+		// steering: turn towards where the pilot looks, rate limited
+		float rate = (float) (ground ? 3.0 : 2.0 + 3.0 * Math.min(1.0, speed / 1.2));
+		float yaw = this.getYRot();
+		float dYaw = Mth.clamp(Mth.wrapDegrees(player.getYRot() - yaw), -rate, rate);
+		if (ground && speed < 0.05) {
+			dYaw = 0.0F;
+		}
+		float pitch = this.getXRot();
+		float wantedPitch = Mth.clamp(player.getXRot(), -60.0F, 60.0F);
+		if (ground) {
+			// on the runway the nose can only come up once rotation speed is reached
+			wantedPitch = speed >= TAKEOFF_SPEED ? Math.min(0.0F, wantedPitch) : 0.0F;
+		}
+		float dPitch = Mth.clamp(wantedPitch - pitch, -rate, rate);
+		if (!ground && speed < STALL_SPEED) {
+			// stall: the nose drops
+			dPitch = Math.max(dPitch, 2.0F);
+		}
+		yaw += dYaw;
+		pitch = Mth.clamp(pitch + dPitch, -70.0F, 70.0F);
+		this.setYRot(yaw);
+		this.setXRot(pitch);
+		this.yBodyRot = this.yHeadRot = yaw;
+
+		// speed: thrust, drag and gravity along the flight path
+		double target = throttle * MAX_SPEED;
+		speed += (target - speed) * (target > speed ? 0.025 : 0.012);
+		speed += Math.sin(pitch * Mth.DEG_TO_RAD) * 0.03;
+		if (ground) {
+			if (throttle < 0.05F) {
+				speed *= input.z < 0 ? 0.88 : 0.97;
+			}
+			BlockPos below = BlockPos.containing(this.getX(), this.getY() - 0.2, this.getZ());
+			if (throttle > 0.5F && this.level().getBlockState(below).is(ModBlocks.CATAPULT) && speed < TAKEOFF_SPEED + 0.3) {
+				// steam catapult
+				speed = TAKEOFF_SPEED + 0.35;
+				throttle = Math.max(throttle, 0.8F);
+				for (int i = 0; i < 20; i++) {
+					this.level().addParticle(ParticleTypes.CLOUD, this.getX() + (this.random.nextDouble() - 0.5) * 3, this.getY() + 0.2,
+						this.getZ() + (this.random.nextDouble() - 0.5) * 3, 0, 0.1, 0);
+				}
+				this.level().playLocalSound(this.getX(), this.getY(), this.getZ(), SoundEvents.PISTON_EXTEND, SoundSource.NEUTRAL, 2.0F, 0.5F, false);
+			}
+		}
+		speed = Mth.clamp(speed, 0.0, MAX_SPEED * 1.25);
+
+		Vec3 dir = Vec3.directionFromRotation(pitch, yaw);
+		Vec3 motion = dir.scale(speed);
+		if (ground && pitch >= 0.0F) {
+			motion = new Vec3(motion.x, -0.08, motion.z);
+		} else if (!ground && speed < STALL_SPEED) {
+			motion = motion.add(0, -(STALL_SPEED - speed) * 1.6 - 0.04, 0);
+		}
+		double vyBefore = lastVy;
+		this.setDeltaMovement(motion);
+		this.move(MoverType.SELF, motion);
+		Vec3 actual = this.getDeltaMovement();
+		lastVy = motion.y;
+
+		if (!crashed && this.level().isClientSide()) {
+			boolean wall = this.horizontalCollision && speed > 0.6 && !this.minorHorizontalCollision;
+			boolean hardLanding = this.onGround() && !ground && (vyBefore < -0.65 || pitch > 25.0F && speed > 0.6);
+			if (wall || hardLanding) {
+				crashed = true;
+				if (clientCrashReporter != null) {
+					clientCrashReporter.run();
+				}
+			}
+		}
+		if (this.horizontalCollision) {
+			speed *= 0.3;
+		}
+		this.resetFallDistance();
+		this.setDeltaMovement(actual);
+	}
+
+	@Override
+	public boolean causeFallDamage(double fallDistance, float damageModifier, DamageSource damageSource) {
+		if (!this.isVehicle() && fallDistance > 10.0 && this.level() instanceof ServerLevel level) {
+			crash(level);
+		}
+		return false;
+	}
+
+	/** Server: crash, explode, throw the pilot out. */
+	public void crash(ServerLevel level) {
+		if (this.isRemoved()) {
+			return;
+		}
+		Vec3 p = this.position();
+		this.ejectPassengers();
+		this.discard();
+		level.explode(this, p.x, p.y + 1.0, p.z, 4.0F, true, Level.ExplosionInteraction.TNT);
+		level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, p.x, p.y + 1, p.z, 2, 1.5, 0.5, 1.5, 0);
+		level.sendParticles(ParticleTypes.LARGE_SMOKE, p.x, p.y + 1, p.z, 40, 2.0, 1.0, 2.0, 0.05);
+	}
+
+	// ------------------------------------------------------------------ weapons (server)
+
+	public void control(Player pilot, int action) {
+		if (!(this.level() instanceof ServerLevel level) || pilot != this.getControllingPassenger()) {
+			return;
+		}
+		switch (action) {
+			case ModNetworking.JET_CANNON -> fireCannon(level, pilot);
+			case ModNetworking.JET_SECONDARY -> fireSecondary(level, pilot);
+			case ModNetworking.JET_SWITCH -> {
+				int w = weapon() == WEAPON_ROCKETS ? WEAPON_BOMBS : WEAPON_ROCKETS;
+				this.entityData.set(DATA_WEAPON, w);
+				pilot.sendOverlayMessage(Component.translatable("message.militarymod.jet_weapon." + w).withStyle(ChatFormatting.YELLOW));
+				this.playSound(SoundEvents.LEVER_CLICK, 0.8F, 1.4F);
+			}
+			case ModNetworking.JET_CRASH -> crash(level);
+			default -> {
+			}
+		}
+	}
+
+	private Vec3 nose() {
+		return this.position().add(0, 0.8, 0).add(this.getLookAngle().scale(3.8));
+	}
+
+	private void fireCannon(ServerLevel level, Player pilot) {
+		if (cannonCooldown > 0) {
+			return;
+		}
+		cannonCooldown = 2;
+		if (!pilot.getAbilities().instabuild && AmmoHelper.take(pilot, ModItems.BULLET_50BMG, 1) < 1) {
+			pilot.sendOverlayMessage(Component.translatable("message.militarymod.no_ammo", ModItems.BULLET_50BMG.getDefaultInstance().getHoverName()).withStyle(ChatFormatting.RED));
+			cannonCooldown = 10;
+			return;
+		}
+		Vec3 from = nose();
+		Vec3 dir = this.getLookAngle();
+		double spread = Math.toRadians(0.8);
+		dir = dir.add(this.random.nextGaussian() * spread, this.random.nextGaussian() * spread, this.random.nextGaussian() * spread).normalize();
+		Vec3 to = from.add(dir.scale(CANNON_RANGE));
+		BlockHitResult blockHit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+		if (blockHit.getType() != HitResult.Type.MISS) {
+			to = blockHit.getLocation();
+		}
+		EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(level, this, from, to, new AABB(from, to).inflate(1.0),
+			e -> e != this && e != pilot && e.isPickable() && !e.isSpectator(), 0.3F);
+		Vec3 end = to;
+		if (entityHit != null) {
+			end = entityHit.getLocation();
+			Entity target = entityHit.getEntity();
+			target.setInvulnerableTime(0);
+			target.hurtServer(level, ModDamageTypes.bullet(level, pilot), CANNON_DAMAGE);
+		} else if (blockHit.getType() == HitResult.Type.BLOCK) {
+			level.sendParticles(ParticleTypes.EXPLOSION, end.x, end.y, end.z, 1, 0, 0, 0, 0);
+		}
+		double len = end.distanceTo(from);
+		for (double d = 2.0; d < len; d += 4.0) {
+			Vec3 p = from.add(dir.scale(d));
+			level.sendParticles(ParticleTypes.ELECTRIC_SPARK, true, false, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+		}
+		level.sendParticles(ParticleTypes.FLAME, from.x, from.y, from.z, 2, 0.05, 0.05, 0.05, 0.01);
+		level.playSound(null, from.x, from.y, from.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.5F, 2.0F);
+		level.playSound(null, from.x, from.y, from.z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1.5F, 0.8F);
+	}
+
+	private void fireSecondary(ServerLevel level, Player pilot) {
+		if (secondaryCooldown > 0) {
+			return;
+		}
+		secondaryCooldown = 8;
+		if (weapon() == WEAPON_ROCKETS) {
+			if (rockets() <= 0) {
+				pilot.sendOverlayMessage(Component.translatable("message.militarymod.jet_empty.0").withStyle(ChatFormatting.RED));
+				return;
+			}
+			this.entityData.set(DATA_ROCKETS, rockets() - 1);
+			Vec3 dir = this.getLookAngle();
+			Vec3 side = new Vec3(rockets() % 2 == 0 ? 1.6 : -1.6, 0, 0).yRot(-this.getYRot() * Mth.DEG_TO_RAD);
+			Vec3 pos = this.position().add(0, 0.5, 0).add(dir.scale(2.5)).add(side);
+			ExplosiveProjectile rocket = ExplosiveProjectile.create(ModEntities.ROCKET, level, ExplosiveProjectile.Kind.ROCKET, pilot, pos);
+			rocket.setDeltaMovement(dir.scale(serverVelocity.length() + 3.0));
+			level.addFreshEntity(rocket);
+			level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 2.0F, 0.6F);
+			level.sendParticles(ParticleTypes.LARGE_SMOKE, pos.x, pos.y, pos.z, 6, 0.2, 0.2, 0.2, 0.02);
+		} else {
+			if (bombs() <= 0) {
+				pilot.sendOverlayMessage(Component.translatable("message.militarymod.jet_empty.1").withStyle(ChatFormatting.RED));
+				return;
+			}
+			this.entityData.set(DATA_BOMBS, bombs() - 1);
+			Vec3 pos = this.position().add(0, -0.4, 0);
+			ExplosiveProjectile bomb = ExplosiveProjectile.create(ModEntities.AIRCRAFT_BOMB, level, ExplosiveProjectile.Kind.BOMB, pilot, pos);
+			bomb.setDeltaMovement(serverVelocity.add(0, -0.1, 0));
+			level.addFreshEntity(bomb);
+			level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 1.5F, 0.5F);
+		}
+	}
+
+	// ------------------------------------------------------------------ ticking
+
+	@Override
+	public void tick() {
+		Vec3 before = this.getDeltaMovement();
+		super.tick();
+		this.yBodyRot = this.yHeadRot = this.getYRot();
+		if (this.level() instanceof ServerLevel level) {
+			if (cannonCooldown > 0) {
+				cannonCooldown--;
+			}
+			if (secondaryCooldown > 0) {
+				secondaryCooldown--;
+			}
+			Vec3 pos = this.position();
+			if (lastServerPos != null) {
+				serverVelocity = serverVelocity.scale(0.5).add(pos.subtract(lastServerPos).scale(0.5));
+			}
+			lastServerPos = pos;
+			if (!this.isVehicle()) {
+				// unmanned jet (pilot bailed out): crash when it hits something hard
+				boolean hit = this.horizontalCollision && before.horizontalDistance() > 0.6 || this.onGround() && prevServerVy < -0.7;
+				prevServerVy = before.y;
+				if (hit) {
+					crash(level);
+				}
+			}
+		} else {
+			rollO = roll;
+			double dx = this.getX() - this.xo;
+			double dy = this.getY() - this.yo;
+			double dz = this.getZ() - this.zo;
+			clientSpeed = Math.sqrt(dx * dx + dy * dy + dz * dz);
+			float turn = Mth.wrapDegrees(this.getYRot() - this.yRotO);
+			roll += (Mth.clamp(-turn * 9.0F, -65.0F, 65.0F) - roll) * 0.2F;
+			if (this.tickCount % 5 == 0) {
+				gearDown = groundBelow(4);
+			}
+			if (clientSpeed > 0.05 && !soundPlaying && clientSoundStarter != null) {
+				soundPlaying = true;
+				clientSoundStarter.accept(this);
+			}
+			if (clientSpeed > 0.25) {
+				Vec3 back = this.position().add(0, 0.75, 0).subtract(this.getLookAngle().scale(3.4));
+				Vec3 right = new Vec3(0.3, 0, 0).yRot(-this.getYRot() * Mth.DEG_TO_RAD);
+				this.level().addParticle(ParticleTypes.SMOKE, back.x + right.x, back.y, back.z + right.z, 0, 0, 0);
+				this.level().addParticle(ParticleTypes.SMOKE, back.x - right.x, back.y, back.z - right.z, 0, 0, 0);
+				if (clientSpeed > 1.6 && this.getY() > 120) {
+					Vec3 tip = new Vec3(2.2, 0, 0).yRot(-this.getYRot() * Mth.DEG_TO_RAD);
+					this.level().addParticle(ParticleTypes.CLOUD, back.x + tip.x, back.y, back.z + tip.z, 0, 0, 0);
+					this.level().addParticle(ParticleTypes.CLOUD, back.x - tip.x, back.y, back.z - tip.z, 0, 0, 0);
+				}
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------ misc behaviour
+
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+		if (source.is(ModDamageTypes.BULLET)) {
+			damage *= 0.35F;
+		}
+		return super.hurtServer(level, source, damage);
+	}
+
+	@Override
+	public void die(DamageSource source) {
+		super.die(source);
+		if (this.level() instanceof ServerLevel) {
+			this.ejectPassengers();
+			this.level().explode(this, this.getX(), this.getY() + 1.0, this.getZ(), 3.5F, true, Level.ExplosionInteraction.NONE);
+		}
+	}
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("Rockets", rockets());
+		output.putInt("Bombs", bombs());
+		output.putInt("Weapon", weapon());
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.entityData.set(DATA_ROCKETS, input.getIntOr("Rockets", 0));
+		this.entityData.set(DATA_BOMBS, input.getIntOr("Bombs", 0));
+		this.entityData.set(DATA_WEAPON, input.getIntOr("Weapon", WEAPON_ROCKETS));
+	}
+
+	@Override
+	public boolean removeWhenFarAway(double distSqr) {
+		return false;
+	}
+
+	@Override
+	public boolean isPushable() {
+		return false;
+	}
+
+	@Override
+	public boolean canBreatheUnderwater() {
+		return true;
+	}
+
+	@Override
+	public boolean isAffectedByPotions() {
+		return false;
+	}
+
+	@Override
+	public boolean shouldRenderAtSqrDistance(double distance) {
+		return distance < 384.0 * 384.0;
+	}
+
+	@Override
+	protected SoundEvent getHurtSound(DamageSource source) {
+		return SoundEvents.ANVIL_PLACE;
+	}
+
+	@Override
+	protected SoundEvent getDeathSound() {
+		return SoundEvents.GENERIC_EXPLODE.value();
+	}
+
+	@Override
+	protected float getSoundVolume() {
+		return 0.6F;
+	}
+}

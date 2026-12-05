@@ -17,7 +17,8 @@ OTHER = ['steel_ingot', 'gun_barrel', 'gun_mechanism', 'electronics', 'bullet_9m
          'shotgun_shell', 'rocket', 'guided_missile', 'artillery_rocket', 'tank_shell', 'grenade', 'pistol_magazine',
          'smg_magazine', 'rifle_magazine', 'sniper_magazine', 'artillery_radio', 'tank',
          'cruise_missile', 'ballistic_missile', 'target_designator',
-         'interceptor', 'missile_truck', 'nuclear_warhead', 'icbm']
+         'interceptor', 'missile_truck', 'nuclear_warhead', 'icbm',
+         'spy_satellite', 'fighter_jet', 'aircraft_bomb', 'aircraft_carrier']
 
 # --- models
 write(f'assets/{NS}/models/item/gun.json', {
@@ -69,6 +70,10 @@ names = {
     'missile_truck': ('Mobile Missile Launcher', 'Raketen-LKW (mobiler Werfer)'),
     'nuclear_warhead': ('Nuclear Warhead', 'Atomsprengkopf'),
     'icbm': ('ICBM (Nuclear)', 'Interkontinentalrakete (nuklear)'),
+    'spy_satellite': ('Spy Satellite (rocket)', 'Spionagesatellit (Trägerrakete)'),
+    'fighter_jet': ('Fighter Jet', 'Kampfjet'),
+    'aircraft_bomb': ('Aircraft Bomb', 'Fliegerbombe'),
+    'aircraft_carrier': ('Aircraft Carrier', 'Flugzeugträger'),
 }
 extra = {
     'itemGroup.militarymod.arsenal': ('Military Arsenal', 'Militär-Arsenal'),
@@ -178,6 +183,83 @@ extra = {
     'tooltip.militarymod.tank_hint1': ('Right-click on ground to deploy, right-click to board', 'Rechtsklick auf Boden: aufstellen, Rechtsklick: einsteigen'),
     'tooltip.militarymod.tank_hint2': ('W/S drive · A/D steer · Mouse aims turret · Left-click fires', 'W/S fahren · A/D lenken · Maus richtet Turm · Linksklick feuert'),
     'tooltip.militarymod.tank_hint3': ('Iron block: repair · Sneak + empty hand: pack up', 'Eisenblock: reparieren · Schleichen + leere Hand: einpacken'),
+    # ---- v1.2
+    'block.militarymod.missile_silo': ('Underground Missile Silo', 'Unterirdisches Raketensilo'),
+    'block.militarymod.silo_part': ('Silo Structure', 'Silo-Bauteil'),
+    'block.militarymod.sentry_turret': ('Sentry Turret', 'Automatischer Geschützturm'),
+    'block.militarymod.radar_station': ('Radar Station', 'Radarstation'),
+    'block.militarymod.satellite_terminal': ('Satellite Terminal', 'Satelliten-Terminal'),
+    'block.militarymod.catapult': ('Steam Catapult', 'Dampfkatapult'),
+    'entity.militarymod.fighter_jet': ('Fighter Jet', 'Kampfjet'),
+    'entity.militarymod.aircraft_bomb': ('Aircraft Bomb', 'Fliegerbombe'),
+    'hud.militarymod.slot.satellite': ('Satellite', 'Satellit'),
+    'key.militarymod.jet_weapon': ('Jet: switch weapon', 'Jet: Waffe wechseln'),
+    'hud.militarymod.jet': ('%s km/h · Y %s · Thrust %s%% · %s · Cannon %s · Hull %s/%s', '%s km/h · Y %s · Schub %s%% · %s · MG %s · Rumpf %s/%s'),
+    'hud.militarymod.jet_weapon.0': ('Rockets %s [right-click]', 'Raketen %s [Rechtsklick]'),
+    'hud.militarymod.jet_weapon.1': ('Bombs %s [right-click]', 'Bomben %s [Rechtsklick]'),
+    'hud.militarymod.jet_stall': ('⚠ STALL – PUSH THE NOSE DOWN / MORE THRUST ⚠', '⚠ STRÖMUNGSABRISS – NASE RUNTER / MEHR SCHUB ⚠'),
+    'hud.militarymod.scope_range': ('Range: %s m', 'Entfernung: %s m'),
+    'hud.militarymod.scope_range_none': ('Range: ---', 'Entfernung: ---'),
+    'hud.militarymod.scope_hint': ('Mouse wheel: zoom', 'Mausrad: Zoom'),
+    'message.militarymod.jet_weapon.0': ('Weapon: rockets', 'Waffe: Raketen'),
+    'message.militarymod.jet_weapon.1': ('Weapon: bombs', 'Waffe: Bomben'),
+    'message.militarymod.jet_empty.0': ('No rockets loaded – right-click the jet with rockets', 'Keine Raketen geladen – Jet mit Raketen rechtsklicken'),
+    'message.militarymod.jet_empty.1': ('No bombs loaded – right-click the jet with aircraft bombs', 'Keine Bomben geladen – Jet mit Fliegerbomben rechtsklicken'),
+    'message.militarymod.jet_stores': ('Rockets %s/%s · Bombs %s/%s', 'Raketen %s/%s · Bomben %s/%s'),
+    'message.militarymod.carrier_needs_water': ('Aim at open water – the carrier needs about 100 x 20 blocks of water at least 4 deep', 'Auf offenes Wasser zielen – der Träger braucht ca. 100 x 20 Blöcke Wasser, mindestens 4 tief'),
+    'message.militarymod.carrier_launched': ('Aircraft carrier launched!', 'Flugzeugträger vom Stapel gelaufen!'),
+    'message.militarymod.needs_launch_pad': ('Tactical missiles go on a launch pad', 'Taktische Raketen gehören auf eine Startrampe'),
+    'message.militarymod.no_satellite': ('No satellite in orbit – launch a spy satellite from a silo or the ICBM complex first', 'Kein Satellit im Orbit – erst einen Spionagesatelliten aus Silo oder ICBM-Komplex starten'),
+    'message.militarymod.radar_alert': ('⚠ RADAR: MISSILE DETECTED ⚠', '⚠ RADAR: RAKETE ERFASST ⚠'),
+    'message.militarymod.satellite_countdown': ('🛰 Satellite launch in %s', '🛰 Satellitenstart in %s'),
+    'message.militarymod.satellite_launched': ('🛰 Countdown running: spy satellite is going into orbit', '🛰 Countdown läuft: Spionagesatellit geht in den Orbit'),
+    'message.militarymod.satellite_orbit': ('🛰 Satellite reached orbit! Satellites in orbit: %s – use a satellite terminal', '🛰 Satellit im Orbit! Satelliten im Orbit: %s – Satelliten-Terminal benutzen'),
+    'message.militarymod.satellite_designated': ('Target X %s Z %s copied onto your target designator', 'Ziel X %s Z %s auf deinen Zielmarkierer übertragen'),
+    'message.militarymod.satellite_no_designator': ('You need a target designator in your inventory', 'Du brauchst einen Zielmarkierer im Inventar'),
+    'message.militarymod.satellite_too_far': ('Too far – the satellites cover %s blocks around the terminal', 'Zu weit – die Satelliten decken %s Blöcke um das Terminal ab'),
+    'message.militarymod.silo_no_space': ('Needs solid ground: a 5 x 5 shaft %s blocks deep next to the silo (not through bedrock or other machines)', 'Braucht festen Boden: ein 5 x 5 Schacht, %s Blöcke tief, neben dem Silo (nicht durch Grundgestein oder andere Anlagen)'),
+    'message.militarymod.turret_not_owner': ('This turret belongs to someone else', 'Dieser Geschützturm gehört jemand anderem'),
+    'message.militarymod.turret_status': ('Turret: %s / %s rounds · Mode: %s', 'Geschützturm: %s / %s Schuss · Modus: %s'),
+    'message.militarymod.turret_mode.0': ('monsters', 'Monster'),
+    'message.militarymod.turret_mode.1': ('monsters + foreign players', 'Monster + fremde Spieler'),
+    'message.militarymod.turret_mode.2': ('off', 'aus'),
+    'screen.militarymod.console.silo_title': ('SILO LAUNCH CONTROL', 'SILO-STARTKONTROLLE'),
+    'screen.militarymod.console.silo': ('Underground silo · countdown 10 s · hatch opens on launch', 'Unterirdisches Silo · Countdown 10 s · Luke öffnet beim Start'),
+    'screen.militarymod.console.satellite': ('🛰 LAUNCH SATELLITE INTO ORBIT', '🛰 SATELLIT IN DEN ORBIT SCHIESSEN'),
+    'screen.militarymod.console.loaded_satellite': ('Loaded: spy satellite', 'Geladen: Spionagesatellit'),
+    'screen.militarymod.console.satellite_info': ('The satellite needs no target – it goes straight up', 'Der Satellit braucht kein Ziel – er fliegt senkrecht nach oben'),
+    'screen.militarymod.radar': ('Radar', 'Radar'),
+    'screen.militarymod.radar.title': ('RADAR STATION %s %s %s', 'RADARSTATION %s %s %s'),
+    'screen.militarymod.radar.alarm': ('⚠ MISSILE ALARM', '⚠ RAKETENALARM'),
+    'screen.militarymod.radar.clear': ('Airspace clear', 'Luftraum frei'),
+    'screen.militarymod.radar.range': ('Range %s · %s contacts', 'Reichweite %s · %s Kontakte'),
+    'screen.militarymod.radar.tooltip': ('%s · %s m %s · Y %s · %s km/h', '%s · %s m %s · Y %s · %s km/h'),
+    'screen.militarymod.radar.type.0': ('Missile', 'Rakete'),
+    'screen.militarymod.radar.type.1': ('Rocket / interceptor', 'Rakete / Abfangrakete'),
+    'screen.militarymod.radar.type.2': ('Aircraft', 'Flugzeug'),
+    'screen.militarymod.radar.type.3': ('Vehicle', 'Fahrzeug'),
+    'screen.militarymod.radar.type.4': ('Player', 'Spieler'),
+    'screen.militarymod.radar.type.5': ('Hostile', 'Feindlich'),
+    'screen.militarymod.satellite': ('Satellite', 'Satellit'),
+    'screen.militarymod.satellite.title': ('SATELLITE RECONNAISSANCE · %s in orbit', 'SATELLITENAUFKLÄRUNG · %s im Orbit'),
+    'screen.militarymod.satellite.target_area': ('Area centre', 'Mittelpunkt des Gebiets'),
+    'screen.militarymod.satellite.scale': ('Area: %s x %1$s blocks', 'Gebiet: %s x %1$s Blöcke'),
+    'screen.militarymod.satellite.scan': ('Take image', 'Aufnahme machen'),
+    'screen.militarymod.satellite.designate': ('Target → designator', 'Ziel → Zielmarkierer'),
+    'screen.militarymod.satellite.no_image': ('No image yet – enter coordinates and take an image', 'Noch kein Bild – Koordinaten eingeben und Aufnahme machen'),
+    'screen.militarymod.satellite.scanning': ('Satellite passing over... %s%%', 'Satellit überfliegt das Gebiet... %s%%'),
+    'screen.militarymod.satellite.center': ('Centre X %s Z %s · %s blocks', 'Mitte X %s Z %s · %s Blöcke'),
+    'screen.militarymod.satellite.selected': ('Target: X %s Z %s', 'Ziel: X %s Z %s'),
+    'screen.militarymod.satellite.click_hint': ('Click the image to pick a target', 'Ins Bild klicken, um ein Ziel zu wählen'),
+    'screen.militarymod.satellite.designate_hint': ('Then use the designator on a console', 'Dann Zielmarkierer auf eine Konsole anwenden'),
+    'tooltip.militarymod.satellite_hint1': ('Launch from a missile silo or the ICBM launch complex', 'Aus einem Raketensilo oder dem ICBM-Startkomplex starten'),
+    'tooltip.militarymod.satellite_hint2': ('In orbit it powers satellite terminals (reconnaissance images)', 'Im Orbit versorgt er Satelliten-Terminals (Aufklärungsbilder)'),
+    'tooltip.militarymod.jet_hint1': ('Right-click on ground (or a carrier deck) to place · right-click to board', 'Rechtsklick auf Boden (oder Trägerdeck): abstellen · Rechtsklick: einsteigen'),
+    'tooltip.militarymod.jet_hint2': ('W/S thrust · mouse steers · take off at about 65 km/h, pull the nose up', 'W/S Schub · Maus lenkt · ab ca. 65 km/h die Nase hochziehen und abheben'),
+    'tooltip.militarymod.jet_hint3': ('Left-click cannon (.50 BMG) · right-click rocket/bomb · V switches', 'Linksklick MG (.50 BMG) · Rechtsklick Rakete/Bombe · V wechselt'),
+    'tooltip.militarymod.jet_hint4': ('Load: right-click with rockets / bombs · iron block repairs · sneak + empty hand packs up', 'Laden: mit Raketen/Bomben rechtsklicken · Eisenblock repariert · Schleichen + leere Hand: einpacken'),
+    'tooltip.militarymod.carrier_hint1': ('Right-click on open sea: the carrier is launched in front of you', 'Rechtsklick auf offenes Meer: der Träger läuft vor dir vom Stapel'),
+    'tooltip.militarymod.carrier_hint2': ('Flight deck with catapults, hangar, bridge and radar', 'Flugdeck mit Katapulten, Hangar, Brücke und Radar'),
 }
 en, de = {}, {}
 for k, (e, d) in names.items():
@@ -255,11 +337,88 @@ write(f'assets/{NS}/models/block/launch_frame_arm.json', {"parent": "minecraft:b
 write(f'assets/{NS}/blockstates/launch_frame.json', {"variants": {
     f"part={p}": {"model": f"{NS}:block/launch_frame_{p}"} for p in ('deck', 'tower', 'arm')}})
 
+
+# --- v1.2 blocks
+write(f'assets/{NS}/models/block/missile_silo.json', {"parent": "minecraft:block/cube_bottom_top", "textures": {
+    "top": f"{NS}:block/missile_silo_top", "side": f"{NS}:block/missile_silo_side", "bottom": f"{NS}:block/silo_floor"}})
+write(f'assets/{NS}/blockstates/missile_silo.json', {"variants": {"": {"model": f"{NS}:block/missile_silo"}}})
+write(f'assets/{NS}/items/missile_silo.json', {"model": {"type": "minecraft:model", "model": f"{NS}:block/missile_silo"}})
+write(f'assets/{NS}/models/block/silo_wall.json', {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/silo_wall"}})
+write(f'assets/{NS}/models/block/silo_lamp.json', {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/silo_lamp"}})
+write(f'assets/{NS}/models/block/silo_floor.json', {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/silo_floor"}})
+write(f'assets/{NS}/models/block/silo_hatch.json', {"parent": "minecraft:block/cube_bottom_top", "textures": {
+    "top": f"{NS}:block/silo_hatch", "side": f"{NS}:block/launch_pad_side", "bottom": f"{NS}:block/silo_floor"}})
+write(f'assets/{NS}/blockstates/silo_part.json', {"variants": {
+    f"part={p}": {"model": f"{NS}:block/silo_{p}"} for p in ('wall', 'lamp', 'hatch', 'floor')}})
+
+write(f'assets/{NS}/models/block/sentry_turret.json', {"parent": "minecraft:block/block", "textures": {
+    "particle": f"{NS}:block/sentry_turret_side", "side": f"{NS}:block/sentry_turret_side", "top": f"{NS}:block/sentry_turret_top",
+    "dark": f"{NS}:block/missile_nose_black"},
+    "elements": [
+        el([1, 0, 1], [15, 4, 15], {'n': '#side', 's': '#side', 'e': '#side', 'w': '#side', 'u': '#top', 'd': '#side'}),
+        el([3, 4, 3], [13, 6, 13], '#dark'),
+        el([6, 6, 6], [10, 10, 10], '#dark'),
+    ]})
+write(f'assets/{NS}/blockstates/sentry_turret.json', {"variants": {"": {"model": f"{NS}:block/sentry_turret"}}})
+write(f'assets/{NS}/items/sentry_turret.json', {"model": {"type": "minecraft:model", "model": f"{NS}:block/sentry_turret"}})
+
+write(f'assets/{NS}/models/block/radar_station.json', {"parent": "minecraft:block/block", "textures": {
+    "particle": f"{NS}:block/radar_station_side", "side": f"{NS}:block/radar_station_side", "top": f"{NS}:block/radar_station_top",
+    "mast": f"{NS}:block/missile_nose_black"},
+    "elements": [
+        el([1, 0, 1], [15, 8, 15], {'n': '#side', 's': '#side', 'e': '#side', 'w': '#side', 'u': '#top', 'd': '#side'}),
+        el([6.5, 8, 6.5], [9.5, 16, 9.5], '#mast'),
+    ]})
+write(f'assets/{NS}/blockstates/radar_station.json', {"variants": {"": {"model": f"{NS}:block/radar_station"}}})
+write(f'assets/{NS}/items/radar_station.json', {"model": {"type": "minecraft:model", "model": f"{NS}:block/radar_station"}})
+
+write(f'assets/{NS}/models/block/satellite_terminal.json', {"parent": "minecraft:block/cube_bottom_top", "textures": {
+    "top": f"{NS}:block/satellite_terminal_top", "side": f"{NS}:block/satellite_terminal_side", "bottom": f"{NS}:block/missile_nose_black"}})
+write(f'assets/{NS}/blockstates/satellite_terminal.json', {"variants": {"": {"model": f"{NS}:block/satellite_terminal"}}})
+write(f'assets/{NS}/items/satellite_terminal.json', {"model": {"type": "minecraft:model", "model": f"{NS}:block/satellite_terminal"}})
+
+write(f'assets/{NS}/models/block/catapult.json', {"parent": "minecraft:block/cube_bottom_top", "textures": {
+    "top": f"{NS}:block/catapult_top", "side": f"{NS}:block/launch_pad_side", "bottom": f"{NS}:block/missile_nose_black"}})
+write(f'assets/{NS}/blockstates/catapult.json', {"variants": {"": {"model": f"{NS}:block/catapult"}}})
+write(f'assets/{NS}/items/catapult.json', {"model": {"type": "minecraft:model", "model": f"{NS}:block/catapult"}})
+
+for b in ('missile_silo', 'sentry_turret', 'radar_station', 'satellite_terminal', 'catapult'):
+    write(f'data/{NS}/loot_table/blocks/{b}.json', {"type": "minecraft:block", "random_sequence": f"{NS}:blocks/{b}", "pools": [{
+        "rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:item", "name": f"{NS}:{b}"}],
+        "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+
+# --- aircraft carrier world generation
+write(f'data/{NS}/worldgen/structure/aircraft_carrier.json', {
+    "type": f"{NS}:aircraft_carrier",
+    "biomes": f"#{NS}:has_structure/aircraft_carrier",
+    "step": "surface_structures",
+    "terrain_adaptation": "none",
+    "spawn_overrides": {}})
+write(f'data/{NS}/worldgen/structure_set/aircraft_carrier.json', {
+    "structures": [{"structure": f"{NS}:aircraft_carrier", "weight": 1}],
+    "placement": {"type": "minecraft:random_spread", "spacing": 48, "separation": 24, "salt": 718281828}})
+write(f'data/{NS}/tags/worldgen/biome/has_structure/aircraft_carrier.json', {"replace": False, "values": [
+    "minecraft:deep_ocean", "minecraft:deep_cold_ocean", "minecraft:deep_lukewarm_ocean", "minecraft:ocean", "minecraft:warm_ocean",
+    "minecraft:lukewarm_ocean", "minecraft:cold_ocean"]})
+write(f'data/{NS}/loot_table/chests/aircraft_carrier.json', {"type": "minecraft:chest", "random_sequence": f"{NS}:chests/aircraft_carrier", "pools": [
+    {"rolls": {"type": "minecraft:uniform", "min": 4, "max": 7}, "bonus_rolls": 0, "entries": [
+        {"type": "minecraft:item", "name": f"{NS}:rocket", "weight": 10, "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 2, "max": 6}}]},
+        {"type": "minecraft:item", "name": f"{NS}:aircraft_bomb", "weight": 8, "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 4}}]},
+        {"type": "minecraft:item", "name": f"{NS}:bullet_50bmg", "weight": 12, "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 16, "max": 48}}]},
+        {"type": "minecraft:item", "name": f"{NS}:bullet_556", "weight": 10, "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 24, "max": 64}}]},
+        {"type": "minecraft:item", "name": f"{NS}:steel_ingot", "weight": 10, "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 3, "max": 10}}]},
+        {"type": "minecraft:item", "name": f"{NS}:electronics", "weight": 8, "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 4}}]},
+        {"type": "minecraft:item", "name": f"{NS}:target_designator", "weight": 3},
+        {"type": "minecraft:item", "name": f"{NS}:catapult", "weight": 4, "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 4}}]},
+        {"type": "minecraft:item", "name": f"{NS}:assault_rifle", "weight": 3},
+        {"type": "minecraft:item", "name": f"{NS}:fighter_jet", "weight": 1}]}]})
+
 for b in ('launch_pad', 'command_center', 'air_defense', 'icbm_complex'):
     write(f'data/{NS}/loot_table/blocks/{b}.json', {"type": "minecraft:block", "random_sequence": f"{NS}:blocks/{b}", "pools": [{
         "rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:item", "name": f"{NS}:{b}"}],
         "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
-write('data/minecraft/tags/block/mineable/pickaxe.json', {"replace": False, "values": [f"{NS}:launch_pad", f"{NS}:command_center", f"{NS}:air_defense", f"{NS}:icbm_complex", f"{NS}:launch_frame"]})
+write('data/minecraft/tags/block/mineable/pickaxe.json', {"replace": False, "values": [f"{NS}:launch_pad", f"{NS}:command_center", f"{NS}:air_defense", f"{NS}:icbm_complex", f"{NS}:launch_frame",
+    f"{NS}:missile_silo", f"{NS}:silo_part", f"{NS}:sentry_turret", f"{NS}:radar_station", f"{NS}:satellite_terminal", f"{NS}:catapult"]})
 
 # --- data
 write(f'data/{NS}/damage_type/bullet.json', {"exhaustion": 0.1, "message_id": f"{NS}.bullet", "scaling": "when_caused_by_living_non_player"})
@@ -322,4 +481,15 @@ shaped('missile_truck', ['SLS', 'EFE', 'III'], {'S': S, 'L': 'launch_pad', 'E': 
 shaped('nuclear_warhead', ['TNT', 'ISI', 'TNT'], {'T': 'minecraft:tnt', 'N': 'minecraft:netherite_ingot', 'I': 'minecraft:iron_block', 'S': 'minecraft:nether_star'})
 shaped('icbm', [' W ', 'EBE', 'SBS'], {'W': 'nuclear_warhead', 'E': E, 'B': 'ballistic_missile', 'S': S})
 shaped('icbm_complex', ['IEI', 'LCL', 'III'], {'I': 'minecraft:iron_block', 'E': E, 'L': 'launch_pad', 'C': 'command_center'})
+
+# --- v1.2 recipes
+shaped('spy_satellite', ['DGD', 'EYE', ' B '], {'D': 'minecraft:daylight_detector', 'G': 'minecraft:spyglass', 'E': E, 'Y': 'minecraft:ender_eye', 'B': 'ballistic_missile'})
+shaped('missile_silo', ['OEO', 'LCL', 'OIO'], {'O': 'minecraft:obsidian', 'E': E, 'L': 'launch_pad', 'C': 'command_center', 'I': 'minecraft:iron_block'})
+shaped('sentry_turret', ['SBS', 'EOE', 'SIS'], {'S': S, 'B': B, 'E': E, 'O': 'minecraft:observer', 'I': 'minecraft:iron_block'})
+shaped('radar_station', ['SRS', 'ECE', 'SIS'], {'S': S, 'R': 'minecraft:lightning_rod', 'E': E, 'C': 'minecraft:compass', 'I': 'minecraft:iron_block'})
+shaped('satellite_terminal', ['GGG', 'EYE', 'SDS'], {'G': 'minecraft:glass_pane', 'E': E, 'Y': 'minecraft:ender_eye', 'S': S, 'D': 'minecraft:diamond'})
+shaped('catapult', ['SPS', 'III'], {'S': S, 'P': 'minecraft:piston', 'I': 'minecraft:iron_ingot'}, 4)
+shaped('fighter_jet', [' E ', 'SIS', 'FBF'], {'E': E, 'S': S, 'I': 'minecraft:iron_block', 'F': 'minecraft:blast_furnace', 'B': B})
+shaped('aircraft_bomb', ['S', 'T', 'T'], {'S': S, 'T': 'minecraft:tnt'}, 2)
+shaped('aircraft_carrier', ['SRS', 'CBC', 'III'], {'S': S, 'R': 'radar_station', 'C': 'catapult', 'B': 'minecraft:oak_boat', 'I': 'minecraft:iron_block'})
 print('ok')

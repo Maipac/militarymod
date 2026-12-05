@@ -855,4 +855,283 @@ def rail(x, y):
     return (v, v + 2, v - 2, 255)
 tfill(0, 160, 200, 230, rail)
 write_png(os.path.join(ROOT, 'entity', 'missile_truck.png'), TW, TW, tpx)
+
+# =====================================================================================
+# ---- v1.2: jet, radar, satellite, sentry turret, silo, carrier, sniper scope ----
+S2 = {}
+S2['fighter_jet'] = [
+"................",
+".......kk.......",
+"......kLlk......",
+"......kele......",
+"......klgk......",
+".....kklgkk.....",
+"...kkllggglkk...",
+".kkllllggglllkk.",
+"kllllllggglllllk",
+".kkkkklggglkkkk.",
+"......klgk......",
+"......klgk......",
+".....kklgkk.....",
+"....kllkgkllk...",
+"....kkkfkfkkk...",
+"................"]
+S2['spy_satellite'] = [
+"................",
+"................",
+".......kk.......",
+"......kssk......",
+"eEeEk.kslk.kEeEe",
+"EeEekkkslkkkeEeE",
+"eEeEk.kslk.kEeEe",
+"EeEek.kssk.keEeE",
+"......kddk......",
+".......kk.......",
+"......kLLk......",
+".....kL..Lk.....",
+"....k......k....",
+"................",
+"................",
+"................"]
+S2['aircraft_bomb'] = [
+"................",
+".......kk.......",
+"......kook......",
+".....koPoOk.....",
+".....kPooOk.....",
+".....kPooOk.....",
+".....kyyyYk.....",
+".....kPooOk.....",
+".....kPooOk.....",
+".....koooOk.....",
+"......kOOk......",
+".......kk.......",
+"......kddk......",
+".....kdkkdk.....",
+".....kk..kk.....",
+"................"]
+S2['aircraft_carrier'] = [
+"................",
+"................",
+"................",
+"................",
+"...........kk...",
+"..........kekk..",
+"..........kggk..",
+"kkkkkkkkkkkkkkkk",
+"kggggsggggsggggk",
+".klllllllllllll.",
+"..kllllllllllk..",
+"...kRRRRRRRRk...",
+"eeeekkkkkkkkeeee",
+"EeEeEeEeEeEeEeEe",
+"................",
+"................"]
+for n, rows in S2.items():
+    sprite(n, rows)
+
+def hazard(x, y):
+    return (220, 180, 30, 255) if ((x + y) // 3) % 2 == 0 else (28, 28, 30, 255)
+def concrete(x, y):
+    v = 128 + random.randint(-7, 7)
+    if y in (0, 15) or x in (0, 15):
+        v -= 22
+    return (v, v, v + 3, 255)
+def silo_top(x, y):
+    if x < 2 or x > 13 or y < 2 or y > 13:
+        return hazard(x, y)
+    d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+    if d < 3.2:
+        return (40, 42, 46, 255) if d < 2.2 else (200, 40, 36, 255)
+    return concrete(x, y)
+def silo_side(x, y):
+    if 6 <= y <= 7:
+        return hazard(x, y)
+    return concrete(x, y)
+def silo_lamp(x, y):
+    if 5 <= x <= 10 and 5 <= y <= 10:
+        return (255, 236, 160, 255) if 6 <= x <= 9 and 6 <= y <= 9 else (90, 90, 96, 255)
+    return concrete(x, y)
+def silo_hatch_top(x, y):
+    if x in (0, 15) or y in (0, 15):
+        return (60, 62, 66, 255)
+    return (220, 180, 30, 255) if ((x - y) // 3) % 2 == 0 else (28, 28, 30, 255)
+def grating(x, y):
+    if x % 4 == 0 or y % 4 == 0:
+        return (70, 72, 76, 255)
+    return (26, 26, 28, 255)
+def olive_metal(x, y):
+    v = random.randint(-5, 5)
+    if x in (0, 15) or y in (0, 15):
+        return (44 + v, 52 + v, 30 + v, 255)
+    if (x + 2 * y) % 11 == 0:
+        return (58 + v, 66 + v, 38 + v, 255)
+    return (78 + v, 88 + v, 50 + v, 255)
+def turret_top(x, y):
+    if 5 <= x <= 10 and 5 <= y <= 10:
+        return (40, 42, 46, 255)
+    return olive_metal(x, y)
+def radar_side(x, y):
+    v = 150 + random.randint(-6, 6)
+    if x in (0, 15) or y in (0, 15):
+        v -= 40
+    if 3 <= y <= 12 and x % 3 == 1 and 2 <= x <= 13:
+        v -= 55
+    return (v, v + 2, v + 4, 255)
+def radar_top(x, y):
+    v = 140 + random.randint(-6, 6)
+    if x in (0, 15) or y in (0, 15):
+        v -= 40
+    if 6 <= x <= 9 and 6 <= y <= 9:
+        return (50, 52, 56, 255)
+    return (v, v + 2, v + 4, 255)
+def terminal_top(x, y):
+    if x in (0, 15) or y in (0, 15):
+        return (40, 42, 46, 255)
+    if 2 <= x <= 13 and 2 <= y <= 9:
+        r = random.Random(x * 31 + y * 17)
+        land = r.random() < 0.6
+        c = (40, 120, 60, 255) if land else (30, 70, 140, 255)
+        if x == 8 and 4 <= y <= 7 or y == 5 and 6 <= x <= 10:
+            c = (230, 50, 40, 255)
+        return c
+    if 11 <= y <= 13 and 2 <= x <= 13:
+        return (90, 94, 100, 255) if (x + y) % 2 else (60, 62, 68, 255)
+    return (70, 72, 78, 255)
+def terminal_side(x, y):
+    v = 72 + random.randint(-4, 4)
+    if y in (0, 15) or x in (0, 15):
+        v = 44
+    d = ((x - 7.5) ** 2 + (y - 7) ** 2) ** 0.5
+    if 3.5 < d < 5 and y < 9:
+        return (70, 180, 230, 255)
+    if 6 <= x <= 9 and 9 <= y <= 12:
+        return (50, 52, 58, 255)
+    return (v, v + 2, v + 6, 255)
+def catapult_top(x, y):
+    if 7 <= x <= 8:
+        return (20, 20, 22, 255) if y % 4 else (220, 180, 30, 255)
+    if x in (5, 10):
+        return (220, 180, 30, 255)
+    v = 72 + random.randint(-5, 5)
+    return (v, v + 1, v + 3, 255)
+block_tex('missile_silo_top', silo_top)
+block_tex('missile_silo_side', silo_side)
+block_tex('silo_wall', concrete)
+block_tex('silo_lamp', silo_lamp)
+block_tex('silo_hatch', silo_hatch_top)
+block_tex('silo_floor', grating)
+block_tex('sentry_turret_side', olive_metal)
+block_tex('sentry_turret_top', turret_top)
+block_tex('radar_station_side', radar_side)
+block_tex('radar_station_top', radar_top)
+block_tex('satellite_terminal_top', terminal_top)
+block_tex('satellite_terminal_side', terminal_side)
+block_tex('catapult_top', catapult_top)
+
+def satellite_body(x, y):
+    if 3 <= y <= 4:
+        return (40, 170, 220, 255)
+    v = 230 + random.randint(-5, 3)
+    if x % 6 == 0:
+        v -= 12
+    return (v, v, v + 3, 255)
+missile_entity('satellite_rocket', satellite_body, (40, 160, 220, 255), (70, 74, 82, 255))
+
+def small_entity(name, w, h, base_fn, regions):
+    random.seed(sum(map(ord, name)))
+    img = [base_fn(x, y) for y in range(h) for x in range(w)]
+    for (x0, y0, x1, y1, fn) in regions:
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                img[y * w + x] = fn(x, y)
+    write_png(os.path.join(ROOT, 'entity', name + '.png'), w, h, img)
+
+def dark_metal(x, y):
+    v = 40 + random.randint(-4, 4)
+    return (v, v + 1, v + 3, 255)
+small_entity('sentry_turret', 64, 32, olive_metal, [
+    (16, 14, 40, 26, dark_metal),   # barrels
+    (42, 6, 60, 12, dark_metal),    # muzzle brakes
+    (32, 0, 44, 5, lambda x, y: (60, 160, 220, 255) if (x + y) % 3 else (30, 90, 140, 255)),  # sensor
+])
+def light_metal(x, y):
+    v = 190 + random.randint(-6, 6)
+    return (v, v + 2, v + 6, 255)
+small_entity('radar_dish', 64, 32, light_metal, [
+    (0, 0, 12, 7, dark_metal),
+    (12, 0, 46, 8, dark_metal),
+])
+
+# fighter jet (256x256), regions match JetModel UVs
+random.seed(31)
+JW = 256
+def jet_grey(x, y):
+    v = random.randint(-4, 4)
+    c = (112 + v, 120 + v, 128 + v)
+    if x % 16 == 0 or y % 20 == 0:
+        c = (92 + v, 98 + v, 106 + v)
+    return c + (255,)
+jpx = [jet_grey(x, y) for y in range(JW) for x in range(JW)]
+def jfill(x0, y0, x1, y1, fn):
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            jpx[y * JW + x] = fn(x, y)
+def canopy(x, y):
+    return (196, 160, 60, 255) if (x + y) % 9 == 0 else (70, 58, 30, 255)
+jfill(60, 92, 112, 115, canopy)
+jfill(40, 92, 60, 102, lambda x, y: (60, 64, 70, 255))                    # radome tip
+jfill(160, 150, 200, 163, lambda x, y: (36, 34, 34, 255) if y % 3 else (70, 60, 50, 255))  # nozzles
+jfill(60, 150, 70, 160, lambda x, y: (70, 72, 76, 255))                    # struts
+jfill(70, 150, 86, 158, lambda x, y: (22, 22, 24, 255))                    # wheels
+jfill(90, 150, 130, 170, lambda x, y: (230, 230, 232, 255) if x < 124 else (190, 40, 36, 255))  # rocket pods
+jfill(130, 150, 160, 165, lambda x, y: (78, 88, 50, 255) if y != 156 else (210, 170, 40, 255))  # bombs
+def fin(x, y):
+    d = ((x - 218) ** 2 + (y - 172) ** 2) ** 0.5
+    if d < 5:
+        return (40, 60, 140, 255) if d >= 2.5 else (230, 230, 232, 255)
+    return jet_grey(x, y)
+jfill(200, 150, 236, 184, fin)
+write_png(os.path.join(ROOT, 'entity', 'fighter_jet.png'), JW, JW, jpx)
+
+# sniper scope overlay (256x256): black outside the lens, mil-dot reticle inside
+SC = 256
+spx = []
+for y in range(SC):
+    for x in range(SC):
+        dx, dy = x - 127.5, y - 127.5
+        d = (dx * dx + dy * dy) ** 0.5
+        if d > 124:
+            spx.append((0, 0, 0, 255))
+            continue
+        if d > 118:
+            spx.append((0, 0, 0, int(255 * (d - 118) / 6)))
+            continue
+        ax, ay = abs(dx), abs(dy)
+        on_h = ay < 1.0
+        on_v = ax < 1.0
+        thick_h = ay < 3.0 and ax > 60
+        thick_v = ax < 3.0 and ay > 60
+        if (thick_h or thick_v) and ((ax > 60 and ay < 3.0) or (ay > 60 and ax < 3.0)):
+            spx.append((0, 0, 0, 255))
+            continue
+        if (on_h or on_v) and (ax > 3 or ay > 3):
+            dot = False
+            r = ax if on_h else ay
+            if r > 6 and abs((r % 12) - 6) < 1.6 and r < 60:
+                dot = True
+            spx.append((0, 0, 0, 255) if True else (0, 0, 0, 0))
+            continue
+        if d < 1.6:
+            spx.append((230, 30, 30, 255))
+            continue
+        # mil dots beside the thin lines
+        hit = False
+        for k in range(1, 5):
+            for cx_, cy_ in ((k * 12, 0), (-k * 12, 0), (0, k * 12), (0, -k * 12)):
+                if (dx - cx_) ** 2 + (dy - cy_) ** 2 < 4.0:
+                    hit = True
+        spx.append((0, 0, 0, 255) if hit else (0, 0, 0, 0))
+write_png(os.path.join(ROOT, 'misc', 'sniper_scope.png'), SC, SC, spx)
+
 print('generated', len(S), 'item textures + block, tank and missile textures')

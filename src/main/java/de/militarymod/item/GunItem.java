@@ -151,7 +151,10 @@ public class GunItem extends Item implements Reloadable {
 		Vec3 eye = player.getEyePosition();
 		Vec3 look = player.getLookAngle();
 		float spread = stats.spreadDeg();
-		if (player.isShiftKeyDown()) {
+		if (stack.is(ModItems.SNIPER_RIFLE)) {
+			// through the scope it is dead accurate, from the hip it is not
+			spread = player.isScoping() ? 0.0F : 3.0F;
+		} else if (player.isShiftKeyDown()) {
 			spread *= 0.4F; // aiming
 		}
 		if (!player.onGround()) {

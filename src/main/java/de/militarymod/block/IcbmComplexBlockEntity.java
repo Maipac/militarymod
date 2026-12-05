@@ -6,7 +6,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
-/** Target memory and launch countdown of the ICBM launch complex. */
+/** Target memory and launch countdown of the ICBM launch complex and the missile silo. */
 public class IcbmComplexBlockEntity extends BlockEntity implements TargetHolder {
 	private boolean hasTarget;
 	private int targetX;
@@ -15,6 +15,8 @@ public class IcbmComplexBlockEntity extends BlockEntity implements TargetHolder 
 	int countdown = -1;
 	double launchX;
 	double launchZ;
+	/** Missile silo: ticks until the blast doors close again. */
+	int hatchTimer;
 
 	public IcbmComplexBlockEntity(BlockPos pos, BlockState state) {
 		super(ModBlocks.ICBM_COMPLEX_ENTITY, pos, state);
@@ -56,6 +58,7 @@ public class IcbmComplexBlockEntity extends BlockEntity implements TargetHolder 
 		this.countdown = input.getIntOr("Countdown", -1);
 		this.launchX = input.getDoubleOr("LaunchX", 0);
 		this.launchZ = input.getDoubleOr("LaunchZ", 0);
+		this.hatchTimer = input.getIntOr("HatchTimer", 0);
 	}
 
 	@Override
@@ -67,5 +70,6 @@ public class IcbmComplexBlockEntity extends BlockEntity implements TargetHolder 
 		output.putInt("Countdown", countdown);
 		output.putDouble("LaunchX", launchX);
 		output.putDouble("LaunchZ", launchZ);
+		output.putInt("HatchTimer", hatchTimer);
 	}
 }

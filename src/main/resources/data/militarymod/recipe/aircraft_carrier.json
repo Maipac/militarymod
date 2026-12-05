@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "R": "militarymod:radar_station",
+    "C": "militarymod:catapult",
+    "B": "minecraft:oak_boat",
+    "I": "minecraft:iron_block"
+  },
+  "pattern": [
+    "SRS",
+    "CBC",
+    "III"
+  ],
+  "result": {
+    "id": "militarymod:aircraft_carrier",
+    "count": 1
+  }
+}

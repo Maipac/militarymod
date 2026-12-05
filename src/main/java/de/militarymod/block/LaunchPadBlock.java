@@ -28,7 +28,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Launch pad for long-range missiles. Load it with a missile, fire it from a command center nearby. */
 public class LaunchPadBlock extends Block {
-	public static final EnumProperty<MissileType> MISSILE = EnumProperty.create("missile", MissileType.class, t -> t != MissileType.ICBM);
+	public static final EnumProperty<MissileType> MISSILE = EnumProperty.create("missile", MissileType.class, t -> !t.strategic());
 	private static final VoxelShape BASE = Block.box(0, 0, 0, 16, 6, 16);
 	private static final VoxelShape LOADED = Shapes.or(BASE, Block.column(8, 6, 16));
 
