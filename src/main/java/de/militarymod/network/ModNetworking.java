@@ -14,6 +14,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 public final class ModNetworking {
 	/** Client -> server: reload key pressed. */
@@ -231,16 +232,35 @@ public final class ModNetworking {
 	public static final int JET_SWITCH = 2;
 	public static final int JET_CRASH = 3;
 
-	public static final int GUNSHIP_FIRE = 0;
 	public static final int GUNSHIP_SEAT = 1;
 	public static final int GUNSHIP_AUTOPILOT = 2;
 	public static final int GUNSHIP_RADAR = 3;
 
-	/** Client -> server: a gunship crew action (fire, change seat, autopilot, radar). */
+	/** Client -> server: a gunship crew action (change seat, autopilot, radar). */
 	public record GunshipControlPayload(int action) implements CustomPacketPayload {
 		public static final Type<GunshipControlPayload> TYPE = new Type<>(MilitaryMod.id("gunship_control"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, GunshipControlPayload> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, GunshipControlPayload::action, GunshipControlPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * Client -> server: the gunner pulls the trigger. Carries the view and, if the crosshair rests on the ground or a
+	 * creature, that point, so the shot goes where the gunner sees it even though the client shows the gunship a few
+	 * ticks behind the server.
+	 */
+	public record GunshipFirePayload(float yaw, float pitch, boolean hasTarget, Vec3 target) implements CustomPacketPayload {
+		public static final Type<GunshipFirePayload> TYPE = new Type<>(MilitaryMod.id("gunship_fire"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, GunshipFirePayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.FLOAT, GunshipFirePayload::yaw,
+			ByteBufCodecs.FLOAT, GunshipFirePayload::pitch,
+			ByteBufCodecs.BOOL, GunshipFirePayload::hasTarget,
+			Vec3.STREAM_CODEC, GunshipFirePayload::target,
+			GunshipFirePayload::new);
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {
@@ -286,6 +306,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(RadarRequestPayload.TYPE, RadarRequestPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(GunshipControlPayload.TYPE, GunshipControlPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(GunshipOrbitPayload.TYPE, GunshipOrbitPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(GunshipFirePayload.TYPE, GunshipFirePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(RadarDataPayload.TYPE, RadarDataPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenSatellitePayload.TYPE, OpenSatellitePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SatelliteActionPayload.TYPE, SatelliteActionPayload.CODEC);
@@ -312,6 +333,12 @@ public final class ModNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(GunshipControlPayload.TYPE, (payload, context) -> {
 			if (context.player().getVehicle() instanceof de.militarymod.entity.GunshipEntity ship) {
 				ship.control(context.player(), payload.action());
+			}
+		});
+		ServerPlayNetworking.registerGlobalReceiver(GunshipFirePayload.TYPE, (payload, context) -> {
+			if (context.player().getVehicle() instanceof de.militarymod.entity.GunshipEntity ship
+				&& Float.isFinite(payload.yaw()) && Float.isFinite(payload.pitch())) {
+				ship.fire(context.player(), payload.yaw(), payload.pitch(), payload.hasTarget() ? payload.target() : null);
 			}
 		});
 		ServerPlayNetworking.registerGlobalReceiver(GunshipOrbitPayload.TYPE, (payload, context) -> {

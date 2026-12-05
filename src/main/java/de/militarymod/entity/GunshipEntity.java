@@ -662,7 +662,6 @@ public class GunshipEntity extends Mob {
 			return;
 		}
 		switch (action) {
-			case ModNetworking.GUNSHIP_FIRE -> fire(level, player);
 			case ModNetworking.GUNSHIP_SEAT -> switchSeat(player);
 			case ModNetworking.GUNSHIP_AUTOPILOT -> toggleAutopilot(player);
 			case ModNetworking.GUNSHIP_RADAR -> {
@@ -696,12 +695,30 @@ public class GunshipEntity extends Mob {
 		return rel <= -12.0F && rel >= -168.0F && lookPitch > -10.0F;
 	}
 
-	private void fire(ServerLevel level, ServerPlayer player) {
+	/**
+	 * Server: a gunner pulls the trigger. {@code target} is the point the gunner's crosshair rests on; the shot
+	 * leaves from the muzzle at the gunship's current position and is aimed at that point (with the shell's drop
+	 * compensated), so it lands where the gunner sees it.
+	 */
+	public void fire(ServerPlayer player, float yaw, float pitch, @Nullable Vec3 target) {
+		if (!(this.level() instanceof ServerLevel level) || player.getVehicle() != this) {
+			return;
+		}
 		int seat = seatOf(player);
 		if (seat <= SEAT_PILOT || cooldowns[seat] > 0) {
 			return;
 		}
-		if (!inFieldOfFire(seat, player.getYRot(), player.getXRot())) {
+		Vec3 eye = player.getEyePosition();
+		Vec3 look = Vec3.directionFromRotation(pitch, yaw);
+		Vec3 muzzle = eye.add(look.scale(3.0));
+		if (target != null && (!Double.isFinite(target.x) || !Double.isFinite(target.y) || !Double.isFinite(target.z)
+			|| target.distanceToSqr(eye) > 500.0 * 500.0 || target.distanceToSqr(eye) < 6.0 * 6.0)) {
+			target = null;
+		}
+		Vec3 aim = target != null ? target.subtract(muzzle).normalize() : look;
+		float aimYaw = (float) (Mth.atan2(aim.z, aim.x) * Mth.RAD_TO_DEG) - 90.0F;
+		float aimPitch = (float) -(Mth.atan2(aim.y, aim.horizontalDistance()) * Mth.RAD_TO_DEG);
+		if (!inFieldOfFire(seat, aimYaw, aimPitch)) {
 			if (messageCooldown <= 0) {
 				messageCooldown = 20;
 				player.sendOverlayMessage(Component.translatable("message.militarymod.gunship_out_of_arc").withStyle(ChatFormatting.RED));
@@ -719,16 +736,45 @@ public class GunshipEntity extends Mob {
 			this.entityData.set(data, this.entityData.get(data) - 1);
 		}
 		cooldowns[seat] = COOLDOWN[seat];
-		Vec3 look = player.getLookAngle();
-		Vec3 muzzle = player.getEyePosition().add(look.scale(3.0));
 		switch (seat) {
-			case SEAT_GATLING -> fireGatling(level, player, muzzle, look);
-			case SEAT_BOFORS -> fireShell(level, player, ModEntities.BOFORS_SHELL, ExplosiveProjectile.Kind.BOFORS, muzzle, look, 6.0, 0.4);
-			case SEAT_HOWITZER -> fireShell(level, player, ModEntities.HOWITZER_SHELL, ExplosiveProjectile.Kind.HOWITZER, muzzle, look, 5.0, 0.2);
-			case SEAT_COMMAND -> fireShell(level, player, ModEntities.ROCKET, ExplosiveProjectile.Kind.ROCKET, muzzle, look, 3.5, 0.3);
+			case SEAT_GATLING -> fireGatling(level, player, muzzle, aim);
+			case SEAT_BOFORS -> fireShell(level, player, ModEntities.BOFORS_SHELL, ExplosiveProjectile.Kind.BOFORS, muzzle, aim, target, 6.0, 0.4);
+			case SEAT_HOWITZER -> fireShell(level, player, ModEntities.HOWITZER_SHELL, ExplosiveProjectile.Kind.HOWITZER, muzzle, aim, target, 5.0, 0.2);
+			case SEAT_COMMAND -> fireShell(level, player, ModEntities.ROCKET, ExplosiveProjectile.Kind.ROCKET, muzzle, aim, target, 3.5, 0.3);
 			default -> {
 			}
 		}
+	}
+
+	/**
+	 * Direction to launch a shell from {@code from} so that it passes through {@code target}: simulates the flight
+	 * with the projectile's gravity and drag and shifts the aim point by the miss until it converges.
+	 */
+	static Vec3 ballisticAim(Vec3 from, Vec3 target, double speed, double gravity, double drag) {
+		Vec3 aimPoint = target;
+		for (int iteration = 0; iteration < 5; iteration++) {
+			Vec3 pos = from;
+			Vec3 vel = aimPoint.subtract(from).normalize().scale(speed);
+			Vec3 closest = from;
+			double best = Double.MAX_VALUE;
+			for (int t = 0; t < 300; t++) {
+				// same order as ThrowableProjectile.tick: gravity, drag, then move
+				vel = vel.add(0.0, -gravity, 0.0).scale(drag);
+				pos = pos.add(vel);
+				double d = pos.distanceToSqr(target);
+				if (d > best) {
+					break;
+				}
+				best = d;
+				closest = pos;
+			}
+			Vec3 miss = target.subtract(closest);
+			if (miss.lengthSqr() < 0.01) {
+				break;
+			}
+			aimPoint = aimPoint.add(miss);
+		}
+		return aimPoint.subtract(from).normalize();
 	}
 
 	private void fireGatling(ServerLevel level, ServerPlayer player, Vec3 from, Vec3 look) {
@@ -767,7 +813,8 @@ public class GunshipEntity extends Mob {
 	}
 
 	private void fireShell(ServerLevel level, ServerPlayer player, EntityType<ExplosiveProjectile> type, ExplosiveProjectile.Kind kind,
-		Vec3 from, Vec3 look, double velocity, double spreadDeg) {
+		Vec3 from, Vec3 aim, @Nullable Vec3 target, double velocity, double spreadDeg) {
+		Vec3 look = target != null ? ballisticAim(from, target, velocity, kind.gravity, ExplosiveProjectile.SHELL_DRAG) : aim;
 		double spread = Math.toRadians(spreadDeg);
 		Vec3 dir = look.add(this.random.nextGaussian() * spread, this.random.nextGaussian() * spread, this.random.nextGaussian() * spread).normalize();
 		ExplosiveProjectile shell = ExplosiveProjectile.create(type, level, kind, player, from);

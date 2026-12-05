@@ -146,7 +146,9 @@ public class MilitaryModClient implements ClientModInitializer {
 				click = true;
 			}
 			if (seat > de.militarymod.entity.GunshipEntity.SEAT_PILOT && (click || client.options.keyAttack.isDown())) {
-				ClientPlayNetworking.send(new ModNetworking.GunshipControlPayload(ModNetworking.GUNSHIP_FIRE));
+				net.minecraft.world.phys.Vec3 target = GunshipAim.target(client.player, ship);
+				ClientPlayNetworking.send(new ModNetworking.GunshipFirePayload(client.player.getYRot(), client.player.getXRot(),
+					target != null, target != null ? target : net.minecraft.world.phys.Vec3.ZERO));
 				GunshipHud.onFire(ship, seat, client);
 			}
 			boolean use = false;
@@ -164,6 +166,9 @@ public class MilitaryModClient implements ClientModInitializer {
 				ClientPlayNetworking.send(new ModNetworking.GunshipControlPayload(ModNetworking.GUNSHIP_AUTOPILOT));
 			}
 		});
+
+		// Gunship stations: keep the crosshair on the same spot on the ground while the gunship circles.
+		ClientTickEvents.END_CLIENT_TICK.register(GunshipAim::tick);
 
 		// Tank cannon: read the attack key at the START of the tick, before vanilla consumes the click.
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {

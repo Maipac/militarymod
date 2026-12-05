@@ -227,6 +227,8 @@ extra = {
     'hud.militarymod.gunship.range': ('Range %s m', 'Entfernung %s m'),
     'hud.militarymod.gunship.zoom': ('TV ×%s [mouse wheel]', 'TV ×%s [Mausrad]'),
     'hud.militarymod.gunship.reload': ('RELOADING', 'LÄDT'),
+    'hud.militarymod.gunship.stabilized': ('ground-stabilised', 'bodenstabilisiert'),
+    'hud.militarymod.gunship.orbit_marker': ('Orbit centre %s m', 'Orbit-Mitte %s m'),
     'hud.militarymod.gunship.out_of_arc': ('OUT OF FIELD OF FIRE – LOOK LEFT', 'AUSSERHALB SCHUSSFELD – NACH LINKS SCHAUEN'),
     'hud.militarymod.gunship.out_of_arc_rockets': ('ROCKETS CANNOT FIRE BACKWARDS', 'RAKETEN KÖNNEN NICHT NACH HINTEN'),
     'hud.militarymod.gunship.pilot': ('%s km/h · Y %s · Thrust %s%% · Hull %s/%s', '%s km/h · Y %s · Schub %s%% · Rumpf %s/%s'),

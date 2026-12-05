@@ -43,6 +43,8 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 	/** Bomb ballistics, also used by the jet's bomb sight on the client. */
 	public static final double BOMB_GRAVITY = 0.04;
 	public static final float BOMB_DRAG = 0.99F;
+	/** Air drag of everything but bombs. */
+	public static final float SHELL_DRAG = 0.999F;
 
 	private int targetId = -1;
 	private double guidedSpeed = 2.0;
@@ -95,7 +97,7 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 
 	@Override
 	protected float getAirDrag() {
-		return kind() == Kind.BOMB ? BOMB_DRAG : 0.999F;
+		return kind() == Kind.BOMB ? BOMB_DRAG : SHELL_DRAG;
 	}
 
 	@Override

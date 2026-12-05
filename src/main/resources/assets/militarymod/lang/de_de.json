@@ -185,6 +185,8 @@
   "hud.militarymod.gunship.range": "Entfernung %s m",
   "hud.militarymod.gunship.zoom": "TV ×%s [Mausrad]",
   "hud.militarymod.gunship.reload": "LÄDT",
+  "hud.militarymod.gunship.stabilized": "bodenstabilisiert",
+  "hud.militarymod.gunship.orbit_marker": "Orbit-Mitte %s m",
   "hud.militarymod.gunship.out_of_arc": "AUSSERHALB SCHUSSFELD – NACH LINKS SCHAUEN",
   "hud.militarymod.gunship.out_of_arc_rockets": "RAKETEN KÖNNEN NICHT NACH HINTEN",
   "hud.militarymod.gunship.pilot": "%s km/h · Y %s · Schub %s%% · Rumpf %s/%s",

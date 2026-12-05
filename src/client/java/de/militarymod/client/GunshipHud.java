@@ -1,11 +1,15 @@
 package de.militarymod.client;
 
 import de.militarymod.entity.GunshipEntity;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3fc;
 
 /** Heads-up display of the gunship: flight data for the pilot, sensor view and gun status for the stations. */
 final class GunshipHud {
@@ -37,6 +41,9 @@ final class GunshipHud {
 		if (station && zoom > 1 && mc.options.getCameraType().isFirstPerson()) {
 			sensorOverlay(g, w, h);
 		}
+		if (ship.autopilot()) {
+			orbitMarker(g, mc, ship);
+		}
 		if (station) {
 			reticle(g, w / 2, h / 2, zoom > 1 ? 22 : 12, ship.inFieldOfFire(seat, mc.player.getYRot(), mc.player.getXRot()) ? 0xFFE0FFE0 : 0xFFFF5050);
 		}
@@ -67,7 +74,11 @@ final class GunshipHud {
 				line(g, mc, Component.translatable("hud.militarymod.gunship.range", range), x, y, 0xFFFFFFFF);
 				y += 11;
 			}
-			line(g, mc, Component.translatable("hud.militarymod.gunship.zoom", zoom), x, y, 0xFFB0FFB0);
+			Component sensor = Component.translatable("hud.militarymod.gunship.zoom", zoom);
+			if (GunshipAim.stabilized()) {
+				sensor = sensor.copy().append(" · ").append(Component.translatable("hud.militarymod.gunship.stabilized"));
+			}
+			line(g, mc, sensor, x, y, 0xFFB0FFB0);
 			y += 11;
 			// reload bar
 			int cooldown = GunshipEntity.cooldownTicks(seat);
@@ -102,6 +113,42 @@ final class GunshipHud {
 		Component keyHint = Component.translatable(keys,
 			MilitaryModClient.gunshipSeatKey.getTranslatedKeyMessage(), MilitaryModClient.gunshipAutopilotKey.getTranslatedKeyMessage());
 		line(g, mc, keyHint, x, y + 2, 0xFF90A0B0);
+	}
+
+	/** Marks the point on the ground the autopilot circles around; pinned to the screen edge when out of view. */
+	private static void orbitMarker(GuiGraphicsExtractor g, Minecraft mc, GunshipEntity ship) {
+		Vec3 o = ship.orbitCenter();
+		int bx = Mth.floor(o.x);
+		int bz = Mth.floor(o.z);
+		if (mc.level == null || !mc.level.hasChunk(bx >> 4, bz >> 4)) {
+			return;
+		}
+		Vec3 point = new Vec3(o.x, mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz), o.z);
+		Camera camera = mc.gameRenderer.mainCamera();
+		Vec3 to = point.subtract(camera.position());
+		Vector3fc forward = camera.forwardVector();
+		if (to.x * forward.x() + to.y * forward.y() + to.z * forward.z() <= 0.5) {
+			return; // behind the camera
+		}
+		Vec3 ndc = mc.gameRenderer.projectPointToScreen(point);
+		int w = g.guiWidth();
+		int h = g.guiHeight();
+		int x = (int) Math.round((ndc.x + 1.0) * 0.5 * w);
+		int y = (int) Math.round((1.0 - ndc.y) * 0.5 * h);
+		int color = 0xFF60FF90;
+		if (x < 0 || x >= w || y < 0 || y >= h) {
+			x = Math.max(8, Math.min(w - 9, x));
+			y = Math.max(8, Math.min(h - 9, y));
+			color = 0xFFFFC040;
+		}
+		// open square with a centre dot
+		int r = 6;
+		g.fill(x - r, y - r, x + r + 1, y - r + 1, color);
+		g.fill(x - r, y + r, x + r + 1, y + r + 1, color);
+		g.fill(x - r, y - r, x - r + 1, y + r + 1, color);
+		g.fill(x + r, y - r, x + r + 1, y + r + 1, color);
+		g.fill(x - 1, y - 1, x + 2, y + 2, color);
+		g.text(mc.font, Component.translatable("hud.militarymod.gunship.orbit_marker", (int) Math.round(to.length())), x + r + 4, y - 4, color, true);
 	}
 
 	private static void line(GuiGraphicsExtractor g, Minecraft mc, Component text, int x, int y, int color) {
