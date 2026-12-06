@@ -1242,4 +1242,129 @@ gfill(92, 226, 116, 240, lambda x, y: (20, 20, 22, 255))
 gfill(176, 0, 246, 84, lambda x, y: (46, 48, 52, 255) if 34 <= y < 40 else ((210, 170, 40, 255) if 44 <= y < 46 else gs_grey(x, y)))
 write_png(os.path.join(ROOT, 'entity', 'gunship.png'), GW, GW, gpx)
 
+# =====================================================================================
+# ---- v1.4: SAM site, SAM missile, strike fighter ----
+S4 = {}
+S4['sam_missile'] = [
+"..............k.",
+".............ksk",
+"............kssk",
+"...........kssk.",
+"..........krrk..",
+".........kssk...",
+"........kssk....",
+".......kLsk.....",
+"......kLsk......",
+".....kLsk.......",
+"..kkkLsk........",
+"..kgdsk.........",
+"...kdk..........",
+"..kgkgk.........",
+".kfk.kk.........",
+".Fk............."]
+S4['strike_jet'] = [
+"................",
+".......kk.......",
+"......kddk......",
+"......kede......",
+"......keek......",
+".....kkdgkk.....",
+"..kkddggggddkk..",
+".kdsdddggdddsdk.",
+"kddsdddggdddsddk",
+".kkkkkdggdkkkkk.",
+"......kdgk......",
+"......kdgk......",
+".....kkdgkk.....",
+"....kddkkddk....",
+"....kkkfkfkkk...",
+"................"]
+for n, rows in S4.items():
+    sprite(n, rows)
+
+def sam_side(x, y):
+    if y < 3:
+        return hazard(x, y)
+    return olive_metal(x, y)
+def sam_top(x, y):
+    d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+    if d < 5.5:
+        return (40, 42, 46, 255) if d > 4.5 else (58, 62, 66, 255)
+    return olive_metal(x, y)
+def sam_tubes(x, y):
+    cx, cy = (4 if x < 8 else 11), (4 if y < 8 else 11)
+    d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
+    if d < 2.0:
+        return (230, 230, 232, 255)
+    if d < 3.2:
+        return (180, 40, 36, 255)
+    return olive_metal(x, y)
+block_tex('sam_site_side', sam_side)
+block_tex('sam_site_top', sam_top)
+block_tex('sam_site_tubes', sam_tubes)
+
+def sam_body(x, y):
+    if 3 <= y <= 4:
+        return (180, 40, 36, 255)
+    if y == 7:
+        return (40, 40, 44, 255)
+    v = 226 + random.randint(-5, 3)
+    return (v, v, v + 2, 255)
+missile_entity('sam_missile', sam_body, (50, 52, 58, 255), (70, 74, 82, 255))
+
+def dark_olive(x, y):
+    v = random.randint(-4, 4)
+    return (52 + v, 60 + v, 34 + v, 255)
+def radar_panel(x, y):
+    if x % 3 == 0 or y % 2 == 0:
+        return (120, 124, 130, 255)
+    return (36, 38, 42, 255)
+def tube(x, y):
+    # front caps (south face of the 4 x 3.5 x 14 box at 0,42)
+    if 32 <= x < 36 and 56 <= y < 60:
+        return (180, 40, 36, 255) if x in (32, 35) or y in (56, 59) else (230, 230, 232, 255)
+    return olive_metal(x % 16, y % 16)
+small_entity('sam_launcher', 64, 64, olive_metal, [
+    (0, 14, 13, 25, dark_olive),   # cheeks
+    (14, 14, 20, 25, dark_metal),  # mast
+    (22, 14, 40, 20, radar_panel), # search radar
+    (0, 26, 47, 41, dark_metal),   # launcher frame
+    (0, 42, 36, 60, tube),         # tubes
+])
+
+# strike fighter (256x256), regions match StrikeJetModel UVs
+random.seed(77)
+SW = 256
+def sj_grey(x, y):
+    v = random.randint(-4, 4)
+    c = (84 + v, 90 + v, 98 + v)
+    if x % 16 == 0 or y % 20 == 0:
+        c = (68 + v, 73 + v, 80 + v)
+    return c + (255,)
+spx = [sj_grey(x, y) for y in range(SW) for x in range(SW)]
+def sfill(x0, y0, x1, y1, fn):
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            spx[y * SW + x] = fn(x, y)
+sfill(70, 96, 138, 127, lambda x, y: (196, 160, 60, 255) if (x + y) % 9 == 0 else (64, 54, 30, 255))      # tandem canopy
+sfill(70, 96, 138, 127, lambda x, y: (60, 62, 66, 255) if x in (96, 97, 113) else spx[y * SW + x])          # canopy frames
+sfill(44, 96, 70, 109, lambda x, y: (66, 70, 76, 255))                                                     # radome
+sfill(138, 96, 184, 124, lambda x, y: (56, 60, 66, 255))                                                   # intakes
+sfill(228, 0, 248, 13, lambda x, y: (36, 34, 34, 255) if y % 3 else (70, 60, 50, 255))                    # nozzles
+sfill(192, 34, 200, 41, lambda x, y: (70, 72, 76, 255))                                                    # struts
+sfill(200, 34, 216, 42, lambda x, y: (22, 22, 24, 255))                                                    # wheels
+sfill(0, 208, 54, 235, lambda x, y: (176, 178, 182, 255) if (x + y) % 7 else (150, 152, 156, 255))       # cruise missiles
+sfill(24, 232, 27, 235, lambda x, y: (40, 40, 44, 255))                                                    # seeker heads
+sfill(54, 208, 78, 212, lambda x, y: (70, 72, 78, 255))                                                    # missile wings
+sfill(78, 208, 102, 220, lambda x, y: (52, 55, 60, 255))                                                   # pylons
+def sj_fin(x, y):
+    d = ((x - 210) ** 2 + (y - 20) ** 2) ** 0.5
+    if d < 5:
+        return (40, 60, 140, 255) if d >= 2.5 else (230, 230, 232, 255)
+    if 6 <= y < 8:
+        return (200, 160, 40, 255)
+    return sj_grey(x, y)
+sfill(192, 0, 228, 34, sj_fin)
+write_png(os.path.join(ROOT, 'entity', 'strike_jet.png'), SW, SW, spx)
+
 print('generated', len(S), 'item textures + block, tank and missile textures')

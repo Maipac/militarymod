@@ -11,6 +11,7 @@
     "militarymod:sentry_turret",
     "militarymod:radar_station",
     "militarymod:satellite_terminal",
-    "militarymod:catapult"
+    "militarymod:catapult",
+    "militarymod:sam_site"
   ]
 }

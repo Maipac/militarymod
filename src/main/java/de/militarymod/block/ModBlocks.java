@@ -44,6 +44,9 @@ public final class ModBlocks {
 	public static final Block CATAPULT = register("catapult", CatapultBlock::new,
 		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5.0F, 12.0F).sound(SoundType.METAL), Rarity.UNCOMMON);
 
+	public static final Block SAM_SITE = register("sam_site", SamSiteBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(5.0F, 12.0F).sound(SoundType.METAL).noOcclusion(), Rarity.EPIC);
+
 	public static final BlockEntityType<AirDefenseBlockEntity> AIR_DEFENSE_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE, MilitaryMod.id("air_defense"),
 		new BlockEntityType<>(AirDefenseBlockEntity::new, Set.of(AIR_DEFENSE)));
@@ -60,6 +63,10 @@ public final class ModBlocks {
 	public static final BlockEntityType<CommandCenterBlockEntity> COMMAND_CENTER_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE, MilitaryMod.id("command_center"),
 		new BlockEntityType<>(CommandCenterBlockEntity::new, Set.of(COMMAND_CENTER)));
+
+	public static final BlockEntityType<SamSiteBlockEntity> SAM_SITE_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, MilitaryMod.id("sam_site"),
+		new BlockEntityType<>(SamSiteBlockEntity::new, Set.of(SAM_SITE)));
 
 	private ModBlocks() {}
 

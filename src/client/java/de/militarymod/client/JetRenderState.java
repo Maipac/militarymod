@@ -7,4 +7,5 @@ public class JetRenderState extends LivingEntityRenderState {
 	public boolean gearDown = true;
 	public int rockets;
 	public int bombs;
+	public int missiles;
 }

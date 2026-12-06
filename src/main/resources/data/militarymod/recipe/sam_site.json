@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "R": "militarymod:radar_station",
+    "E": "militarymod:electronics",
+    "P": "minecraft:piston",
+    "I": "minecraft:iron_block"
+  },
+  "pattern": [
+    "SRS",
+    "EPE",
+    "III"
+  ],
+  "result": {
+    "id": "militarymod:sam_site",
+    "count": 1
+  }
+}

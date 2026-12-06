@@ -30,6 +30,8 @@ public class AirDefenseBlockEntity extends BlockEntity {
 	/** Missiles aimed inside this horizontal radius are engaged. */
 	public static final int PROTECTED_RADIUS = 100;
 	private static final int SEARCH_RADIUS = 220;
+	/** Air-launched cruise missiles fly low and are picked up later. */
+	private static final int DIRECT_RADIUS = 160;
 	private static final int ARTILLERY_RADIUS = 64;
 	private static final int RIPPLE_TICKS = 5;
 
@@ -82,13 +84,14 @@ public class AirDefenseBlockEntity extends BlockEntity {
 
 		// iterate by entity type: much cheaper than scanning a huge box of chunk sections
 		Entity threat = null;
-		List<? extends LongRangeMissile> missiles = server.getEntities(ModEntities.LONG_RANGE_MISSILE, m -> m.phase() == LongRangeMissile.DESCENT
+		List<? extends LongRangeMissile> missiles = server.getEntities(ModEntities.LONG_RANGE_MISSILE, m -> (m.phase() == LongRangeMissile.DESCENT
+				&& horizontalDistance(m.position(), center) < SEARCH_RADIUS
+				|| m.phase() == LongRangeMissile.DIRECT && m.tickCount > 10 && horizontalDistance(m.position(), center) < DIRECT_RADIUS)
 			&& horizontalDistance(m.target(), center) < PROTECTED_RADIUS
-			&& horizontalDistance(m.position(), center) < SEARCH_RADIUS
 			&& be.engaged.getOrDefault(m.getId(), 0) < m.missileType().interceptorsPerThreat());
 		if (!missiles.isEmpty()) {
 			// the one that hits first
-			threat = missiles.stream().min(Comparator.comparingDouble(m -> m.getY() - m.target().y)).orElse(null);
+			threat = missiles.stream().min(Comparator.comparingDouble(AirDefenseBlockEntity::ticksToImpact)).orElse(null);
 		} else {
 			List<? extends ExplosiveProjectile> rockets = server.getEntities(ModEntities.ARTILLERY_ROCKET, p -> p.getDeltaMovement().y < -0.2
 				&& p.getY() > center.y + 12 && horizontalDistance(p.position(), center) < ARTILLERY_RADIUS
@@ -115,6 +118,13 @@ public class AirDefenseBlockEntity extends BlockEntity {
 		level.playSound(null, pos, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.BLOCKS, 3.0F, 1.2F);
 		level.sendParticles(ParticleTypes.CLOUD, start.x, start.y, start.z, 10, 0.3, 0.1, 0.3, 0.05);
 		level.sendParticles(ParticleTypes.FLAME, start.x, start.y, start.z, 6, 0.1, 0.1, 0.1, 0.05);
+	}
+
+	private static double ticksToImpact(LongRangeMissile m) {
+		if (m.phase() == LongRangeMissile.DIRECT) {
+			return horizontalDistance(m.position(), m.target()) / LongRangeMissile.DIRECT_SPEED;
+		}
+		return (m.getY() - m.target().y) / 3.0;
 	}
 
 	private static double horizontalDistance(Vec3 a, Vec3 b) {

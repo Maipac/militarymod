@@ -38,6 +38,11 @@ public final class ModEntities {
 	public static final EntityType<FighterJetEntity> FIGHTER_JET = register("fighter_jet",
 		EntityType.Builder.of(FighterJetEntity::new, MobCategory.MISC).sized(4.0F, 2.0F).eyeHeight(1.6F).clientTrackingRange(16).updateInterval(1).fireImmune());
 
+	public static final EntityType<StrikeJetEntity> STRIKE_JET = register("strike_jet",
+		EntityType.Builder.of(StrikeJetEntity::new, MobCategory.MISC).sized(4.0F, 2.0F).eyeHeight(1.6F).clientTrackingRange(16).updateInterval(1).fireImmune());
+	public static final EntityType<SamMissile> SAM_MISSILE = register("sam_missile",
+		EntityType.Builder.<SamMissile>of(SamMissile::new, MobCategory.MISC).noLootTable().noSave().sized(0.4F, 0.4F).clientTrackingRange(16).updateInterval(1).fireImmune());
+
 	private ModEntities() {}
 
 	private static EntityType<ExplosiveProjectile> projectile(String name, ExplosiveProjectile.Kind kind) {
@@ -55,5 +60,6 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(MISSILE_TRUCK, MissileTruckEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(FIGHTER_JET, FighterJetEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(GUNSHIP, GunshipEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(STRIKE_JET, StrikeJetEntity.createAttributes());
 	}
 }

@@ -231,10 +231,12 @@ public final class ModNetworking {
 	public static final int JET_SECONDARY = 1;
 	public static final int JET_SWITCH = 2;
 	public static final int JET_CRASH = 3;
+	public static final int JET_FLARES = 4;
 
 	public static final int GUNSHIP_SEAT = 1;
 	public static final int GUNSHIP_AUTOPILOT = 2;
 	public static final int GUNSHIP_RADAR = 3;
+	public static final int GUNSHIP_FLARES = 4;
 
 	/** Client -> server: a gunship crew action (change seat, autopilot, radar). */
 	public record GunshipControlPayload(int action) implements CustomPacketPayload {
@@ -295,6 +297,69 @@ public final class ModNetworking {
 		}
 	}
 
+	/** A radar contact together with its entity id, so the strike fighter can mark it as a target. */
+	public record TrackContact(int id, RadarContact contact) {
+		public static final StreamCodec<RegistryFriendlyByteBuf, TrackContact> STREAM_CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, TrackContact::id,
+			RadarContact.STREAM_CODEC, TrackContact::contact,
+			TrackContact::new);
+	}
+
+	/** A radar emitter on the ground (SAM site, missile defense battery, radar station) picked up by the strike fighter. */
+	public record RadarEmitter(int kind, BlockPos pos, int radius, boolean active) {
+		public static final StreamCodec<RegistryFriendlyByteBuf, RadarEmitter> STREAM_CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, RadarEmitter::kind,
+			BlockPos.STREAM_CODEC, RadarEmitter::pos,
+			ByteBufCodecs.VAR_INT, RadarEmitter::radius,
+			ByteBufCodecs.BOOL, RadarEmitter::active,
+			RadarEmitter::new);
+	}
+
+	/** Server -> client: radar picture of the strike fighter, twice a second; contacts relative to (cx, cz). */
+	public record StrikeRadarPayload(int jetId, double cx, double cy, double cz, java.util.List<TrackContact> contacts, java.util.List<RadarEmitter> emitters)
+		implements CustomPacketPayload {
+		public static final Type<StrikeRadarPayload> TYPE = new Type<>(MilitaryMod.id("strike_radar"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, StrikeRadarPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, StrikeRadarPayload::jetId,
+			ByteBufCodecs.DOUBLE, StrikeRadarPayload::cx,
+			ByteBufCodecs.DOUBLE, StrikeRadarPayload::cy,
+			ByteBufCodecs.DOUBLE, StrikeRadarPayload::cz,
+			TrackContact.STREAM_CODEC.apply(ByteBufCodecs.list(256)), StrikeRadarPayload::contacts,
+			RadarEmitter.STREAM_CODEC.apply(ByteBufCodecs.list(128)), StrikeRadarPayload::emitters,
+			StrikeRadarPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client -> server: fire a cruise missile at a marked target (entity id or -1, and its last known position; y may be NaN). */
+	public record StrikeFirePayload(int entityId, Vec3 point) implements CustomPacketPayload {
+		public static final Type<StrikeFirePayload> TYPE = new Type<>(MilitaryMod.id("strike_fire"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, StrikeFirePayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, StrikeFirePayload::entityId,
+			Vec3.STREAM_CODEC, StrikeFirePayload::point,
+			StrikeFirePayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Server -> client: a SAM site has locked on to the aircraft the player sits in (repeated while it holds the lock). */
+	public record SamLockPayload(BlockPos site) implements CustomPacketPayload {
+		public static final Type<SamLockPayload> TYPE = new Type<>(MilitaryMod.id("sam_lock"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, SamLockPayload> CODEC = StreamCodec.composite(
+			BlockPos.STREAM_CODEC, SamLockPayload::site, SamLockPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	private ModNetworking() {}
 
 	public static void init() {
@@ -314,6 +379,9 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(SatelliteImagePayload.TYPE, SatelliteImagePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SatelliteStatusPayload.TYPE, SatelliteStatusPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(JetControlPayload.TYPE, JetControlPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(StrikeRadarPayload.TYPE, StrikeRadarPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(StrikeFirePayload.TYPE, StrikeFirePayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(SamLockPayload.TYPE, SamLockPayload.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(RadarRequestPayload.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
@@ -351,6 +419,12 @@ public final class ModNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(JetControlPayload.TYPE, (payload, context) -> {
 			if (context.player().getVehicle() instanceof de.militarymod.entity.FighterJetEntity jet) {
 				jet.control(context.player(), payload.action());
+			}
+		});
+
+		ServerPlayNetworking.registerGlobalReceiver(StrikeFirePayload.TYPE, (payload, context) -> {
+			if (context.player().getVehicle() instanceof de.militarymod.entity.StrikeJetEntity jet) {
+				jet.queueStrike(context.player(), payload.entityId(), payload.point());
 			}
 		});
 

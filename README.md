@@ -35,12 +35,27 @@ Die Waffen werden über Magazine nachgeladen (Pistole, MP, STANAG, Scharfschütz
 - Beladen: Rechtsklick mit .50-BMG-Patronen (4 Gatling-Schuss pro Patrone, bis 1000), 40-mm-Granaten (bis 120), 105-mm-Granaten (bis 40) oder Raketen (bis 16). Ein Eisenblock repariert. Schleichen + leere Hand packt das Gunship samt Munition wieder ein.
 - Wer in der Luft aussteigt, schwebt langsam zu Boden. Ohne Pilot und Autopilot gleitet das Gunship zu Boden. Zu langsam, zu hart aufgesetzt oder gegen eine Wand geflogen, stürzt es ab.
 
+**Jagdbomber**
+- Fliegt wie der Kampfjet, trägt aber statt Raketen und Bomben **4 Marschflugkörper** unter den Flügeln. Beladen: den Jet mit Marschflugkörpern rechtsklicken.
+- **Eigenes Radar** mit 256 Blöcken Reichweite: Flugzeuge, Fahrzeuge, Spieler und Monster, dazu SAM-Stellungen, Raketenabwehr-Batterien und Radarstationen mit ihrem Wirkungsradius (bis 320 Blöcke). Unten rechts im HUD läuft ein Mini-Radar mit, die Nase zeigt nach oben.
+- **Ziele markieren** (bis 4):
+  - Mittelklick markiert, was unter dem Fadenkreuz liegt (bis 600 Blöcke): ein Fahrzeug oder Lebewesen, sonst den Boden.
+  - **V** öffnet die Radarkarte mit Geländebild. Ein Linksklick markiert einen Kontakt, eine Stellung oder einen Punkt am Boden, ein Rechtsklick entfernt eine Markierung.
+  - Markierte Ziele erscheinen als Rauten im Bild, mit Nummer und Entfernung.
+- **Rechtsklick** feuert einen Marschflugkörper auf das nächste markierte Ziel. Auf der Radarkarte gibt es außerdem **Salve** (einer pro Ziel). Reichweite 24–640 Blöcke, Abschuss nur in der Luft.
+- Der Flugkörper fällt kurz vom Pylon, zündet, fliegt im Tiefflug etwa 12 Blöcke über dem Gelände mit 60 Blöcken pro Sekunde und stürzt sich zum Schluss aufs Ziel. Fahrzeuge und Lebewesen verfolgt er im Flug. Eine Raketenabwehr-Batterie kann ihn abfangen.
+
 **Flugzeugträger**
 - Liegt als Struktur in Ozeanen vor Anker: etwa 96 Blöcke lang, mit Flugdeck, zwei Katapulten, Hangar, Brücke, Radar, einem geparkten Kampfjet und einer Kiste voller Nachschub.
 - Mit dem Item **Flugzeugträger** kannst du selbst einen auf offenes Meer setzen.
 
 **Verteidigung und Aufklärung**
 - **Automatischer Geschützturm**: Mit 5,56-mm-Patronen beladen (bis 512). Er schießt auf Monster in 28 Blöcken Umkreis, auf Wunsch auch auf fremde Spieler. Rechtsklick schaltet den Modus um, Schleichen + Rechtsklick entlädt. Nur der Besitzer darf ihn bedienen.
+- **SAM-Stellung** (Flugabwehr): Mit Flugabwehrraketen beladen (bis 8). Das Suchradar dreht sich, erfasst Flugzeuge bis 160 Blöcke und feuert ab 144 Blöcken. Die Rakete lenkt mit Vorhalt, hat einen Annäherungszünder und beschädigt keine Blöcke. Rechtsklick (Besitzer) schaltet den Modus um, Schleichen + Rechtsklick entlädt.
+  - Modi: fremde Flugzeuge + fliegende Monster (Standard), nur fliegende Monster, alles in der Luft (auch eigene Flugzeuge), aus.
+  - Ziele: Kampfjet, Jagdbomber, Gunship (mindestens 3 Blöcke über dem Boden), Spieler mit Elytren sowie Phantome, Ghasts, Lohen, Plagegeister, Wither und Enderdrache.
+  - Vor dem Schuss braucht sie 1,5 Sekunden zum Aufschalten. Die Besatzung des Ziels hört dabei einen Warnton und sieht im HUD, aus welcher Richtung erfasst wird.
+- **Täuschkörper (Flares, Taste B)**: Im Kampfjet, im Jagdbomber und im Gunship (Pilot und Feuerleitstand). Sie lenken anfliegende Flugabwehrraketen mit 65 % (Jets) bzw. 50 % (Gunship) Wahrscheinlichkeit ab, danach 5 Sekunden Nachladezeit. Fliegt eine Rakete auf dich zu, warnt das HUD mit „RAKETE“, Entfernung und einem schnellen Piepton.
 - **Radarstation**: Rechtsklick öffnet einen Radarschirm mit 192 Blöcken Reichweite. Er zeigt Raketen, Flugzeuge, Fahrzeuge, Spieler und Monster mit Kurs, bei anfliegenden Raketen auch den berechneten Einschlagpunkt. Solange eine Rakete im Bereich ist, gibt die Station ein Redstone-Signal aus.
 - **Spionagesatellit**: Wird wie eine ICBM aus dem Raketensilo oder dem ICBM-Startkomplex gestartet und fliegt senkrecht in den Orbit.
 - **Satelliten-Terminal**: Funktioniert, sobald mindestens ein Satellit im Orbit ist. Es macht Aufklärungsbilder von jedem Ort bis 30000 Blöcke entfernt (128 oder 256 Blöcke breit), auch von Gebieten, die noch nie geladen waren. Ein Klick ins Bild wählt ein Ziel, das sich auf den Zielmarkierer übertragen lässt.
@@ -60,7 +75,7 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 
 **Raketenabwehr-Batterie** (Iron-Dome-artig)
 - Mit Abfangraketen beladen (bis 16 Stück). Danach arbeitet sie selbstständig.
-- Fängt anfliegende Langstreckenraketen ab, deren Ziel im Umkreis von 100 Blöcken liegt, außerdem Artillerieraketen in der Nähe.
+- Fängt anfliegende Langstreckenraketen ab, deren Ziel im Umkreis von 100 Blöcken liegt, außerdem Artillerieraketen in der Nähe. Marschflugkörper vom Jagdbomber nimmt sie schon ab 160 Blöcken Entfernung ins Visier.
 - Trefferchance pro Abfangrakete: Marschflugkörper 85 %, ballistisch 60 %, ICBM 30 %. Gegen schwere Raketen setzt sie mehrere Abfangraketen ein.
 
 **Raketen-LKW (mobiler Werfer)**
@@ -95,6 +110,9 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - **Dampfkatapult** (×4): 2 Stahl, Kolben, 3 Eisenbarren
 - **Flugzeugträger**: 2 Stahl, Radarstation, 2 Dampfkatapulte, Eichenboot, 3 Eisenblöcke
 - **Gunship**: 2 Stahl, Radarstation, 2 Kampfjets, Eisenblock, 2 Waffenläufe, Kommandozentrale
+- **Flugabwehrrakete** (×2): 3 Stahl, Elektronik, 2 Schwarzpulver, TNT
+- **SAM-Stellung**: 2 Stahl, Radarstation, 2 Elektronik, Kolben, 3 Eisenblöcke
+- **Jagdbomber**: 3 Elektronik, Radarstation, 2 Stahl, Kampfjet
 - **40-mm-Granate** (×4): 3 Stahl, Schwarzpulver, Kupferbarren
 - **105-mm-Granate** (×2): 6 Stahl, TNT, Schwarzpulver, Kupferbarren
 

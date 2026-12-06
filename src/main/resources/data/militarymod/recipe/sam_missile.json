@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "E": "militarymod:electronics",
+    "G": "minecraft:gunpowder",
+    "T": "minecraft:tnt"
+  },
+  "pattern": [
+    " S ",
+    "SES",
+    "GTG"
+  ],
+  "result": {
+    "id": "militarymod:sam_missile",
+    "count": 2
+  }
+}

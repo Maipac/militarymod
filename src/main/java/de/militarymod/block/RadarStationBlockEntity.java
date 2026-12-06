@@ -77,28 +77,43 @@ public class RadarStationBlockEntity extends BlockEntity {
 
 	/** Radar picture within {@link #RANGE} blocks of {@code c}, positions relative to it; {@code self} is left out. */
 	public static List<ModNetworking.RadarContact> scanAround(ServerLevel level, Vec3 c, @org.jspecify.annotations.Nullable Entity self) {
-		AABB box = new AABB(c.x - RANGE, c.y - 160, c.z - RANGE, c.x + RANGE, c.y + 640, c.z + RANGE);
 		List<ModNetworking.RadarContact> out = new ArrayList<>();
-		List<Entity> entities = level.getEntities(self, box, e -> e.isAlive() && radarType(e) >= 0
-			&& (e.getX() - c.x) * (e.getX() - c.x) + (e.getZ() - c.z) * (e.getZ() - c.z) <= RANGE * RANGE);
-		entities.sort(Comparator.comparingInt(RadarStationBlockEntity::radarType));
-		for (Entity e : entities) {
-			if (out.size() >= MAX_CONTACTS) {
-				break;
-			}
-			int type = radarType(e);
-			String label = e instanceof Player p ? p.getGameProfile().name() : e.getType().getDescriptionId();
-			Vec3 v = e.getDeltaMovement();
-			float tx = Float.NaN;
-			float tz = Float.NaN;
-			if (e instanceof LongRangeMissile m && m.phase() == LongRangeMissile.DESCENT && m.target() != null) {
-				tx = (float) (m.target().x - c.x);
-				tz = (float) (m.target().z - c.z);
-			}
-			out.add(new ModNetworking.RadarContact(type, (float) (e.getX() - c.x), (float) (e.getZ() - c.z), (int) e.getY(), label,
-				(float) v.x, (float) v.z, tx, tz));
+		for (Entity e : scanEntities(level, c, self, RANGE, MAX_CONTACTS)) {
+			out.add(contact(e, c));
 		}
 		return out;
+	}
+
+	/** Like {@link #scanAround} with entity ids, so contacts can be marked as targets. */
+	public static List<ModNetworking.TrackContact> scanTracks(ServerLevel level, Vec3 c, @org.jspecify.annotations.Nullable Entity self, double range, int max) {
+		List<ModNetworking.TrackContact> out = new ArrayList<>();
+		for (Entity e : scanEntities(level, c, self, range, max)) {
+			out.add(new ModNetworking.TrackContact(e.getId(), contact(e, c)));
+		}
+		return out;
+	}
+
+	private static List<Entity> scanEntities(ServerLevel level, Vec3 c, @org.jspecify.annotations.Nullable Entity self, double range, int max) {
+		AABB box = new AABB(c.x - range, c.y - 160, c.z - range, c.x + range, c.y + 640, c.z + range);
+		List<Entity> entities = level.getEntities(self, box, e -> e.isAlive() && radarType(e) >= 0 && e.getRootVehicle() != self
+			&& (e.getX() - c.x) * (e.getX() - c.x) + (e.getZ() - c.z) * (e.getZ() - c.z) <= range * range);
+		entities.sort(Comparator.comparingInt(RadarStationBlockEntity::radarType)
+			.thenComparingDouble(e -> (e.getX() - c.x) * (e.getX() - c.x) + (e.getZ() - c.z) * (e.getZ() - c.z)));
+		return entities.size() > max ? entities.subList(0, max) : entities;
+	}
+
+	private static ModNetworking.RadarContact contact(Entity e, Vec3 c) {
+		int type = radarType(e);
+		String label = e instanceof Player p ? p.getGameProfile().name() : e.getType().getDescriptionId();
+		Vec3 v = e.getDeltaMovement();
+		float tx = Float.NaN;
+		float tz = Float.NaN;
+		if (e instanceof LongRangeMissile m && m.phase() != LongRangeMissile.ASCENT && m.target() != null) {
+			tx = (float) (m.target().x - c.x);
+			tz = (float) (m.target().z - c.z);
+		}
+		return new ModNetworking.RadarContact(type, (float) (e.getX() - c.x), (float) (e.getZ() - c.z), (int) e.getY(), label,
+			(float) v.x, (float) v.z, tx, tz);
 	}
 
 	/** Radar class of an entity, or -1 when the radar ignores it. */
@@ -106,7 +121,7 @@ public class RadarStationBlockEntity extends BlockEntity {
 		if (e instanceof LongRangeMissile) {
 			return TYPE_MISSILE;
 		}
-		if (e instanceof InterceptorMissile || e instanceof ExplosiveProjectile) {
+		if (e instanceof InterceptorMissile || e instanceof ExplosiveProjectile || e instanceof de.militarymod.entity.SamMissile) {
 			return TYPE_ROCKET;
 		}
 		if (e instanceof FighterJetEntity || e instanceof de.militarymod.entity.GunshipEntity) {

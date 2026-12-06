@@ -27,6 +27,7 @@ public class MilitaryMod implements ModInitializer {
 		ModNetworking.init();
 		de.militarymod.structure.ModStructures.init();
 		de.militarymod.missile.SatelliteScanner.init();
+		de.militarymod.missile.Emitters.init();
 
 		ServerTickEvents.END_SERVER_TICK.register(ArtilleryStrikes::tick);
 		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.missile.MissileStrikes::tick);

@@ -137,6 +137,7 @@ public class GunshipEntity extends Mob {
 	private double lastVy;
 	private int preferredSeat = -1;
 	private final int[] cooldowns = new int[SEATS];
+	private int flareCooldown;
 	private int messageCooldown;
 
 	// client visuals
@@ -691,6 +692,13 @@ public class GunshipEntity extends Mob {
 					sendRadar(level, player);
 				}
 			}
+			case ModNetworking.GUNSHIP_FLARES -> {
+				if (flareCooldown <= 0) {
+					flareCooldown = Flares.COOLDOWN;
+					// a big, slow target: flares work less well than on a jet
+					Flares.release(level, this, 0.5F);
+				}
+			}
 			default -> {
 			}
 		}
@@ -878,6 +886,9 @@ public class GunshipEntity extends Mob {
 			}
 			if (messageCooldown > 0) {
 				messageCooldown--;
+			}
+			if (flareCooldown > 0) {
+				flareCooldown--;
 			}
 			// release seats whose occupant is gone (died, disconnected)
 			for (int i = 0; i < SEATS; i++) {

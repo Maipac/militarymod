@@ -94,6 +94,7 @@ public class FighterJetEntity extends Mob {
 	// server state
 	private int cannonCooldown;
 	private int secondaryCooldown;
+	private int flareCooldown;
 	private Vec3 lastServerPos;
 	private Vec3 serverVelocity = Vec3.ZERO;
 	private double prevServerVy;
@@ -147,21 +148,7 @@ public class FighterJetEntity extends Mob {
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
 		ItemStack held = player.getItemInHand(hand);
-		if (held.is(ModItems.ROCKET) || held.is(ModItems.AIRCRAFT_BOMB)) {
-			if (!this.level().isClientSide()) {
-				boolean rockets = held.is(ModItems.ROCKET);
-				EntityDataAccessor<Integer> data = rockets ? DATA_ROCKETS : DATA_BOMBS;
-				int cap = rockets ? MAX_ROCKETS : MAX_BOMBS;
-				int taken = Math.min(held.getCount(), cap - this.entityData.get(data));
-				if (taken > 0) {
-					this.entityData.set(data, this.entityData.get(data) + taken);
-					if (!player.getAbilities().instabuild) {
-						held.shrink(taken);
-					}
-					this.playSound(SoundEvents.IRON_DOOR_CLOSE, 1.0F, 1.3F);
-				}
-				player.sendOverlayMessage(Component.translatable("message.militarymod.jet_stores", rockets(), MAX_ROCKETS, bombs(), MAX_BOMBS).withStyle(ChatFormatting.GREEN));
-			}
+		if (loadStores(player, held)) {
 			return InteractionResult.SUCCESS;
 		}
 		if (held.is(Items.IRON_BLOCK) && this.getHealth() < this.getMaxHealth()) {
@@ -175,9 +162,7 @@ public class FighterJetEntity extends Mob {
 		if (player.isSecondaryUseActive() && held.isEmpty() && this.getPassengers().isEmpty()) {
 			if (this.level() instanceof ServerLevel level) {
 				if (this.getHealth() >= this.getMaxHealth() * 0.5F) {
-					give(player, level, new ItemStack(ModItems.FIGHTER_JET));
-					give(player, level, new ItemStack(ModItems.ROCKET, rockets()));
-					give(player, level, new ItemStack(ModItems.AIRCRAFT_BOMB, bombs()));
+					packUp(player, level);
 					this.discard();
 				} else {
 					player.sendOverlayMessage(Component.translatable("message.militarymod.tank_too_damaged").withStyle(ChatFormatting.RED));
@@ -194,7 +179,36 @@ public class FighterJetEntity extends Mob {
 		return super.mobInteract(player, hand);
 	}
 
-	private static void give(Player player, ServerLevel level, ItemStack stack) {
+	/** Loads rockets or bombs from the held stack; returns whether the stack was something this jet carries. */
+	protected boolean loadStores(Player player, ItemStack held) {
+		if (!held.is(ModItems.ROCKET) && !held.is(ModItems.AIRCRAFT_BOMB)) {
+			return false;
+		}
+		if (!this.level().isClientSide()) {
+			boolean rockets = held.is(ModItems.ROCKET);
+			EntityDataAccessor<Integer> data = rockets ? DATA_ROCKETS : DATA_BOMBS;
+			int cap = rockets ? MAX_ROCKETS : MAX_BOMBS;
+			int taken = Math.min(held.getCount(), cap - this.entityData.get(data));
+			if (taken > 0) {
+				this.entityData.set(data, this.entityData.get(data) + taken);
+				if (!player.getAbilities().instabuild) {
+					held.shrink(taken);
+				}
+				this.playSound(SoundEvents.IRON_DOOR_CLOSE, 1.0F, 1.3F);
+			}
+			player.sendOverlayMessage(Component.translatable("message.militarymod.jet_stores", rockets(), MAX_ROCKETS, bombs(), MAX_BOMBS).withStyle(ChatFormatting.GREEN));
+		}
+		return true;
+	}
+
+	/** Sneak + empty hand: the jet goes back into the inventory together with its stores. */
+	protected void packUp(Player player, ServerLevel level) {
+		give(player, level, new ItemStack(ModItems.FIGHTER_JET));
+		give(player, level, new ItemStack(ModItems.ROCKET, rockets()));
+		give(player, level, new ItemStack(ModItems.AIRCRAFT_BOMB, bombs()));
+	}
+
+	protected static void give(Player player, ServerLevel level, ItemStack stack) {
 		if (!stack.isEmpty() && !player.getInventory().add(stack)) {
 			player.spawnAtLocation(level, stack);
 		}
@@ -247,7 +261,7 @@ public class FighterJetEntity extends Mob {
 		}
 	}
 
-	private boolean groundBelow(int blocks) {
+	protected boolean groundBelow(int blocks) {
 		BlockPos p = this.blockPosition();
 		for (int i = 0; i <= blocks; i++) {
 			if (!this.level().getBlockState(p.below(i)).getCollisionShape(this.level(), p.below(i)).isEmpty()) {
@@ -402,9 +416,20 @@ public class FighterJetEntity extends Mob {
 				this.playSound(SoundEvents.LEVER_CLICK, 0.8F, 1.4F);
 			}
 			case ModNetworking.JET_CRASH -> crash(level);
+			case ModNetworking.JET_FLARES -> {
+				if (flareCooldown <= 0) {
+					flareCooldown = Flares.COOLDOWN;
+					Flares.release(level, this, 0.65F);
+				}
+			}
 			default -> {
 			}
 		}
+	}
+
+	/** Server: the jet's velocity, estimated from the positions the pilot's client reports. */
+	protected Vec3 serverVelocity() {
+		return serverVelocity;
 	}
 
 	private Vec3 nose() {
@@ -504,6 +529,9 @@ public class FighterJetEntity extends Mob {
 			}
 			if (secondaryCooldown > 0) {
 				secondaryCooldown--;
+			}
+			if (flareCooldown > 0) {
+				flareCooldown--;
 			}
 			Vec3 pos = this.position();
 			if (lastServerPos != null) {

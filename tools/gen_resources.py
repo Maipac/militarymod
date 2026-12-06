@@ -19,7 +19,7 @@ OTHER = ['steel_ingot', 'gun_barrel', 'gun_mechanism', 'electronics', 'bullet_9m
          'cruise_missile', 'ballistic_missile', 'target_designator',
          'interceptor', 'missile_truck', 'nuclear_warhead', 'icbm',
          'spy_satellite', 'fighter_jet', 'aircraft_bomb', 'aircraft_carrier',
-         'gunship', 'bofors_shell', 'howitzer_shell']
+         'gunship', 'bofors_shell', 'howitzer_shell', 'sam_missile', 'strike_jet']
 
 # --- models
 write(f'assets/{NS}/models/item/gun.json', {
@@ -78,6 +78,8 @@ names = {
     'gunship': ('Gunship', 'Gunship'),
     'bofors_shell': ('40 mm Shell', '40-mm-Granate'),
     'howitzer_shell': ('105 mm Shell', '105-mm-Granate'),
+    'sam_missile': ('SAM Missile', 'Flugabwehrrakete'),
+    'strike_jet': ('Strike Fighter', 'Jagdbomber'),
 }
 extra = {
     'itemGroup.militarymod.arsenal': ('Military Arsenal', 'Militär-Arsenal'),
@@ -315,6 +317,58 @@ extra = {
     'tooltip.militarymod.jet_hint4': ('Load: right-click with rockets / bombs · iron block repairs · sneak + empty hand packs up', 'Laden: mit Raketen/Bomben rechtsklicken · Eisenblock repariert · Schleichen + leere Hand: einpacken'),
     'tooltip.militarymod.carrier_hint1': ('Right-click on open sea: the carrier is launched in front of you', 'Rechtsklick auf offenes Meer: der Träger läuft vor dir vom Stapel'),
     'tooltip.militarymod.carrier_hint2': ('Flight deck with catapults, hangar, bridge and radar', 'Flugdeck mit Katapulten, Hangar, Brücke und Radar'),
+    # --- v1.4: SAM site, flares, strike fighter
+    'block.militarymod.sam_site': ('SAM Site', 'SAM-Stellung'),
+    'entity.militarymod.sam_missile': ('SAM Missile', 'Flugabwehrrakete'),
+    'entity.militarymod.strike_jet': ('Strike Fighter', 'Jagdbomber'),
+    'key.militarymod.flares': ('Release flares', 'Täuschkörper ausstoßen'),
+    'message.militarymod.sam_status': ('SAM site: %s / %s missiles · %s · engages up to %s blocks', 'SAM-Stellung: %s / %s Raketen · %s · bekämpft bis %s Blöcke'),
+    'message.militarymod.sam_mode.0': ('foreign aircraft + flying monsters', 'fremde Flugzeuge + fliegende Monster'),
+    'message.militarymod.sam_mode.1': ('flying monsters only', 'nur fliegende Monster'),
+    'message.militarymod.sam_mode.2': ('everything in the air (own aircraft too!)', 'alles in der Luft (auch eigene Flugzeuge!)'),
+    'message.militarymod.sam_mode.3': ('off', 'aus'),
+    'message.militarymod.strike_only_missiles': ('The strike fighter only carries cruise missiles', 'Der Jagdbomber trägt nur Marschflugkörper'),
+    'message.militarymod.strike_stores': ('Cruise missiles: %s / %s', 'Marschflugkörper: %s / %s'),
+    'message.militarymod.strike_empty': ('No cruise missiles left – land and right-click the jet with cruise missiles', 'Keine Marschflugkörper mehr – landen und den Jet mit Marschflugkörpern rechtsklicken'),
+    'message.militarymod.strike_airborne': ('Cruise missiles can only be launched in the air', 'Marschflugkörper nur in der Luft abfeuern'),
+    'message.militarymod.strike_too_close': ('Target too close – at least %1$s blocks', 'Ziel zu nah – mindestens %1$s Blöcke'),
+    'message.militarymod.strike_too_far': ('Target out of reach – at most %2$s blocks', 'Ziel außer Reichweite – höchstens %2$s Blöcke'),
+    'message.militarymod.strike_away': ('Missile away · %s m · impact in about %s s · %s / %s left', 'Marschflugkörper ab · %s m · Einschlag in ca. %s s · noch %s / %s'),
+    'hud.militarymod.strike': ('%s km/h · Y %s · Thrust %s%% · Cruise missiles %s/%s · .50 BMG %s · Hull %s/%s', '%s km/h · Y %s · Schub %s%% · Marschflugkörper %s/%s · .50 BMG %s · Rumpf %s/%s'),
+    'hud.militarymod.strike.no_target': ('No target – middle-click to mark, or mark on the radar', 'Kein Ziel – Mittelklick markiert, oder auf dem Radar markieren'),
+    'hud.militarymod.strike.next': ('Target %s/%s: %s · %s m', 'Ziel %s/%s: %s · %s m'),
+    'hud.militarymod.strike.keys': ('Right-click fire · middle click mark · %s radar · %s flares · left-click cannon', 'Rechtsklick Feuer · Mittelklick markieren · %s Radar · %s Täuschkörper · Linksklick MG'),
+    'hud.militarymod.strike.ground': ('ground point', 'Bodenziel'),
+    'hud.militarymod.strike.nothing': ('Nothing under the crosshair (up to 600 blocks)', 'Nichts im Fadenkreuz (bis 600 Blöcke)'),
+    'hud.militarymod.strike.lost': ('Target %s lost: %s', 'Ziel %s verloren: %s'),
+    'hud.militarymod.strike.selected': ('Target %s selected: %s', 'Ziel %s ausgewählt: %s'),
+    'hud.militarymod.strike.marked': ('Target %s marked: %s', 'Ziel %s markiert: %s'),
+    'hud.militarymod.strike.emitter.0': ('SAM site', 'SAM-Stellung'),
+    'hud.militarymod.strike.emitter.1': ('Missile defense', 'Raketenabwehr'),
+    'hud.militarymod.strike.emitter.2': ('Radar station', 'Radarstation'),
+    'hud.militarymod.threat.missile': ('MISSILE  %s m', 'RAKETE  %s m'),
+    'hud.militarymod.threat.flares_hint': ('%s: release flares!', '%s: Täuschkörper ausstoßen!'),
+    'hud.militarymod.threat.lock': ('SAM LOCK · %s m %s', 'SAM-ERFASSUNG · %s m %s'),
+    'hud.militarymod.threat.flares_reloading': ('Flares %s s', 'Täuschkörper %s s'),
+    'hud.militarymod.threat.flares_ready': ('Flares ready [%s]', 'Täuschkörper bereit [%s]'),
+    'screen.militarymod.strike_radar': ('Strike radar', 'Zielradar'),
+    'screen.militarymod.strike_radar.title': ('STRIKE RADAR · %s blocks', 'ZIELRADAR · %s Blöcke'),
+    'screen.militarymod.strike_radar.fire': ('Fire at next mark', 'Auf nächstes Ziel feuern'),
+    'screen.militarymod.strike_radar.salvo': ('Salvo (one per mark)', 'Salve (eine pro Ziel)'),
+    'screen.militarymod.strike_radar.clear': ('Clear marks', 'Markierungen löschen'),
+    'screen.militarymod.strike_radar.mapping': ('Mapping terrain…', 'Gelände wird kartiert…'),
+    'screen.militarymod.strike_radar.missiles': ('Cruise missiles: %s / %s', 'Marschflugkörper: %s / %s'),
+    'screen.militarymod.strike_radar.marks': ('Marks', 'Markierungen'),
+    'screen.militarymod.strike_radar.no_marks': ('none', 'keine'),
+    'screen.militarymod.strike_radar.hint': ('Left-click a contact, a site or the ground to mark it (up to 4) · right-click removes a mark · grid 64 blocks', 'Linksklick auf Kontakt, Stellung oder Boden markiert (bis 4) · Rechtsklick entfernt eine Markierung · Raster 64 Blöcke'),
+    'screen.militarymod.strike_radar.emitter_tooltip': ('%s · X %s Y %s Z %s · radius %s · %s', '%s · X %s Y %s Z %s · Radius %s · %s'),
+    'screen.militarymod.strike_radar.active': ('active', 'aktiv'),
+    'screen.militarymod.strike_radar.inactive': ('inactive', 'inaktiv'),
+    'tooltip.militarymod.strike_jet_hint1': ('Right-click on ground (or a carrier deck) to place · right-click to board', 'Rechtsklick auf Boden (oder Trägerdeck): abstellen · Rechtsklick: einsteigen'),
+    'tooltip.militarymod.strike_jet_hint2': ('Carries 4 cruise missiles · radar sees aircraft, vehicles and SAM sites up to 256 blocks', 'Trägt 4 Marschflugkörper · Radar sieht Flugzeuge, Fahrzeuge und SAM-Stellungen bis 256 Blöcke'),
+    'tooltip.militarymod.strike_jet_hint3': ('Middle click marks under the crosshair · V opens the radar map · right-click fires', 'Mittelklick markiert im Fadenkreuz · V öffnet die Radarkarte · Rechtsklick feuert'),
+    'tooltip.militarymod.strike_jet_hint4': ('Missiles fly low, follow moving targets and strike from 24 to 640 blocks · B flares', 'Flugkörper fliegen tief, folgen beweglichen Zielen, Reichweite 24–640 Blöcke · B Täuschkörper'),
+    'tooltip.militarymod.strike_jet_hint5': ('Load: right-click with cruise missiles · iron block repairs · sneak + empty hand packs up', 'Laden: mit Marschflugkörpern rechtsklicken · Eisenblock repariert · Schleichen + leere Hand: einpacken'),
 }
 en, de = {}, {}
 for k, (e, d) in names.items():
@@ -437,7 +491,27 @@ write(f'assets/{NS}/models/block/catapult.json', {"parent": "minecraft:block/cub
 write(f'assets/{NS}/blockstates/catapult.json', {"variants": {"": {"model": f"{NS}:block/catapult"}}})
 write(f'assets/{NS}/items/catapult.json', {"model": {"type": "minecraft:model", "model": f"{NS}:block/catapult"}})
 
-for b in ('missile_silo', 'sentry_turret', 'radar_station', 'satellite_terminal', 'catapult'):
+# --- v1.4: SAM site (the launcher on top is drawn by the block entity renderer)
+SAM_TEX = {"particle": f"{NS}:block/sam_site_side", "side": f"{NS}:block/sam_site_side", "top": f"{NS}:block/sam_site_top",
+           "tubes": f"{NS}:block/sam_site_tubes", "dark": f"{NS}:block/missile_nose_black"}
+sam_base = [
+    el([0, 0, 0], [16, 5, 16], {'n': '#side', 's': '#side', 'e': '#side', 'w': '#side', 'u': '#top', 'd': '#side'}),
+    el([4, 5, 4], [12, 6, 12], '#dark'),
+]
+write(f'assets/{NS}/models/block/sam_site.json', {"parent": "minecraft:block/block", "textures": SAM_TEX, "elements": sam_base})
+launcher = el([3.5, 8, 1], [12.5, 15, 15], {'n': '#tubes', 's': '#tubes', 'e': '#side', 'w': '#side', 'u': '#side', 'd': '#dark'})
+launcher["rotation"] = {"angle": 22.5, "axis": "x", "origin": [8, 9, 8]}
+write(f'assets/{NS}/models/block/sam_site_item.json', {"parent": "minecraft:block/block", "textures": SAM_TEX, "elements": sam_base + [
+    el([2, 6, 2], [14, 8, 14], {'n': '#side', 's': '#side', 'e': '#side', 'w': '#side', 'u': '#top', 'd': '#dark'}),
+    el([2, 8, 6], [3.5, 12, 10], '#dark'), el([12.5, 8, 6], [14, 12, 10], '#dark'),
+    launcher,
+    el([7.25, 8, 14], [8.75, 17, 15.5], '#dark'),
+    el([4, 14, 14.5], [12, 19, 15.25], '#dark'),
+]})
+write(f'assets/{NS}/blockstates/sam_site.json', {"variants": {"": {"model": f"{NS}:block/sam_site"}}})
+write(f'assets/{NS}/items/sam_site.json', {"model": {"type": "minecraft:model", "model": f"{NS}:block/sam_site_item"}})
+
+for b in ('missile_silo', 'sentry_turret', 'radar_station', 'satellite_terminal', 'catapult', 'sam_site'):
     write(f'data/{NS}/loot_table/blocks/{b}.json', {"type": "minecraft:block", "random_sequence": f"{NS}:blocks/{b}", "pools": [{
         "rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:item", "name": f"{NS}:{b}"}],
         "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
@@ -473,7 +547,7 @@ for b in ('launch_pad', 'command_center', 'air_defense', 'icbm_complex'):
         "rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:item", "name": f"{NS}:{b}"}],
         "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 write('data/minecraft/tags/block/mineable/pickaxe.json', {"replace": False, "values": [f"{NS}:launch_pad", f"{NS}:command_center", f"{NS}:air_defense", f"{NS}:icbm_complex", f"{NS}:launch_frame",
-    f"{NS}:missile_silo", f"{NS}:silo_part", f"{NS}:sentry_turret", f"{NS}:radar_station", f"{NS}:satellite_terminal", f"{NS}:catapult"]})
+    f"{NS}:missile_silo", f"{NS}:silo_part", f"{NS}:sentry_turret", f"{NS}:radar_station", f"{NS}:satellite_terminal", f"{NS}:catapult", f"{NS}:sam_site"]})
 
 # --- data
 write(f'data/{NS}/damage_type/bullet.json', {"exhaustion": 0.1, "message_id": f"{NS}.bullet", "scaling": "when_caused_by_living_non_player"})
@@ -550,4 +624,9 @@ shaped('gunship', ['SRS', 'JIJ', 'BCB'], {'S': S, 'R': 'radar_station', 'J': 'fi
 shaped('bofors_shell', [' S ', 'SGS', ' C '], {'S': S, 'G': 'minecraft:gunpowder', 'C': 'minecraft:copper_ingot'}, 4)
 shaped('howitzer_shell', ['STS', 'SGS', 'SCS'], {'S': S, 'T': 'minecraft:tnt', 'G': 'minecraft:gunpowder', 'C': 'minecraft:copper_ingot'}, 2)
 shaped('aircraft_carrier', ['SRS', 'CBC', 'III'], {'S': S, 'R': 'radar_station', 'C': 'catapult', 'B': 'minecraft:oak_boat', 'I': 'minecraft:iron_block'})
+
+# --- v1.4 recipes
+shaped('sam_missile', [' S ', 'SES', 'GTG'], {'S': S, 'E': E, 'G': 'minecraft:gunpowder', 'T': 'minecraft:tnt'}, 2)
+shaped('sam_site', ['SRS', 'EPE', 'III'], {'S': S, 'R': 'radar_station', 'E': E, 'P': 'minecraft:piston', 'I': 'minecraft:iron_block'})
+shaped('strike_jet', ['ERE', 'SJS', ' E '], {'E': E, 'R': 'radar_station', 'S': S, 'J': 'fighter_jet'})
 print('ok')

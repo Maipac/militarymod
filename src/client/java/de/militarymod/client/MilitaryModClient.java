@@ -32,6 +32,7 @@ public class MilitaryModClient implements ClientModInitializer {
 	public static KeyMapping jetWeaponKey;
 	public static KeyMapping gunshipSeatKey;
 	public static KeyMapping gunshipAutopilotKey;
+	public static KeyMapping flareKey;
 
 	@Override
 	public void onInitializeClient() {
@@ -43,6 +44,8 @@ public class MilitaryModClient implements ClientModInitializer {
 			new KeyMapping("key.militarymod.gunship_seat", InputConstants.Type.KEYBOARD, InputConstants.KEY_G, CATEGORY));
 		gunshipAutopilotKey = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.militarymod.gunship_autopilot", InputConstants.Type.KEYBOARD, InputConstants.KEY_H, CATEGORY));
+		flareKey = KeyMappingHelper.registerKeyMapping(
+			new KeyMapping("key.militarymod.flares", InputConstants.Type.KEYBOARD, InputConstants.KEY_B, CATEGORY));
 
 		EntityRendererRegistry.register(ModEntities.ROCKET, ctx -> new ThrownItemRenderer<>(ctx, 1.25F, true));
 		EntityRendererRegistry.register(ModEntities.GUIDED_MISSILE, ctx -> new ThrownItemRenderer<>(ctx, 1.25F, true));
@@ -68,6 +71,11 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.GUNSHIP, GunshipRenderer::new);
 		EntityRendererRegistry.register(ModEntities.BOFORS_SHELL, ctx -> new ThrownItemRenderer<>(ctx, 1.0F, true));
 		EntityRendererRegistry.register(ModEntities.HOWITZER_SHELL, ctx -> new ThrownItemRenderer<>(ctx, 1.6F, true));
+		ModelLayerRegistry.registerModelLayer(StrikeJetModel.LAYER, StrikeJetModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.STRIKE_JET, StrikeJetRenderer::new);
+		EntityRendererRegistry.register(ModEntities.SAM_MISSILE, SamMissileRenderer::new);
+		ModelLayerRegistry.registerModelLayer(SamLauncherModel.LAYER, SamLauncherModel::createLayer);
+		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.SAM_SITE_ENTITY, SamSiteRenderer::new);
 
 		FighterJetEntity.clientCrashReporter = () -> ClientPlayNetworking.send(new ModNetworking.JetControlPayload(ModNetworking.JET_CRASH));
 		FighterJetEntity.clientSoundStarter = jet -> Minecraft.getInstance().getSoundManager().play(new JetSoundInstance(jet));
@@ -87,6 +95,8 @@ public class MilitaryModClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteProgressPayload.TYPE, (payload, context) -> SatelliteScreen.onProgress(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteImagePayload.TYPE, (payload, context) -> SatelliteScreen.onImage(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteStatusPayload.TYPE, (payload, context) -> SatelliteScreen.onStatus(payload));
+		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.StrikeRadarPayload.TYPE, (payload, context) -> StrikeRadar.onRadar(payload));
+		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SamLockPayload.TYPE, (payload, context) -> ThreatWarning.onLock(payload));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (reloadKey.consumeClick()) {
@@ -111,8 +121,9 @@ public class MilitaryModClient implements ClientModInitializer {
 		});
 
 		// Fighter jet: left click = cannon (hold), right click = rocket / bomb, V = switch weapon.
+		// Strike fighter: right click = cruise missile at the selected mark, middle click = mark, V = radar screen.
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
-			if (client.player == null || !(client.player.getVehicle() instanceof FighterJetEntity)) {
+			if (client.player == null || !(client.player.getVehicle() instanceof FighterJetEntity jet)) {
 				return;
 			}
 			if (client.gui.screen() != null) {
@@ -125,14 +136,45 @@ public class MilitaryModClient implements ClientModInitializer {
 			if (fire || client.options.keyAttack.isDown()) {
 				ClientPlayNetworking.send(new ModNetworking.JetControlPayload(ModNetworking.JET_CANNON));
 			}
-			while (client.options.keyUse.consumeClick()) {
-				ClientPlayNetworking.send(new ModNetworking.JetControlPayload(ModNetworking.JET_SECONDARY));
+			if (jet instanceof de.militarymod.entity.StrikeJetEntity strike) {
+				while (client.options.keyUse.consumeClick()) {
+					StrikeRadar.fireNext(client, strike);
+				}
+				while (client.options.keyPickItem.consumeClick()) {
+					StrikeRadar.markLook(client, strike);
+				}
+				while (jetWeaponKey.consumeClick()) {
+					client.gui.setScreen(new StrikeRadarScreen());
+				}
+			} else {
+				while (client.options.keyUse.consumeClick()) {
+					ClientPlayNetworking.send(new ModNetworking.JetControlPayload(ModNetworking.JET_SECONDARY));
+				}
+				while (jetWeaponKey.consumeClick()) {
+					ClientPlayNetworking.send(new ModNetworking.JetControlPayload(ModNetworking.JET_SWITCH));
+				}
 			}
 			client.options.keyUse.setDown(false);
-			while (jetWeaponKey.consumeClick()) {
-				ClientPlayNetworking.send(new ModNetworking.JetControlPayload(ModNetworking.JET_SWITCH));
-			}
 		});
+
+		// Flares (jets, gunship pilot and fire control) and the radar warning receiver.
+		ClientTickEvents.START_CLIENT_TICK.register(client -> {
+			boolean pressed = false;
+			while (flareKey.consumeClick()) {
+				pressed = true;
+			}
+			if (!pressed || client.player == null || client.gui.screen() != null || !ThreatWarning.canFlare(client.player)) {
+				return;
+			}
+			if (client.player.getRootVehicle() instanceof de.militarymod.entity.GunshipEntity) {
+				ClientPlayNetworking.send(new ModNetworking.GunshipControlPayload(ModNetworking.GUNSHIP_FLARES));
+			} else {
+				ClientPlayNetworking.send(new ModNetworking.JetControlPayload(ModNetworking.JET_FLARES));
+			}
+			ThreatWarning.onFlares(client);
+		});
+		ClientTickEvents.END_CLIENT_TICK.register(ThreatWarning::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(StrikeRadar::tick);
 
 		// Gunship: left click fires the station's weapon, right click opens the radar (pilot / fire control),
 		// G changes the seat, H switches the autopilot.
@@ -189,8 +231,13 @@ public class MilitaryModClient implements ClientModInitializer {
 			if (mc.player == null) {
 				return;
 			}
+			ThreatWarning.draw(graphics, mc);
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.GunshipEntity ship) {
 				GunshipHud.draw(graphics, mc, ship, ship.seatOf(mc.player), delta.getGameTimeDeltaPartialTick(true));
+				return;
+			}
+			if (mc.player.getVehicle() instanceof de.militarymod.entity.StrikeJetEntity strike) {
+				StrikeHud.draw(graphics, mc, strike, delta.getGameTimeDeltaPartialTick(true));
 				return;
 			}
 			net.minecraft.network.chat.Component text = null;

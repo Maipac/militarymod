@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "E": "militarymod:electronics",
+    "R": "militarymod:radar_station",
+    "S": "militarymod:steel_ingot",
+    "J": "militarymod:fighter_jet"
+  },
+  "pattern": [
+    "ERE",
+    "SJS",
+    " E "
+  ],
+  "result": {
+    "id": "militarymod:strike_jet",
+    "count": 1
+  }
+}
