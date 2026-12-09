@@ -169,6 +169,21 @@ public class FighterJetEntity extends Mob {
 		return true;
 	}
 
+	/** Pilot's eye in the cockpit at level flight (+Z = forward), relative to the aircraft's position. */
+	protected Vec3 pilotEye() {
+		return PILOT_EYE;
+	}
+
+	/** Point the renderer pitches and rolls the model around. */
+	protected Vec3 modelPivot() {
+		return MODEL_PIVOT;
+	}
+
+	/** Bullets only do this fraction of their damage. */
+	protected float bulletFactor() {
+		return 0.35F;
+	}
+
 	/** Engine sound volume scale (the spy plane is quiet). */
 	public float engineLoudness() {
 		return 1.0F;
@@ -258,10 +273,11 @@ public class FighterJetEntity extends Mob {
 	protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
 		// The renderer pitches and rolls the model around MODEL_PIVOT. Rotate the pilot's eye the same way so the
 		// camera stays in the cockpit instead of ending up inside the fuselage when the nose goes up or down.
-		Vec3 eye = PILOT_EYE.subtract(MODEL_PIVOT)
+		Vec3 pivot = modelPivot();
+		Vec3 eye = pilotEye().subtract(pivot)
 			.zRot(roll * Mth.DEG_TO_RAD)
 			.xRot(-this.getXRot() * Mth.DEG_TO_RAD)
-			.add(MODEL_PIVOT);
+			.add(pivot);
 		double eyeAboveSeat = passenger.getEyeHeight() - passenger.getVehicleAttachmentPoint(this).y;
 		return eye.subtract(0.0, eyeAboveSeat, 0.0).yRot(-this.getYRot() * Mth.DEG_TO_RAD);
 	}
@@ -616,7 +632,7 @@ public class FighterJetEntity extends Mob {
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
 		if (source.is(ModDamageTypes.BULLET)) {
-			damage *= 0.35F;
+			damage *= bulletFactor();
 		}
 		return super.hurtServer(level, source, damage);
 	}

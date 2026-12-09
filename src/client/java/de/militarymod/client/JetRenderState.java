@@ -4,6 +4,8 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
 public class JetRenderState extends LivingEntityRenderState {
 	public float roll;
+	/** Blocks per tick the aircraft moves (propeller speed). */
+	public float speed;
 	public boolean gearDown = true;
 	public int rockets;
 	public int bombs;

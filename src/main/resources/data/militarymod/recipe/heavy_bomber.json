@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "minecraft:iron_block",
+    "J": "militarymod:fighter_jet",
+    "B": "minecraft:bell",
+    "S": "militarymod:steel_ingot"
+  },
+  "pattern": [
+    "III",
+    "JBJ",
+    "ISI"
+  ],
+  "result": {
+    "id": "militarymod:heavy_bomber",
+    "count": 1
+  }
+}

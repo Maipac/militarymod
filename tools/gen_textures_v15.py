@@ -306,3 +306,115 @@ sprite('spy_plane', [
     "....kddddddk....",
     ".....kkkkkk.....",
     "................"])
+
+
+# ---------------------------------------------------------------- heavy bomber (256x256, regions match HeavyBomberModel)
+def bomber_texture():
+    W = 256
+    img = canvas(W, W, (0, 0, 0, 0))
+    rng = random.Random(1944)
+
+    def paint(x, y):
+        # olive drab skin, riveted panels
+        v = rng.randint(-3, 3)
+        c = (82 + v, 92 + v, 64 + v)
+        if x % 32 == 0 or y % 24 == 0:
+            c = (62 + v, 70 + v, 48 + v)
+        elif (x * 5 + y * 11) % 61 == 0:
+            c = (104 + v, 114 + v, 84 + v)
+        return c + (255,)
+
+    rect(img, W, 0, 0, 200, 90, paint)
+    # glazing: pale glass in a dark frame grid
+    rect(img, W, 0, 92, 90, 136, lambda x, y: (40, 44, 46, 255) if x % 7 == 0 or y % 7 == 0 else (150 + rng.randint(-6, 6), 186, 200, 255))
+    # dark parts: turret, radome, bomb bay doors, propeller hubs
+    rect(img, W, 0, 138, 120, 182, lambda x, y: jitter((30, 32, 34), 3, rng) if (x + y) % 9 else (52, 54, 56, 255))
+
+    def fin(x, y):
+        # fin boxes are 4 x 34 x 34 at (130, 92): large side faces x 130-164 and 168-202, y 126-160
+        if 130 <= x < 164 or 168 <= x < 202:
+            for cx in (147, 185):
+                d = math.hypot(x - cx, y - 143)
+                if d < 7.0:
+                    return (222, 224, 228, 255) if d > 4.0 else (50, 64, 120, 255)
+            if 128 <= y < 133:
+                return (214, 176, 44, 255)       # yellow identification band
+        return paint(x, y)
+
+    rect(img, W, 130, 92, 206, 160, fin)
+    rect(img, W, 0, 186, 50, 210, lambda x, y: (18, 18, 20, 255) if (x + y) % 6 else (60, 62, 66, 255))
+    rect(img, W, 60, 186, 80, 200, lambda x, y: jitter((96, 100, 106), 4, rng))
+    rect(img, W, 100, 186, 170, 216, lambda x, y: (214, 176, 44, 255) if y % 29 in (0, 1) or x % 58 < 2 else (26, 26, 28, 255))
+    write_png(os.path.join(ROOT, 'entity', 'heavy_bomber.png'), W, W, img)
+
+
+bomber_texture()
+
+sprite('heavy_bomber', [
+    ".......kk.......",
+    ".......kk.......",
+    "......kddk......",
+    "..kk..keek..kk..",
+    "..kd..kddk..dk..",
+    "kkkkkkkooOkkkkkk",
+    "kooooooooooooook",
+    "kooooooooooooook",
+    "kkkkkkkooOkkkkkk",
+    "..kd..kooOk.dk..",
+    "..kk..kooOk.kk..",
+    "......kooOk.....",
+    ".....kkooOkk....",
+    "....kooooooOk...",
+    ".....kkkkkkk....",
+    "................"])
+sprite('giant_bomb', [
+    "................",
+    "......kkkk......",
+    ".....kooooOk....",
+    "....kPooooOOk...",
+    "....kPooooOOk...",
+    "....kyyyyyYYk...",
+    "....kPooooOOk...",
+    "....kPooooOOk...",
+    "....kPooooOOk...",
+    ".....kooooOk....",
+    "......kOOOk.....",
+    ".....kddkdk.....",
+    "....kdkkkkdk....",
+    "....kk....kk....",
+    "................",
+    "................"])
+sprite('incendiary_bomb', [
+    "................",
+    "........ff......",
+    ".......fFFf.....",
+    "......kffffk....",
+    ".....krrrrrRk...",
+    ".....krrrrrRk...",
+    ".....kyyyyyYk...",
+    ".....krrrrrRk...",
+    ".....krrrrrRk...",
+    "......krrrRk....",
+    ".......kRRk.....",
+    "......kddkdk....",
+    ".....kdkkkkdk...",
+    ".....kk....kk...",
+    "................",
+    "................"])
+sprite('bunker_buster', [
+    ".......kk.......",
+    "......kLsk......",
+    "......kLsk......",
+    ".....kdLsgk.....",
+    ".....kdgggk.....",
+    ".....kdggdk.....",
+    ".....kyyyyk.....",
+    ".....kdggdk.....",
+    ".....kdggdk.....",
+    ".....kdggdk.....",
+    ".....kkdgkk.....",
+    "......kddk......",
+    ".....kdkkdk.....",
+    ".....kk..kk.....",
+    "................",
+    "................"])

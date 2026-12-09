@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "I": "minecraft:iron_block",
+    "T": "minecraft:tnt",
+    "N": "minecraft:netherite_scrap"
+  },
+  "pattern": [
+    "SIS",
+    "TNT",
+    "STS"
+  ],
+  "result": {
+    "id": "militarymod:giant_bomb",
+    "count": 1
+  }
+}

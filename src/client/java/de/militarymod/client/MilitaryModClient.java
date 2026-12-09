@@ -73,6 +73,11 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.HOWITZER_SHELL, ctx -> new ThrownItemRenderer<>(ctx, 1.6F, true));
 		ModelLayerRegistry.registerModelLayer(StrikeJetModel.LAYER, StrikeJetModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.STRIKE_JET, StrikeJetRenderer::new);
+		ModelLayerRegistry.registerModelLayer(HeavyBomberModel.LAYER, HeavyBomberModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.HEAVY_BOMBER, HeavyBomberRenderer::new);
+		EntityRendererRegistry.register(ModEntities.GIANT_BOMB, ctx -> new ThrownItemRenderer<>(ctx, 2.6F, false));
+		EntityRendererRegistry.register(ModEntities.INCENDIARY_BOMB, ctx -> new ThrownItemRenderer<>(ctx, 1.8F, false));
+		EntityRendererRegistry.register(ModEntities.BUNKER_BUSTER, ctx -> new ThrownItemRenderer<>(ctx, 2.2F, false));
 		ModelLayerRegistry.registerModelLayer(SpyPlaneModel.LAYER, SpyPlaneModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.SPY_PLANE, SpyPlaneRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SAM_MISSILE, SamMissileRenderer::new);
@@ -248,6 +253,10 @@ public class MilitaryModClient implements ClientModInitializer {
 			ThreatWarning.draw(graphics, mc);
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.GunshipEntity ship) {
 				GunshipHud.draw(graphics, mc, ship, ship.seatOf(mc.player), delta.getGameTimeDeltaPartialTick(true));
+				return;
+			}
+			if (mc.player.getVehicle() instanceof de.militarymod.entity.HeavyBomberEntity bomber) {
+				BomberHud.draw(graphics, mc, bomber, delta.getGameTimeDeltaPartialTick(true));
 				return;
 			}
 			if (mc.player.getVehicle() instanceof FighterJetEntity radarJet && StrikeRadar.isRadarJet(radarJet)) {

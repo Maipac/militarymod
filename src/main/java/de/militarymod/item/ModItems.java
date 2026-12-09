@@ -93,6 +93,12 @@ public final class ModItems {
 	public static final Item SPY_PLANE = register("spy_plane", p -> new JetItem(() -> de.militarymod.entity.ModEntities.SPY_PLANE, "spy_plane", 5, p),
 		new Item.Properties().rarity(Rarity.EPIC));
 
+	public static final Item HEAVY_BOMBER = register("heavy_bomber", p -> new JetItem(() -> de.militarymod.entity.ModEntities.HEAVY_BOMBER, "heavy_bomber", 5, p),
+		new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item GIANT_BOMB = register("giant_bomb", p -> new TooltipItem(p, "giant_bomb", 1), new Item.Properties().stacksTo(8).rarity(Rarity.RARE));
+	public static final Item INCENDIARY_BOMB = register("incendiary_bomb", p -> new TooltipItem(p, "incendiary_bomb", 1), new Item.Properties().stacksTo(8).rarity(Rarity.RARE));
+	public static final Item BUNKER_BUSTER = register("bunker_buster", p -> new TooltipItem(p, "bunker_buster", 1), new Item.Properties().stacksTo(8).rarity(Rarity.RARE));
+
 	public static final ResourceKey<CreativeModeTab> TAB_KEY = ResourceKey.create(Registries.CREATIVE_MODE_TAB, MilitaryMod.id("arsenal"));
 
 	private ModItems() {}

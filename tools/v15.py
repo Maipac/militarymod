@@ -7,7 +7,7 @@ blocks(write, el, NS)      block models, blockstates, item models, loot tables
 recipes(shaped, shapeless) crafting recipes
 """
 
-ITEMS = ['team_badge', 'command_tablet', 'soldier_rifleman', 'soldier_gunner', 'soldier_sniper', 'soldier_medic', 'spy_plane']
+ITEMS = ['team_badge', 'command_tablet', 'soldier_rifleman', 'soldier_gunner', 'soldier_sniper', 'soldier_medic', 'spy_plane', 'heavy_bomber', 'giant_bomb', 'incendiary_bomb', 'bunker_buster']
 
 NAMES = {
     'team_badge': ('Team Badge', 'Team-Abzeichen'),
@@ -17,6 +17,10 @@ NAMES = {
     'soldier_sniper': ('Recruit: Sniper', 'Rekrut: Scharfschütze'),
     'soldier_medic': ('Recruit: Medic', 'Rekrut: Sanitäter'),
     'spy_plane': ('Spy Plane', 'Spionageflugzeug'),
+    'heavy_bomber': ('Heavy Bomber', 'Schwerer Bomber'),
+    'giant_bomb': ('Giant Bomb', 'Riesenbombe'),
+    'incendiary_bomb': ('Incendiary Bomb', 'Brandbombe'),
+    'bunker_buster': ('Bunker Buster', 'Bunkerbrecher'),
 }
 
 EXTRA = {
@@ -97,6 +101,28 @@ EXTRA = {
     'tooltip.militarymod.spy_plane_hint3': ('Small radar signature: SAM sites and radars only see it from a quarter of their range and need much longer to lock on', 'Kleine Radarsignatur: SAM-Stellungen und Radare sehen es nur aus einem Viertel ihrer Reichweite und brauchen viel länger zum Aufschalten'),
     'tooltip.militarymod.spy_plane_hint4': ('Own radar reaches 448 blocks down to the ground; right-click copies the marked target onto a target designator in your inventory', 'Eigenes Radar reicht 448 Blöcke bis zum Boden; Rechtsklick überträgt das markierte Ziel auf einen Zielmarkierer im Inventar'),
     'tooltip.militarymod.spy_plane_hint5': ('Middle click marks under the crosshair · V radar map · iron block repairs · sneak + empty hand packs up', 'Mittelklick markiert im Fadenkreuz · V Radarkarte · Eisenblock repariert · Schleichen + leere Hand: einpacken'),
+
+    # --- heavy bomber and its bombs
+    'entity.militarymod.heavy_bomber': ('Heavy Bomber', 'Schwerer Bomber'),
+    'entity.militarymod.giant_bomb': ('Giant Bomb', 'Riesenbombe'),
+    'entity.militarymod.incendiary_bomb': ('Incendiary Bomb', 'Brandbombe'),
+    'entity.militarymod.bunker_buster': ('Bunker Buster', 'Bunkerbrecher'),
+    'message.militarymod.bomber_only_bombs': ('The bomber only carries heavy bombs: giant bombs, incendiary bombs, bunker busters', 'Der Bomber trägt nur schwere Bomben: Riesenbomben, Brandbomben, Bunkerbrecher'),
+    'message.militarymod.bomber_stores': ('Bomb bay: giant %s · incendiary %s · bunker buster %s  (%s / %s)', 'Bombenschacht: Riesen %s · Brand %s · Bunkerbrecher %s  (%s / %s)'),
+    'message.militarymod.bomber_selected': ('Selected: %s', 'Gewählt: %s'),
+    'message.militarymod.bomber_switched': ('Used up – switched to %s', 'Aufgebraucht – weiter mit %s'),
+    'message.militarymod.bomber_empty': ('Bomb bay empty – land and load bombs (right-click with bombs)', 'Bombenschacht leer – landen und Bomben laden (Rechtsklick mit Bomben)'),
+    'message.militarymod.bomber_away': ('%s away · %s bombs left', '%s ab · noch %s Bomben'),
+    'hud.militarymod.bomber': ('%s km/h · Y %s · Thrust %s%% · Hull %s/%s', '%s km/h · Y %s · Schub %s%% · Rumpf %s/%s'),
+    'hud.militarymod.bomber.keys': ('Left-click (hold): carpet · right-click: single bomb · %s switch bomb · %s flares', 'Linksklick (halten): Bombenteppich · Rechtsklick: einzelne Bombe · %s Bombenart wechseln · %s Täuschkörper'),
+    'tooltip.militarymod.heavy_bomber_hint1': ('Right-click on ground (or a carrier deck) to place · right-click to board', 'Rechtsklick auf Boden (oder Trägerdeck): abstellen · Rechtsklick: einsteigen'),
+    'tooltip.militarymod.heavy_bomber_hint2': ('Huge, slow and tough, no guns: its only job is dropping heavy bombs precisely', 'Riesig, langsam und zäh, ohne Bordwaffen: seine einzige Aufgabe ist der präzise Abwurf schwerer Bomben'),
+    'tooltip.militarymod.heavy_bomber_hint3': ('Bomb bay holds 24 bombs of three kinds · load by right-clicking with bombs', 'Bombenschacht fasst 24 Bomben in drei Arten · Laden: mit Bomben rechtsklicken'),
+    'tooltip.militarymod.heavy_bomber_hint4': ('Left-click (hold) drops a carpet, right-click a single bomb, V switches the kind · the bomb sight marks the impact point', 'Linksklick (halten) wirft einen Teppich, Rechtsklick eine einzelne Bombe, V wechselt die Art · das Bombenzielgerät zeigt den Aufschlagpunkt'),
+    'tooltip.militarymod.heavy_bomber_hint5': ('Bombs aboard explode with the aircraft · iron block repairs · sneak + empty hand packs up', 'Bomben an Bord explodieren mit dem Flugzeug · Eisenblock repariert · Schleichen + leere Hand: einpacken'),
+    'tooltip.militarymod.giant_bomb1': ('Dropped by the heavy bomber: one enormous explosion, a crater 20 blocks across', 'Vom schweren Bomber abgeworfen: eine gewaltige Explosion, Krater von 20 Blöcken'),
+    'tooltip.militarymod.incendiary_bomb1': ('Dropped by the heavy bomber: sets the ground and everything on it ablaze in a 10 block radius', 'Vom schweren Bomber abgeworfen: setzt Boden und alles darauf im Umkreis von 10 Blöcken in Brand'),
+    'tooltip.militarymod.bunker_buster1': ('Dropped by the heavy bomber: digs through up to 16 blocks of rock and goes off deep underground', 'Vom schweren Bomber abgeworfen: gräbt sich durch bis zu 16 Blöcke Gestein und detoniert tief unter der Erde'),
 }
 
 def blocks(write, el, NS):
@@ -127,3 +153,7 @@ def recipes(shaped, shapeless):
     shaped('soldier_medic', ['PB ', 'ISR', ' G '], {'P': 'minecraft:paper', 'B': 'minecraft:bread', 'I': 'minecraft:iron_ingot', 'S': S, 'R': 'bullet_9mm', 'G': 'minecraft:golden_apple'}, 1)
     shaped('landmine', ['IPI', 'STS'], {'I': 'minecraft:iron_ingot', 'P': 'minecraft:stone_pressure_plate', 'S': S, 'T': 'minecraft:tnt'}, 2)
     shaped('spy_plane', ['MRM', 'EJE', 'M M'], {'M': 'minecraft:phantom_membrane', 'R': 'radar_station', 'E': E, 'J': 'fighter_jet'})
+    shaped('heavy_bomber', ['III', 'JBJ', 'ISI'], {'I': 'minecraft:iron_block', 'J': 'fighter_jet', 'B': 'minecraft:bell', 'S': S})
+    shaped('giant_bomb', ['SIS', 'TNT', 'STS'], {'S': S, 'I': 'minecraft:iron_block', 'T': 'minecraft:tnt', 'N': 'minecraft:netherite_scrap'}, 1)
+    shaped('incendiary_bomb', ['SBS', 'FTF', 'SFS'], {'S': S, 'B': 'minecraft:blaze_powder', 'F': 'minecraft:fire_charge', 'T': 'minecraft:tnt'}, 2)
+    shaped('bunker_buster', ['SDS', 'STS', 'IGI'], {'S': S, 'D': 'minecraft:diamond', 'T': 'minecraft:tnt', 'I': 'minecraft:iron_block', 'G': 'minecraft:gunpowder'}, 1)
