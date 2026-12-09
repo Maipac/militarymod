@@ -29,7 +29,10 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 		/** The heavy bomber's bombs: a huge crater, a sea of fire, and one that digs in first. */
 		GIANT_BOMB(10.0F, 90.0F, BOMB_GRAVITY, 600),
 		INCENDIARY_BOMB(3.0F, 20.0F, BOMB_GRAVITY, 600),
-		BUNKER_BUSTER(7.0F, 60.0F, BOMB_GRAVITY, 600);
+		BUNKER_BUSTER(7.0F, 60.0F, BOMB_GRAVITY, 600),
+		/** Mortar shells: they fall on their target from high above, see {@link ArtilleryFire}. */
+		MORTAR(3.4F, 20.0F, 0.012, 400),
+		SMOKE_MORTAR(0.0F, 0.0F, 0.012, 400);
 
 		/** Dropped from aircraft: falls with bomb ballistics and goes off on the water surface. */
 		public boolean isBomb() {
@@ -82,6 +85,8 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 		if (t == ModEntities.GIANT_BOMB) return Kind.GIANT_BOMB;
 		if (t == ModEntities.INCENDIARY_BOMB) return Kind.INCENDIARY_BOMB;
 		if (t == ModEntities.BUNKER_BUSTER) return Kind.BUNKER_BUSTER;
+		if (t == ModEntities.MORTAR_SHELL) return Kind.MORTAR;
+		if (t == ModEntities.SMOKE_MORTAR_SHELL) return Kind.SMOKE_MORTAR;
 		return Kind.ROCKET;
 	}
 
@@ -103,6 +108,8 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 			case GIANT_BOMB -> ModItems.GIANT_BOMB;
 			case INCENDIARY_BOMB -> ModItems.INCENDIARY_BOMB;
 			case BUNKER_BUSTER -> ModItems.BUNKER_BUSTER;
+			case MORTAR -> ModItems.MORTAR_SHELL;
+			case SMOKE_MORTAR -> ModItems.SMOKE_MORTAR_SHELL;
 		};
 	}
 
@@ -134,7 +141,8 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 			Vec3 v = this.getDeltaMovement();
 			Vec3 back = this.position().subtract(v.scale(0.5));
 			this.level().addParticle(ParticleTypes.LARGE_SMOKE, back.x, back.y, back.z, 0, 0.02, 0);
-			if (kind() != Kind.TANK_SHELL && !kind().isBomb() && kind() != Kind.BOFORS && kind() != Kind.HOWITZER) {
+			if (kind() != Kind.TANK_SHELL && !kind().isBomb() && kind() != Kind.BOFORS && kind() != Kind.HOWITZER
+				&& kind() != Kind.MORTAR && kind() != Kind.SMOKE_MORTAR) {
 				this.level().addParticle(ParticleTypes.FLAME, back.x, back.y, back.z, -v.x * 0.1, -v.y * 0.1, -v.z * 0.1);
 			}
 		} else if (this.tickCount > kind().maxLife) {
@@ -153,7 +161,7 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 	@Override
 	protected void onHitEntity(EntityHitResult hit) {
 		super.onHitEntity(hit);
-		if (this.level() instanceof ServerLevel server) {
+		if (this.level() instanceof ServerLevel server && kind().directDamage > 0.0F) {
 			Entity target = hit.getEntity();
 			DamageSource source = this.damageSources().explosion(this, this.getOwner());
 			target.setInvulnerableTime(0);
@@ -187,6 +195,7 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 				case GIANT_BOMB -> BombEffects.giant(server, this);
 				case INCENDIARY_BOMB -> BombEffects.incendiary(server, this);
 				case BUNKER_BUSTER -> BombEffects.bunkerBuster(server, this, hitBlock, impactDirection);
+				case SMOKE_MORTAR -> ArtilleryFire.smoke(server, this.position());
 				default -> server.explode(this, this.getX(), this.getY(), this.getZ(), kind().power, false, Level.ExplosionInteraction.MOB);
 			}
 		}

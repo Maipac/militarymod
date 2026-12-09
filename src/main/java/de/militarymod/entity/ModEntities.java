@@ -20,6 +20,8 @@ public final class ModEntities {
 	public static final EntityType<ExplosiveProjectile> BUNKER_BUSTER = projectile("bunker_buster", ExplosiveProjectile.Kind.BUNKER_BUSTER);
 	public static final EntityType<ExplosiveProjectile> BOFORS_SHELL = projectile("bofors_shell", ExplosiveProjectile.Kind.BOFORS);
 	public static final EntityType<ExplosiveProjectile> HOWITZER_SHELL = projectile("howitzer_shell", ExplosiveProjectile.Kind.HOWITZER);
+	public static final EntityType<ExplosiveProjectile> MORTAR_SHELL = projectile("mortar_shell", ExplosiveProjectile.Kind.MORTAR);
+	public static final EntityType<ExplosiveProjectile> SMOKE_MORTAR_SHELL = projectile("smoke_mortar_shell", ExplosiveProjectile.Kind.SMOKE_MORTAR);
 
 	public static final EntityType<GrenadeEntity> GRENADE = register("grenade",
 		EntityType.Builder.<GrenadeEntity>of(GrenadeEntity::new, MobCategory.MISC).noLootTable().sized(0.3F, 0.3F).clientTrackingRange(6).updateInterval(5));
@@ -58,6 +60,11 @@ public final class ModEntities {
 	public static final EntityType<DroneEntity> KAMIKAZE_DRONE = register("kamikaze_drone",
 		EntityType.Builder.of(DroneEntity::new, MobCategory.MISC).sized(0.5F, 0.25F).eyeHeight(0.12F).clientTrackingRange(10).updateInterval(1));
 
+	public static final EntityType<ArtilleryPieceEntity> MORTAR = register("mortar",
+		EntityType.Builder.of(ArtilleryPieceEntity::new, MobCategory.MISC).sized(1.1F, 1.3F).eyeHeight(1.0F).clientTrackingRange(10).updateInterval(2));
+	public static final EntityType<ArtilleryPieceEntity> HOWITZER = register("howitzer",
+		EntityType.Builder.of(ArtilleryPieceEntity::new, MobCategory.MISC).sized(2.6F, 1.8F).eyeHeight(1.4F).clientTrackingRange(12).updateInterval(2));
+
 	public static final EntityType<SoldierEntity> SOLDIER = register("soldier",
 		EntityType.Builder.of(SoldierEntity::new, MobCategory.MISC).sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8).updateInterval(2));
 
@@ -75,6 +82,8 @@ public final class ModEntities {
 
 	public static void init() {
 		FabricDefaultAttributeRegistry.register(TANK, TankEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(MORTAR, ArtilleryPieceEntity.createAttributes(ArtilleryPieceEntity.Type.MORTAR));
+		FabricDefaultAttributeRegistry.register(HOWITZER, ArtilleryPieceEntity.createAttributes(ArtilleryPieceEntity.Type.HOWITZER));
 		FabricDefaultAttributeRegistry.register(MISSILE_TRUCK, MissileTruckEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(FIGHTER_JET, FighterJetEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(GUNSHIP, GunshipEntity.createAttributes());

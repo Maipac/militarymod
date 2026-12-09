@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "militarymod:gun_barrel",
+    "M": "militarymod:gun_mechanism",
+    "S": "militarymod:steel_ingot"
+  },
+  "pattern": [
+    " B ",
+    "SMS",
+    "SSS"
+  ],
+  "result": {
+    "id": "militarymod:mortar",
+    "count": 1
+  }
+}
