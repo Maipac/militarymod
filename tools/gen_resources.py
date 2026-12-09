@@ -342,7 +342,7 @@ extra = {
     'hud.militarymod.strike.next': ('Target %s/%s: %s · %s m', 'Ziel %s/%s: %s · %s m'),
     'hud.militarymod.strike.keys': ('Right-click fire · middle click mark · %s radar · %s flares · left-click cannon', 'Rechtsklick Feuer · Mittelklick markieren · %s Radar · %s Täuschkörper · Linksklick MG'),
     'hud.militarymod.strike.ground': ('ground point', 'Bodenziel'),
-    'hud.militarymod.strike.nothing': ('Nothing under the crosshair (up to 600 blocks)', 'Nichts im Fadenkreuz (bis 600 Blöcke)'),
+    'hud.militarymod.strike.nothing': ('Nothing under the crosshair (up to %s blocks)', 'Nichts im Fadenkreuz (bis %s Blöcke)'),
     'hud.militarymod.strike.lost': ('Target %s lost: %s', 'Ziel %s verloren: %s'),
     'hud.militarymod.strike.selected': ('Target %s selected: %s', 'Ziel %s ausgewählt: %s'),
     'hud.militarymod.strike.marked': ('Target %s marked: %s', 'Ziel %s markiert: %s'),

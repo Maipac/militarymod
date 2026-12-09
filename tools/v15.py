@@ -7,7 +7,7 @@ blocks(write, el, NS)      block models, blockstates, item models, loot tables
 recipes(shaped, shapeless) crafting recipes
 """
 
-ITEMS = ['team_badge', 'command_tablet', 'soldier_rifleman', 'soldier_gunner', 'soldier_sniper', 'soldier_medic']
+ITEMS = ['team_badge', 'command_tablet', 'soldier_rifleman', 'soldier_gunner', 'soldier_sniper', 'soldier_medic', 'spy_plane']
 
 NAMES = {
     'team_badge': ('Team Badge', 'Team-Abzeichen'),
@@ -16,6 +16,7 @@ NAMES = {
     'soldier_gunner': ('Recruit: Machine Gunner', 'Rekrut: MG-Schütze'),
     'soldier_sniper': ('Recruit: Sniper', 'Rekrut: Scharfschütze'),
     'soldier_medic': ('Recruit: Medic', 'Rekrut: Sanitäter'),
+    'spy_plane': ('Spy Plane', 'Spionageflugzeug'),
 }
 
 EXTRA = {
@@ -74,8 +75,29 @@ EXTRA = {
     'tooltip.militarymod.landmine1': ('Goes off under people and ground vehicles', 'Geht unter Menschen und Bodenfahrzeugen los'),
     'tooltip.militarymod.landmine2': ('Carries your team colour: your team walks over it safely', 'Trägt deine Teamfarbe: dein Team läuft gefahrlos darüber'),
     'tooltip.militarymod.landmine3': ('Sneak + empty hand defuses (foes may set it off)', 'Schleichen + leere Hand entschärft (Feinde können sie auslösen)'),
-}
 
+    # --- spy plane
+    'entity.militarymod.spy_plane': ('Spy Plane', 'Spionageflugzeug'),
+    'message.militarymod.spy_unarmed': ('The spy plane carries no weapons', 'Das Spionageflugzeug trägt keine Waffen'),
+    'message.militarymod.spy_no_designator': ('No target designator in your inventory', 'Kein Zielmarkierer im Inventar'),
+    'message.militarymod.spy_designated': ('Target transferred to the designator: X %s Y %s Z %s · %s m away', 'Ziel auf den Zielmarkierer übertragen: X %s Y %s Z %s · %s m entfernt'),
+    'hud.militarymod.spy': ('%s km/h · Y %s · Thrust %s%% · Hull %s/%s', '%s km/h · Y %s · Schub %s%% · Rumpf %s/%s'),
+    'hud.militarymod.spy.no_target': ('No target – middle-click to mark, or mark on the radar', 'Kein Ziel – Mittelklick markiert, oder auf dem Radar markieren'),
+    'hud.militarymod.spy.keys': ('Right-click: copy mark to designator · middle click mark · %s radar map', 'Rechtsklick: Markierung auf Zielmarkierer übertragen · Mittelklick markieren · %s Radarkarte'),
+    'screen.militarymod.spy_radar': ('Reconnaissance radar', 'Aufklärungsradar'),
+    'screen.militarymod.spy_radar.title': ('RECON RADAR · %s blocks', 'AUFKLÄRUNGSRADAR · %s Blöcke'),
+    'screen.militarymod.spy_radar.designate': ('Copy to target designator', 'Auf Zielmarkierer übertragen'),
+    'screen.militarymod.spy_radar.marks': ('Marks (selected ▶)', 'Markierungen (gewählt ▶)'),
+    'screen.militarymod.spy_radar.designator': ('Designator: X %s Z %s', 'Zielmarkierer: X %s Z %s'),
+    'screen.militarymod.spy_radar.designator_empty': ('Designator: no target yet', 'Zielmarkierer: noch kein Ziel'),
+    'screen.militarymod.spy_radar.no_designator': ('No target designator in the inventory!', 'Kein Zielmarkierer im Inventar!'),
+    'screen.militarymod.spy_radar.hint': ('Left-click a contact, a site or the ground to mark it, click a mark to select it · the button copies the selected mark onto your target designator · right-click removes a mark · grid 128 blocks', 'Linksklick auf Kontakt, Stellung oder Boden markiert, Klick auf eine Markierung wählt sie · der Knopf überträgt die gewählte Markierung auf deinen Zielmarkierer · Rechtsklick entfernt eine Markierung · Raster 128 Blöcke'),
+    'tooltip.militarymod.spy_plane_hint1': ('Right-click on ground (or a carrier deck) to place · right-click to board', 'Rechtsklick auf Boden (oder Trägerdeck): abstellen · Rechtsklick: einsteigen'),
+    'tooltip.militarymod.spy_plane_hint2': ('Unarmed high-altitude glider: slow to turn, quiet, no contrails', 'Unbewaffneter Höhenaufklärer: träge in den Kurven, leise, keine Kondensstreifen'),
+    'tooltip.militarymod.spy_plane_hint3': ('Small radar signature: SAM sites and radars only see it from a quarter of their range and need much longer to lock on', 'Kleine Radarsignatur: SAM-Stellungen und Radare sehen es nur aus einem Viertel ihrer Reichweite und brauchen viel länger zum Aufschalten'),
+    'tooltip.militarymod.spy_plane_hint4': ('Own radar reaches 448 blocks down to the ground; right-click copies the marked target onto a target designator in your inventory', 'Eigenes Radar reicht 448 Blöcke bis zum Boden; Rechtsklick überträgt das markierte Ziel auf einen Zielmarkierer im Inventar'),
+    'tooltip.militarymod.spy_plane_hint5': ('Middle click marks under the crosshair · V radar map · iron block repairs · sneak + empty hand packs up', 'Mittelklick markiert im Fadenkreuz · V Radarkarte · Eisenblock repariert · Schleichen + leere Hand: einpacken'),
+}
 
 def blocks(write, el, NS):
     # --- landmine: flat plate with a pressure pad, one model per team colour
@@ -104,3 +126,4 @@ def recipes(shaped, shapeless):
     shaped('soldier_sniper', ['PB ', 'ISR', ' G '], {'P': 'minecraft:paper', 'B': 'minecraft:bread', 'I': 'minecraft:iron_ingot', 'S': S, 'R': 'bullet_50bmg', 'G': 'minecraft:spyglass'}, 1)
     shaped('soldier_medic', ['PB ', 'ISR', ' G '], {'P': 'minecraft:paper', 'B': 'minecraft:bread', 'I': 'minecraft:iron_ingot', 'S': S, 'R': 'bullet_9mm', 'G': 'minecraft:golden_apple'}, 1)
     shaped('landmine', ['IPI', 'STS'], {'I': 'minecraft:iron_ingot', 'P': 'minecraft:stone_pressure_plate', 'S': S, 'T': 'minecraft:tnt'}, 2)
+    shaped('spy_plane', ['MRM', 'EJE', 'M M'], {'M': 'minecraft:phantom_membrane', 'R': 'radar_station', 'E': E, 'J': 'fighter_jet'})

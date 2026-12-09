@@ -1,6 +1,8 @@
 package de.militarymod.client;
 
 import de.militarymod.block.RadarStationBlockEntity;
+import de.militarymod.entity.FighterJetEntity;
+import de.militarymod.entity.SpyPlaneEntity;
 import de.militarymod.entity.StrikeJetEntity;
 import de.militarymod.missile.Emitters;
 import de.militarymod.network.ModNetworking;
@@ -58,6 +60,19 @@ final class StrikeRadar {
 
 	private StrikeRadar() {}
 
+	/** Aircraft with a radar picture: the strike fighter and the spy plane. */
+	static boolean isRadarJet(Entity e) {
+		return e instanceof StrikeJetEntity || e instanceof SpyPlaneEntity;
+	}
+
+	static int range(Entity e) {
+		return e instanceof SpyPlaneEntity ? SpyPlaneEntity.RADAR_RANGE : StrikeJetEntity.RADAR_RANGE;
+	}
+
+	private static double lookRange(Entity e) {
+		return e instanceof SpyPlaneEntity ? 1000.0 : LOOK_RANGE;
+	}
+
 	static void onRadar(ModNetworking.StrikeRadarPayload payload) {
 		if (payload.jetId() != jetId) {
 			clear();
@@ -77,7 +92,7 @@ final class StrikeRadar {
 	}
 
 	static void tick(Minecraft mc) {
-		if (mc.player == null || mc.level == null || !(mc.player.getVehicle() instanceof StrikeJetEntity jet)) {
+		if (mc.player == null || mc.level == null || !(mc.player.getVehicle() instanceof FighterJetEntity jet) || !isRadarJet(jet)) {
 			if (jetId >= 0) {
 				clear();
 				jetId = -1;
@@ -105,7 +120,7 @@ final class StrikeRadar {
 			next = 0;
 		}
 		if (mc.gui.screen() instanceof StrikeRadarScreen) {
-			RadarMap.tick(mc, jet.position(), StrikeJetEntity.RADAR_RANGE);
+			RadarMap.tick(mc, jet.position(), range(jet));
 		}
 	}
 
@@ -137,14 +152,14 @@ final class StrikeRadar {
 	// ------------------------------------------------------------------ marking
 
 	/** Mark what lies under the crosshair: a vehicle or creature, else the ground. */
-	static void markLook(Minecraft mc, StrikeJetEntity jet) {
+	static void markLook(Minecraft mc, FighterJetEntity jet) {
 		LocalPlayer p = mc.player;
 		if (p == null) {
 			return;
 		}
 		Vec3 eye = p.getEyePosition();
 		Vec3 look = p.getViewVector(1.0F);
-		Vec3 far = eye.add(look.scale(LOOK_RANGE));
+		Vec3 far = eye.add(look.scale(lookRange(jet)));
 		BlockHitResult hit = p.level().clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p));
 		Vec3 end = hit.getType() == HitResult.Type.MISS ? far : hit.getLocation();
 		EntityHitResult entity = ProjectileUtil.getEntityHitResult(p.level(), p, eye, end, new AABB(eye, end).inflate(1.0),
@@ -157,7 +172,7 @@ final class StrikeRadar {
 		} else if (hit.getType() != HitResult.Type.MISS) {
 			add(new Mark(-1, hit.getLocation(), Component.translatable("hud.militarymod.strike.ground"), now));
 		} else {
-			p.sendOverlayMessage(Component.translatable("hud.militarymod.strike.nothing").withStyle(ChatFormatting.RED));
+			p.sendOverlayMessage(Component.translatable("hud.militarymod.strike.nothing", (int) lookRange(jet)).withStyle(ChatFormatting.RED));
 		}
 	}
 
@@ -224,6 +239,26 @@ final class StrikeRadar {
 		}
 		fire(mc, next);
 		next = (next + 1) % marks.size();
+	}
+
+	/** Spy plane: copy the selected mark onto the target designator (marking what lies under the crosshair first if there is none). */
+	static void designateSelected(Minecraft mc, FighterJetEntity jet) {
+		if (marks.isEmpty()) {
+			markLook(mc, jet);
+			if (marks.isEmpty()) {
+				return;
+			}
+		}
+		Mark m = marks.get(next);
+		ClientPlayNetworking.send(new ModNetworking.SpyDesignatePayload(m.entityId, m.pos));
+		m.fired++;
+	}
+
+	/** Make a mark the selected one (the next to be fired at, or to be copied onto the designator). */
+	static void select(int index) {
+		if (index >= 0 && index < marks.size()) {
+			next = index;
+		}
 	}
 
 	/** One missile at every mark. */

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "M": "minecraft:phantom_membrane",
+    "R": "militarymod:radar_station",
+    "E": "militarymod:electronics",
+    "J": "militarymod:fighter_jet"
+  },
+  "pattern": [
+    "MRM",
+    "EJE",
+    "M M"
+  ],
+  "result": {
+    "id": "militarymod:spy_plane",
+    "count": 1
+  }
+}

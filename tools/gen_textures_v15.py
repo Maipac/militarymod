@@ -246,3 +246,63 @@ def mine_side(x, y):
 
 
 block_tex('landmine_side', mine_side)
+
+
+# ---------------------------------------------------------------- spy plane (256x256, regions match SpyPlaneModel)
+def spy_plane_texture():
+    W = 256
+    img = canvas(W, W, (0, 0, 0, 0))
+    rng = random.Random(1956)
+
+    def paint(x, y):
+        # matte black-blue composite skin with panel lines
+        v = rng.randint(-3, 3)
+        c = (36 + v, 40 + v, 49 + v)
+        if x % 24 == 0 or y % 20 == 0:
+            c = (27 + v, 30 + v, 38 + v)
+        elif (x * 7 + y * 13) % 97 == 0:
+            c = (50 + v, 55 + v, 64 + v)
+        return c + (255,)
+
+    rect(img, W, 0, 0, 200, 60, paint)
+    # canopy glass: dark amber with frames and glints
+    rect(img, W, 0, 64, 50, 88, lambda x, y: (190, 150, 52, 255) if (x + y) % 11 == 0 else (66, 54, 30, 255) if x % 14 else (30, 30, 34, 255))
+    # dark parts: intakes, radome, camera bay, nozzle
+    rect(img, W, 0, 90, 120, 126, lambda x, y: jitter((22, 24, 28), 3, rng) if y % 6 else jitter((12, 12, 14), 2, rng))
+    # tyres and struts
+    rect(img, W, 0, 128, 30, 142, lambda x, y: (16, 16, 18, 255) if (x + y) % 5 else (58, 60, 64, 255))
+    rect(img, W, 60, 128, 80, 142, lambda x, y: jitter((92, 96, 102), 4, rng))
+    # tail fin: paint with a pale roundel and a thin red stripe
+    def fin(x, y):
+        # fin boxes are 2 x 14 x 14 at (130, 64): the large side faces are x 130-144 and 146-160, y 78-92
+        for cx in (137, 153):
+            d = math.hypot(x - cx, y - 85)
+            if d < 4.0:
+                return (200, 204, 210, 255) if d > 2.0 else (60, 70, 120, 255)
+        if y in (80, 81) and (130 <= x < 144 or 146 <= x < 160):
+            return (150, 40, 36, 255)
+        return paint(x, y)
+
+    rect(img, W, 130, 64, 170, 96, fin)
+    write_png(os.path.join(ROOT, 'entity', 'spy_plane.png'), W, W, img)
+
+
+spy_plane_texture()
+
+sprite('spy_plane', [
+    "................",
+    ".......kk.......",
+    ".......kk.......",
+    "......kddk......",
+    "......kdek......",
+    "......kddk......",
+    "kkkkkkkddkkkkkkk",
+    "kddddddddddddddk",
+    ".kkkkkkddkkkkkk.",
+    "......kddk......",
+    "......kddk......",
+    "......kddk......",
+    ".....kkddkk.....",
+    "....kddddddk....",
+    ".....kkkkkk.....",
+    "................"])

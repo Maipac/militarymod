@@ -68,7 +68,7 @@ public class SatelliteTerminalBlock extends Block {
 			ServerLevel level = (ServerLevel) player.level();
 			int y = level.hasChunk(x >> 4, z >> 4) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) : level.getSeaLevel();
 			BlockPos target = new BlockPos(x, y, z);
-			ItemStack designator = findDesignator(player);
+			ItemStack designator = de.militarymod.item.TargetDesignatorItem.find(player);
 			if (designator == null) {
 				feedback(player, Component.translatable("message.militarymod.satellite_no_designator"), false);
 				return;
@@ -84,20 +84,5 @@ public class SatelliteTerminalBlock extends Block {
 	private static void feedback(ServerPlayer player, Component message, boolean ok) {
 		player.sendOverlayMessage(message.copy().withStyle(ok ? ChatFormatting.GREEN : ChatFormatting.RED));
 		ServerPlayNetworking.send(player, new ModNetworking.SatelliteStatusPayload(message, ok));
-	}
-
-	private static ItemStack findDesignator(Player player) {
-		if (player.getMainHandItem().is(ModItems.TARGET_DESIGNATOR)) {
-			return player.getMainHandItem();
-		}
-		for (ItemStack s : player.getInventory().getNonEquipmentItems()) {
-			if (s.is(ModItems.TARGET_DESIGNATOR)) {
-				return s;
-			}
-		}
-		if (player.getOffhandItem().is(ModItems.TARGET_DESIGNATOR)) {
-			return player.getOffhandItem();
-		}
-		return null;
 	}
 }

@@ -348,6 +348,20 @@ public final class ModNetworking {
 		}
 	}
 
+	/** Client -> server: the spy plane's pilot copies a marked target onto the target designator (entity id or -1, last known position; y may be NaN). */
+	public record SpyDesignatePayload(int entityId, Vec3 point) implements CustomPacketPayload {
+		public static final Type<SpyDesignatePayload> TYPE = new Type<>(MilitaryMod.id("spy_designate"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, SpyDesignatePayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, SpyDesignatePayload::entityId,
+			Vec3.STREAM_CODEC, SpyDesignatePayload::point,
+			SpyDesignatePayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Server -> client: a SAM site has locked on to the aircraft the player sits in (repeated while it holds the lock). */
 	public record SamLockPayload(BlockPos site) implements CustomPacketPayload {
 		public static final Type<SamLockPayload> TYPE = new Type<>(MilitaryMod.id("sam_lock"));
@@ -382,6 +396,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(StrikeRadarPayload.TYPE, StrikeRadarPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(StrikeFirePayload.TYPE, StrikeFirePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SamLockPayload.TYPE, SamLockPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SpyDesignatePayload.TYPE, SpyDesignatePayload.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(RadarRequestPayload.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
@@ -425,6 +440,12 @@ public final class ModNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(StrikeFirePayload.TYPE, (payload, context) -> {
 			if (context.player().getVehicle() instanceof de.militarymod.entity.StrikeJetEntity jet) {
 				jet.queueStrike(context.player(), payload.entityId(), payload.point());
+			}
+		});
+
+		ServerPlayNetworking.registerGlobalReceiver(SpyDesignatePayload.TYPE, (payload, context) -> {
+			if (context.player().getVehicle() instanceof de.militarymod.entity.SpyPlaneEntity plane) {
+				plane.designate(context.player(), payload.entityId(), payload.point());
 			}
 		});
 

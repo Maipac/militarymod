@@ -90,6 +90,9 @@ public final class ModItems {
 	public static final Item SOLDIER_SNIPER = register("soldier_sniper", p -> new SoldierItem(de.militarymod.entity.SoldierEntity.Role.SNIPER, p), new Item.Properties().rarity(Rarity.RARE));
 	public static final Item SOLDIER_MEDIC = register("soldier_medic", p -> new SoldierItem(de.militarymod.entity.SoldierEntity.Role.MEDIC, p), new Item.Properties().rarity(Rarity.UNCOMMON));
 
+	public static final Item SPY_PLANE = register("spy_plane", p -> new JetItem(() -> de.militarymod.entity.ModEntities.SPY_PLANE, "spy_plane", 5, p),
+		new Item.Properties().rarity(Rarity.EPIC));
+
 	public static final ResourceKey<CreativeModeTab> TAB_KEY = ResourceKey.create(Registries.CREATIVE_MODE_TAB, MilitaryMod.id("arsenal"));
 
 	private ModItems() {}

@@ -2,9 +2,12 @@ package de.militarymod.client;
 
 import de.militarymod.block.RadarStationBlockEntity;
 import de.militarymod.entity.FighterJetEntity;
+import de.militarymod.entity.SpyPlaneEntity;
 import de.militarymod.entity.StrikeJetEntity;
 import de.militarymod.item.AmmoHelper;
+import de.militarymod.ModComponents;
 import de.militarymod.item.ModItems;
+import de.militarymod.item.TargetDesignatorItem;
 import de.militarymod.network.ModNetworking;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -20,7 +23,7 @@ final class StrikeHud {
 
 	private StrikeHud() {}
 
-	static void draw(GuiGraphicsExtractor g, Minecraft mc, StrikeJetEntity jet, float partialTick) {
+	static void draw(GuiGraphicsExtractor g, Minecraft mc, FighterJetEntity jet, float partialTick) {
 		if (mc.player == null || mc.level == null) {
 			return;
 		}
@@ -29,15 +32,22 @@ final class StrikeHud {
 		marks3d(g, mc, jet, partialTick);
 		scope(g, mc, jet, w - SCOPE_R - 8, h - SCOPE_R - 8);
 
-		int rounds = mc.player.getAbilities().instabuild ? -1 : AmmoHelper.count(mc.player, ModItems.BULLET_50BMG);
-		Component text = Component.translatable("hud.militarymod.strike", (int) Math.round(jet.speed() * 72.0), (int) jet.getY(),
-			Math.round(jet.throttle() * 100), jet.missiles(), StrikeJetEntity.MAX_MISSILES, rounds < 0 ? "∞" : String.valueOf(rounds),
-			(int) jet.getHealth(), (int) jet.getMaxHealth());
-		boolean stall = jet.speed() < FighterJetEntity.STALL_SPEED && !jet.onGround();
+		boolean spy = jet instanceof SpyPlaneEntity;
+		Component text;
+		if (jet instanceof StrikeJetEntity strike) {
+			int rounds = mc.player.getAbilities().instabuild ? -1 : AmmoHelper.count(mc.player, ModItems.BULLET_50BMG);
+			text = Component.translatable("hud.militarymod.strike", (int) Math.round(jet.speed() * 72.0), (int) jet.getY(),
+				Math.round(jet.throttle() * 100), strike.missiles(), StrikeJetEntity.MAX_MISSILES, rounds < 0 ? "∞" : String.valueOf(rounds),
+				(int) jet.getHealth(), (int) jet.getMaxHealth());
+		} else {
+			text = Component.translatable("hud.militarymod.spy", (int) Math.round(jet.speed() * 72.0), (int) jet.getY(),
+				Math.round(jet.throttle() * 100), (int) jet.getHealth(), (int) jet.getMaxHealth());
+		}
+		boolean stall = jet.speed() < jet.stallSpeed() && !jet.onGround();
 		box(g, mc, text, (w - mc.font.width(text)) / 2, h - 72, stall ? 0xFFFF5050 : 0xFF60E0FF);
 		Component target;
 		if (StrikeRadar.marks.isEmpty()) {
-			target = Component.translatable("hud.militarymod.strike.no_target");
+			target = Component.translatable(spy ? "hud.militarymod.spy.no_target" : "hud.militarymod.strike.no_target");
 		} else {
 			StrikeRadar.Mark m = StrikeRadar.marks.get(StrikeRadar.next);
 			Vec3 p = StrikeRadar.position(m, mc.level, partialTick);
@@ -45,8 +55,18 @@ final class StrikeHud {
 			target = Component.translatable("hud.militarymod.strike.next", StrikeRadar.next + 1, StrikeRadar.marks.size(), m.label, dist);
 		}
 		box(g, mc, target, (w - mc.font.width(target)) / 2, h - 86, 0xFFFFE040);
-		Component keys = Component.translatable("hud.militarymod.strike.keys", MilitaryModClient.jetWeaponKey.getTranslatedKeyMessage(),
-			MilitaryModClient.flareKey.getTranslatedKeyMessage());
+		if (spy) {
+			var designator = TargetDesignatorItem.find(mc.player);
+			net.minecraft.core.BlockPos held = designator != null ? designator.get(ModComponents.TARGET) : null;
+			Component line = designator == null ? Component.translatable("screen.militarymod.spy_radar.no_designator")
+				: held == null ? Component.translatable("screen.militarymod.spy_radar.designator_empty")
+				: Component.translatable("screen.militarymod.spy_radar.designator", held.getX(), held.getZ());
+			box(g, mc, line, (w - mc.font.width(line)) / 2, h - 100, designator != null ? 0xFF60FF60 : 0xFFFF5050);
+		}
+		Component keys = spy
+			? Component.translatable("hud.militarymod.spy.keys", MilitaryModClient.jetWeaponKey.getTranslatedKeyMessage())
+			: Component.translatable("hud.militarymod.strike.keys", MilitaryModClient.jetWeaponKey.getTranslatedKeyMessage(),
+				MilitaryModClient.flareKey.getTranslatedKeyMessage());
 		box(g, mc, keys, 6, 6, 0xFF90A0B0);
 		if (stall && mc.player.tickCount / 5 % 2 == 0) {
 			g.centeredText(mc.font, Component.translatable("hud.militarymod.jet_stall"), w / 2, h / 2 + 20, 0xFFFF4040);
@@ -60,7 +80,7 @@ final class StrikeHud {
 	}
 
 	/** Diamonds over the marked targets in the 3D view, pinned to the screen edge when out of sight. */
-	private static void marks3d(GuiGraphicsExtractor g, Minecraft mc, StrikeJetEntity jet, float partialTick) {
+	private static void marks3d(GuiGraphicsExtractor g, Minecraft mc, FighterJetEntity jet, float partialTick) {
 		Camera camera = mc.gameRenderer.mainCamera();
 		Vector3fc forward = camera.forwardVector();
 		int w = g.guiWidth();
@@ -99,7 +119,7 @@ final class StrikeHud {
 	}
 
 	/** Heading-up radar scope: nose at the top. */
-	private static void scope(GuiGraphicsExtractor g, Minecraft mc, StrikeJetEntity jet, int cx, int cy) {
+	private static void scope(GuiGraphicsExtractor g, Minecraft mc, FighterJetEntity jet, int cx, int cy) {
 		int r = SCOPE_R;
 		for (int y = -r; y <= r; y++) {
 			int half = (int) Math.sqrt(r * r - y * y);
@@ -109,7 +129,7 @@ final class StrikeHud {
 		ring(g, cx, cy, r / 2, 0x801F8A2A);
 		g.fill(cx, cy - r, cx + 1, cy + r, 0x4040FF60);
 		g.fill(cx - r, cy, cx + r, cy + 1, 0x4040FF60);
-		double range = StrikeJetEntity.RADAR_RANGE;
+		double range = StrikeRadar.range(jet);
 		float yaw = jet.getYRot() * Mth.DEG_TO_RAD;
 		double fx = -Mth.sin(yaw);
 		double fz = Mth.cos(yaw);
