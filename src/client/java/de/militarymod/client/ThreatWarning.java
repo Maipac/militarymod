@@ -26,7 +26,8 @@ final class ThreatWarning {
 	private static final double MISSILE_RANGE = 320.0;
 	private static long lockUntil = Long.MIN_VALUE;
 	private static @Nullable BlockPos lockSite;
-	private static long lastFlares = Long.MIN_VALUE;
+	// far in the past, but not so far that "now - lastFlares" overflows
+	private static long lastFlares = Long.MIN_VALUE / 2;
 	private static @Nullable SamMissile incoming;
 
 	private ThreatWarning() {}

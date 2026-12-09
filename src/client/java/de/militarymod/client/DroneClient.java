@@ -85,7 +85,12 @@ public final class DroneClient {
 			keys |= o.keyJump.isDown() ? DroneEntity.KEY_UP : 0;
 			keys |= o.keyShift.isDown() ? DroneEntity.KEY_DOWN : 0;
 			keys |= o.keySprint.isDown() ? DroneEntity.KEY_BOOST : 0;
-			keys |= o.keyAttack.isDown() ? DroneEntity.KEY_FIRE : 0;
+			// a quick click can be over between two ticks, so count the presses, not just the held state
+			boolean fire = false;
+			while (o.keyAttack.consumeClick()) {
+				fire = true;
+			}
+			keys |= fire || o.keyAttack.isDown() ? DroneEntity.KEY_FIRE : 0;
 		}
 		// R: back to the own body (this also keeps the key from reloading the weapon in the hand)
 		boolean exit = false;
