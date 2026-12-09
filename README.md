@@ -98,6 +98,14 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - Gleiche Farbe ist Freund, jede andere Farbe ist Feind. Monster sind für alle Feinde. Spieler und Fahrzeuge ohne Team sind neutral.
 - Die Teams gelten für Soldaten, Minen, Claymores, Geschützturm, Radarstation und Raketenabwehr: Sie greifen nur Feinde an.
 
+**Kriegsschiffe (experimenteller Zweig)**
+- Drei fahrende Schiffe mit je 4 Plätzen. Rechtsklick mit dem Schiff auf offenes Wasser lässt es vom Stapel (es braucht Platz für den ganzen Rumpf und mindestens 2 Blöcke Wassertiefe), Rechtsklick auf das Schiff steigt ein. **W/S** regeln die Fahrt (das Schiff beschleunigt langsam und läuft nach), **A/D** das Ruder (es dreht nur in Fahrt), **Linksklick** feuert die Waffe des Platzes, **V** wechselt sie, Schleichen steigt aus. Kielwasser und Bugwelle sind sichtbar. Läuft der Bug auf Land, bleibt das Schiff stehen.
+- Alle Schiffe haben eine **automatische Luftabwehr**: Mit SAM-Raketen beladen (Rechtsklick mit Flugabwehrraketen, 8 beim Zerstörer und Kreuzer, 4 beim Träger) schießen sie auf feindliche Flugzeuge mit Pilot. Ein Eisenblock repariert 20 % der Panzerung, Schleichen + leere Hand packt ein leeres Schiff wieder ein (nur wenn es mindestens halb heil ist). Nur dein Team darf an Bord.
+- **Zerstörer** (schnell): Der Kapitän bedient das drehbare 127-mm-Hauptgeschütz im Bug (Linksklick, Haubitzgranaten aus dem Inventar, Zielrichtung = Blickrichtung) und zusätzlich die Bofors-Flak am Heck (Rechtsklick halten, 40-mm-Granaten). Ein zweiter Spieler auf Platz 2 übernimmt die Flak allein (Linksklick halten) und kann sie unabhängig vom Kapitän ausrichten. **V** schaltet die Luftabwehr-Automatik an und aus.
+- **Raketenkreuzer**: 8 Senkrechtstartzellen im Vorschiff. Marschflugkörper und ballistische Raketen von Hand in die Zellen laden, mit dem **Zielmarkierer** auf das Schiff rechtsklicken (setzt das Ziel), Linksklick startet die Rakete (Mindest- und Höchstreichweite wie bei der Startrampe), **V** wählt die Raketenart. Die Raketen steigen senkrecht auf und stürzen aus großer Höhe aufs Ziel.
+- **Flugzeugträger** (groß, langsam, zäh): Der Hangar fasst 6 Flugzeuge (Kampfjets, Jagdbomber, Spionageflugzeuge). Jet mit dem Flugzeug in der Hand rechtsklicken lädt ihn in den Hangar, die geparkten Maschinen stehen sichtbar auf dem Deck. Linksklick katapultiert das gewählte Flugzeug vom Bug, du sitzt schon am Steuer und fliegst mit Startgeschwindigkeit los (**V** wählt die Art, die Geschwindigkeit des Trägers kommt obendrauf). **Landen**: Wer langsam und niedrig über das Deck fliegt, wird von den Fangseilen geholt, das Flugzeug kommt zurück in den Hangar und du an Bord. Ein frisch gestartetes Flugzeug wird 7 Sekunden lang nicht wieder eingefangen. Das Deck ist nicht begehbar, man fährt auf den festen Plätzen mit.
+- Der Schiffsrumpf ist größer als seine Trefferbox: Treffer in der Mitte zählen sicher, die Enden werden von Geschossen manchmal verfehlt. Mannschaft und Treffer: Wird das Schiff zerstört, gehen Munition und Raketen in einer Kette hoch.
+
 **NPC-Soldaten**
 - Rekruten gibt es in vier Rollen: **Schütze** (Sturmgewehr, Feuerstöße bis 40 Blöcke), **MG-Schütze** (lange Feuerstöße, Unterdrückungsfeuer bis 32 Blöcke), **Scharfschütze** (ein schwerer Schuss bis 72 Blöcke) und **Sanitäter** (Pistole, heilt verletzte Kameraden und Spieler des Teams).
 - Ein Rechtsklick auf den Boden ruft einen Soldaten deines Teams. Ohne Team trittst du dabei automatisch dem roten Team bei. Er folgt dir zuerst.
@@ -172,6 +180,9 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - **Bunkerbrecher**: 4 Stahl, Diamant, TNT, 2 Eisenblöcke, Schwarzpulver
 - **Aufklärungsdrohne**: 2 Eisenbarren, Elektronik, 2 Stahl, Fernrohr, Redstone-Block
 - **Kamikaze-Drohne**: Aufklärungsdrohne, TNT
+- **Zerstörer**: 2 Stahl, 105-mm-Granate, 2 Elektronik, Eichenboot, 3 Eisenblöcke
+- **Raketenkreuzer**: 2 Radarstationen, Marschflugkörper, 2 Stahl, Zerstörer, 3 Eisenblöcke
+- **Fahrender Flugzeugträger**: 2 Elektronik, Kampfjet, Flugzeugträger (Bauwerk), 5 Eisenblöcke
 - **40-mm-Granate** (×4): 3 Stahl, Schwarzpulver, Kupferbarren
 - **105-mm-Granate** (×2): 6 Stahl, TNT, Schwarzpulver, Kupferbarren
 

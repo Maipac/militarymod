@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "H": "militarymod:howitzer_shell",
+    "E": "militarymod:electronics",
+    "B": "minecraft:oak_boat",
+    "I": "minecraft:iron_block"
+  },
+  "pattern": [
+    "SHS",
+    "EBE",
+    "III"
+  ],
+  "result": {
+    "id": "militarymod:destroyer",
+    "count": 1
+  }
+}

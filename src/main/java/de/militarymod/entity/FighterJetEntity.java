@@ -72,6 +72,8 @@ public class FighterJetEntity extends Mob {
 	private static final EntityDataAccessor<Integer> DATA_ROCKETS = SynchedEntityData.defineId(FighterJetEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_BOMBS = SynchedEntityData.defineId(FighterJetEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_WEAPON = SynchedEntityData.defineId(FighterJetEntity.class, EntityDataSerializers.INT);
+	/** Speed the pilot's client starts with: a jet shot off a carrier's catapult is already flying when the pilot takes the stick. */
+	private static final EntityDataAccessor<Float> DATA_LAUNCH = SynchedEntityData.defineId(FighterJetEntity.class, EntityDataSerializers.FLOAT);
 
 	/** Set by the client: reports a crash of the locally flown jet to the server. */
 	public static @Nullable Runnable clientCrashReporter;
@@ -95,6 +97,7 @@ public class FighterJetEntity extends Mob {
 	private int cannonCooldown;
 	private int secondaryCooldown;
 	private int flareCooldown;
+	private int launchTimer;
 	private Vec3 lastServerPos;
 	private Vec3 serverVelocity = Vec3.ZERO;
 	private double prevServerVy;
@@ -121,6 +124,7 @@ public class FighterJetEntity extends Mob {
 		builder.define(DATA_ROCKETS, 0);
 		builder.define(DATA_BOMBS, 0);
 		builder.define(DATA_WEAPON, WEAPON_ROCKETS);
+		builder.define(DATA_LAUNCH, 0.0F);
 	}
 
 	public int rockets() {
@@ -191,6 +195,22 @@ public class FighterJetEntity extends Mob {
 
 	public double speed() {
 		return speed;
+	}
+
+	/** Speed of a catapult shot from a ship's deck. */
+	public double launchSpeed() {
+		return takeoffSpeed() + 0.35;
+	}
+
+	/** Server: the speed the pilot's client starts with (see {@link #DATA_LAUNCH}); cleared again after a moment. */
+	public void setLaunchSpeed(float launch) {
+		this.entityData.set(DATA_LAUNCH, launch);
+		this.launchTimer = 60;
+	}
+
+	/** Server: the jet's speed, estimated from the positions the pilot's client reports. */
+	public double serverSpeed() {
+		return serverVelocity.length();
 	}
 
 	// ------------------------------------------------------------------ interaction
@@ -291,8 +311,9 @@ public class FighterJetEntity extends Mob {
 	@Override
 	protected void addPassenger(Entity passenger) {
 		super.addPassenger(passenger);
-		throttle = 0.0F;
-		speed = 0.0;
+		double launch = this.entityData.get(DATA_LAUNCH);
+		throttle = launch > 0.0 ? 0.9F : 0.0F;
+		speed = launch;
 		crashed = false;
 	}
 
@@ -584,6 +605,9 @@ public class FighterJetEntity extends Mob {
 			}
 			if (flareCooldown > 0) {
 				flareCooldown--;
+			}
+			if (launchTimer > 0 && --launchTimer == 0) {
+				this.entityData.set(DATA_LAUNCH, 0.0F);
 			}
 			Vec3 pos = this.position();
 			if (lastServerPos != null) {

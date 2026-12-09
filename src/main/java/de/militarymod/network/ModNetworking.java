@@ -297,6 +297,18 @@ public final class ModNetworking {
 		}
 	}
 
+	/** Client -> server: the weapon of a ship seat fires ({@link de.militarymod.entity.ShipEntity#ACTION_PRIMARY}) or is switched. */
+	public record ShipControlPayload(int action) implements CustomPacketPayload {
+		public static final Type<ShipControlPayload> TYPE = new Type<>(MilitaryMod.id("ship_control"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, ShipControlPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, ShipControlPayload::action, ShipControlPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** A radar contact together with its entity id, so the strike fighter can mark it as a target. */
 	public record TrackContact(int id, RadarContact contact) {
 		public static final StreamCodec<RegistryFriendlyByteBuf, TrackContact> STREAM_CODEC = StreamCodec.composite(
@@ -421,6 +433,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(SatelliteImagePayload.TYPE, SatelliteImagePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SatelliteStatusPayload.TYPE, SatelliteStatusPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(JetControlPayload.TYPE, JetControlPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ShipControlPayload.TYPE, ShipControlPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(StrikeRadarPayload.TYPE, StrikeRadarPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(StrikeFirePayload.TYPE, StrikeFirePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SamLockPayload.TYPE, SamLockPayload.CODEC);
@@ -464,6 +477,12 @@ public final class ModNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(JetControlPayload.TYPE, (payload, context) -> {
 			if (context.player().getVehicle() instanceof de.militarymod.entity.FighterJetEntity jet) {
 				jet.control(context.player(), payload.action());
+			}
+		});
+
+		ServerPlayNetworking.registerGlobalReceiver(ShipControlPayload.TYPE, (payload, context) -> {
+			if (context.player().getVehicle() instanceof de.militarymod.entity.ShipEntity ship) {
+				ship.control(context.player(), payload.action());
 			}
 		});
 

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "E": "militarymod:electronics",
+    "J": "militarymod:fighter_jet",
+    "A": "militarymod:aircraft_carrier",
+    "I": "minecraft:iron_block"
+  },
+  "pattern": [
+    "EJE",
+    "IAI",
+    "III"
+  ],
+  "result": {
+    "id": "militarymod:carrier_ship",
+    "count": 1
+  }
+}

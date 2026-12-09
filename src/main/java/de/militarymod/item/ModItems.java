@@ -75,6 +75,9 @@ public final class ModItems {
 	public static final Item FIGHTER_JET = register("fighter_jet", JetItem::new, new Item.Properties().rarity(Rarity.EPIC));
 	public static final Item AIRCRAFT_BOMB = register("aircraft_bomb", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
 	public static final Item AIRCRAFT_CARRIER = register("aircraft_carrier", CarrierItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
+	public static final Item DESTROYER = register("destroyer", p -> new ShipItem(de.militarymod.entity.ShipEntity.Type.DESTROYER, p), new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item MISSILE_CRUISER = register("missile_cruiser", p -> new ShipItem(de.militarymod.entity.ShipEntity.Type.CRUISER, p), new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item CARRIER_SHIP = register("carrier_ship", p -> new ShipItem(de.militarymod.entity.ShipEntity.Type.CARRIER, p), new Item.Properties().rarity(Rarity.EPIC));
 	public static final Item GUNSHIP = register("gunship", GunshipItem::new, new Item.Properties().rarity(Rarity.EPIC));
 	public static final Item BOFORS_SHELL = register("bofors_shell", Item::new, new Item.Properties().stacksTo(64).rarity(Rarity.UNCOMMON));
 	public static final Item HOWITZER_SHELL = register("howitzer_shell", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));

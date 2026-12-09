@@ -1,0 +1,1135 @@
+package de.militarymod.entity;
+
+import de.militarymod.ModComponents;
+import de.militarymod.item.AmmoHelper;
+import de.militarymod.item.ModItems;
+import de.militarymod.missile.MissileType;
+import de.militarymod.network.ModNetworking;
+import de.militarymod.team.Team;
+import de.militarymod.team.Teams;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Warships that really sail: a destroyer with a gun turret and anti-aircraft guns, a missile cruiser whose
+ * vertical launch cells fire cruise and ballistic missiles at the target of the target designator, and an
+ * aircraft carrier with a hangar that launches and recovers jets.
+ *
+ * <p>Passengers sit in fixed seats (the first one is the captain). W / S set the throttle, A / D the rudder,
+ * left-click fires the weapon of the seat, {@code V} switches it. All ships defend themselves against aircraft
+ * with surface-to-air missiles loaded by hand.
+ *
+ * <p>Model space and seat offsets: x is positive to port (left), z positive to the bow, y above the waterline.
+ */
+public class ShipEntity extends Mob {
+	public enum Type {
+		DESTROYER(260.0F, 8.0F, 7.0F, 0.50, 0.9F, 1.7F, 30.0, 5.0, 8,
+			new Vec3[] {new Vec3(0, 3.5, 1.3), new Vec3(1.7, 1.75, -11.0), new Vec3(1.4, 1.75, 4.5), new Vec3(-1.4, 1.75, 4.5)},
+			new Vec3(0, 3.0, -13.6), 1.75),
+		CRUISER(340.0F, 10.0F, 8.0F, 0.42, 0.7F, 1.3F, 34.0, 6.0, 8,
+			new Vec3[] {new Vec3(0, 4.0, 0.6), new Vec3(0, 1.75, 2.0), new Vec3(2.1, 1.75, -7.0), new Vec3(-2.1, 1.75, -7.0)},
+			new Vec3(0, 3.0, -16.0), 1.75),
+		CARRIER(700.0F, 14.0F, 12.0F, 0.32, 0.5F, 0.85F, 46.0, 14.0, 4,
+			new Vec3[] {new Vec3(-5.2, 8.15, 0.5), new Vec3(-2.5, 3.4, 4.5), new Vec3(6.0, 3.4, 4.0), new Vec3(6.0, 3.4, 6.0)},
+			new Vec3(6.1, 4.0, -16.6), 3.4);
+
+		public final float health;
+		public final float armor;
+		/** Footprint of the hitbox: the model is far bigger, the hull is kept from the shore by probes instead. */
+		public final float width;
+		public final double maxSpeed;
+		final float accel;
+		final float turn;
+		/** Length and beam of the hull in blocks. */
+		public final double length;
+		public final double beam;
+		public final int samCapacity;
+		final Vec3[] seats;
+		final Vec3 samLauncher;
+		/** Height of the deck above the waterline. */
+		public final double deck;
+
+		Type(float health, float armor, float width, double maxSpeed, float accel, float turn, double length, double beam, int samCapacity,
+			Vec3[] seats, Vec3 samLauncher, double deck) {
+			this.health = health;
+			this.armor = armor;
+			this.width = width;
+			this.maxSpeed = maxSpeed;
+			this.accel = accel;
+			this.turn = turn;
+			this.length = length;
+			this.beam = beam;
+			this.samCapacity = samCapacity;
+			this.seats = seats;
+			this.samLauncher = samLauncher;
+			this.deck = deck;
+		}
+
+		public int seatCount() {
+			return seats.length;
+		}
+
+		public String key() {
+			return name().toLowerCase(java.util.Locale.ROOT);
+		}
+
+		public Item item() {
+			return switch (this) {
+				case DESTROYER -> ModItems.DESTROYER;
+				case CRUISER -> ModItems.MISSILE_CRUISER;
+				case CARRIER -> ModItems.CARRIER_SHIP;
+			};
+		}
+
+		public EntityType<ShipEntity> entity() {
+			return switch (this) {
+				case DESTROYER -> ModEntities.DESTROYER;
+				case CRUISER -> ModEntities.MISSILE_CRUISER;
+				case CARRIER -> ModEntities.CARRIER_SHIP;
+			};
+		}
+	}
+
+	/** Client -> server actions (see {@link #control}). */
+	public static final int ACTION_PRIMARY = 0;
+	public static final int ACTION_SECONDARY = 1;
+	/** Right-click: the destroyer's flak gun, also for the captain. */
+	public static final int ACTION_TERTIARY = 2;
+
+	/** The hull sits this deep in the water. */
+	public static final double DRAFT = 1.2;
+	public static final int VLS_CELLS = 8;
+	public static final int HANGAR = 6;
+	public static final int GUN_RELOAD = 50;
+	public static final int AA_RELOAD = 5;
+	private static final int SAM_RELOAD = 50;
+	private static final int VLS_INTERVAL = 14;
+	private static final double SAM_RANGE = 150.0;
+	/** Jets that left the deck are not caught again for this long. */
+	private static final int RECOVERY_GRACE = 140;
+
+	private static final EntityDataAccessor<Integer> DATA_SAM = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_RELOAD = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+	/** Cruiser: cruise missiles in the cells, ballistic missiles, and the type that is selected. */
+	private static final EntityDataAccessor<Integer> DATA_CRUISE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_BALLISTIC = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_SELECTED = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+	/** Carrier: fighters, strike jets and spy planes in the hangar. */
+	private static final EntityDataAccessor<Integer> DATA_FIGHTERS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_STRIKERS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_SPIES = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+	/** Cruiser: the marked target (synched for the HUD). */
+	private static final EntityDataAccessor<java.util.Optional<BlockPos>> DATA_TARGET = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+	private static final EntityDataAccessor<Boolean> DATA_AA_AUTO = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
+	/** Whether the AA gun of the destroyer / the sensor turret of the others is manned (for the renderer). */
+	private static final EntityDataAccessor<Float> DATA_TURRET_YAW = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> DATA_TURRET_PITCH = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> DATA_AA_YAW = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> DATA_AA_PITCH = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
+
+	private @Nullable UUID owner;
+	// helm state, simulated by whoever controls the ship (the pilot's client, or the server when empty)
+	private float throttle;
+	private double speed;
+	private float rudder;
+	private float turnRate;
+	// server state
+	private int gunCooldown;
+	private int aaCooldown;
+	private int samCooldown;
+	private int samTarget = -1;
+	private int vlsTimer;
+	private int engineSound;
+	private final Map<UUID, Long> launched = new HashMap<>();
+
+	public ShipEntity(EntityType<? extends ShipEntity> type, Level level) {
+		super(type, level);
+		this.setPersistenceRequired();
+		this.setNoGravity(true);
+	}
+
+	public Type type() {
+		EntityType<?> t = this.getType();
+		if (t == ModEntities.MISSILE_CRUISER) {
+			return Type.CRUISER;
+		}
+		if (t == ModEntities.CARRIER_SHIP) {
+			return Type.CARRIER;
+		}
+		return Type.DESTROYER;
+	}
+
+	public static AttributeSupplier.Builder createAttributes(Type type) {
+		return Mob.createMobAttributes()
+			.add(Attributes.MAX_HEALTH, type.health)
+			.add(Attributes.ARMOR, type.armor)
+			.add(Attributes.ARMOR_TOUGHNESS, 4.0)
+			.add(Attributes.MOVEMENT_SPEED, 0.2)
+			.add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
+			.add(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE, 1.0)
+			.add(Attributes.CAMERA_DISTANCE, type == Type.CARRIER ? 40.0 : 26.0);
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(DATA_SAM, 0);
+		builder.define(DATA_RELOAD, 0);
+		builder.define(DATA_CRUISE, 0);
+		builder.define(DATA_BALLISTIC, 0);
+		builder.define(DATA_SELECTED, 0);
+		builder.define(DATA_FIGHTERS, 0);
+		builder.define(DATA_STRIKERS, 0);
+		builder.define(DATA_SPIES, 0);
+		builder.define(DATA_TARGET, java.util.Optional.empty());
+		builder.define(DATA_AA_AUTO, true);
+		builder.define(DATA_TURRET_YAW, 0.0F);
+		builder.define(DATA_TURRET_PITCH, 0.0F);
+		builder.define(DATA_AA_YAW, 0.0F);
+		builder.define(DATA_AA_PITCH, 0.0F);
+	}
+
+	// ------------------------------------------------------------------ state for HUD and renderer
+
+	public @Nullable UUID owner() {
+		return owner;
+	}
+
+	public void setOwner(@Nullable UUID owner) {
+		this.owner = owner;
+	}
+
+	public int sam() {
+		return this.entityData.get(DATA_SAM);
+	}
+
+	public int reload() {
+		return this.entityData.get(DATA_RELOAD);
+	}
+
+	public int cruise() {
+		return this.entityData.get(DATA_CRUISE);
+	}
+
+	public int ballistic() {
+		return this.entityData.get(DATA_BALLISTIC);
+	}
+
+	public MissileType selectedMissile() {
+		return this.entityData.get(DATA_SELECTED) == 0 ? MissileType.CRUISE : MissileType.BALLISTIC;
+	}
+
+	/** Aircraft in the hangar: 0 fighters, 1 strike jets, 2 spy planes. */
+	public int hangar(int kind) {
+		return this.entityData.get(kind == 0 ? DATA_FIGHTERS : kind == 1 ? DATA_STRIKERS : DATA_SPIES);
+	}
+
+	public int hangarTotal() {
+		return hangar(0) + hangar(1) + hangar(2);
+	}
+
+	/** The kind of aircraft the next launch takes (carrier): the selected one, or the next that is there. */
+	public int selectedAircraft() {
+		int s = this.entityData.get(DATA_SELECTED);
+		for (int i = 0; i < 3; i++) {
+			int k = (s + i) % 3;
+			if (hangar(k) > 0) {
+				return k;
+			}
+		}
+		return s % 3;
+	}
+
+	public boolean airDefenseAuto() {
+		return this.entityData.get(DATA_AA_AUTO);
+	}
+
+	public @Nullable BlockPos target() {
+		return this.entityData.get(DATA_TARGET).orElse(null);
+	}
+
+	public float throttle() {
+		return throttle;
+	}
+
+	/** Horizontal speed in blocks per tick, measured from the movement (the helm state only lives on the captain's client). */
+	public double speed() {
+		double dx = this.getX() - this.xo;
+		double dz = this.getZ() - this.zo;
+		return Math.sqrt(dx * dx + dz * dz);
+	}
+
+	public float turretYaw() {
+		return this.entityData.get(DATA_TURRET_YAW);
+	}
+
+	public float turretPitch() {
+		return this.entityData.get(DATA_TURRET_PITCH);
+	}
+
+	public float aaYaw() {
+		return this.entityData.get(DATA_AA_YAW);
+	}
+
+	public float aaPitch() {
+		return this.entityData.get(DATA_AA_PITCH);
+	}
+
+	/** The seat (0 = captain) of a passenger, or -1. */
+	public int seatOf(Entity passenger) {
+		return this.getPassengers().indexOf(passenger);
+	}
+
+	/** The team of the crew, or of whoever set the ship up when nobody is aboard. */
+	public @Nullable Team team() {
+		for (Entity p : this.getPassengers()) {
+			Team t = Teams.of(p);
+			if (t != null) {
+				return t;
+			}
+		}
+		return owner != null && this.level().getServer() != null ? Teams.ofPlayer(this.level().getServer(), owner) : null;
+	}
+
+	private boolean canUse(Player player) {
+		Team mine = owner != null && this.level().getServer() != null ? Teams.ofPlayer(this.level().getServer(), owner) : null;
+		return owner == null || owner.equals(player.getUUID()) || Teams.isFriend(mine, player);
+	}
+
+	/** Transforms a point of the ship's own frame (x to port, y above the waterline, z to the bow) into the world. */
+	public Vec3 toWorld(double x, double y, double z) {
+		Vec3 flat = new Vec3(x, 0.0, z).yRot(-this.getYRot() * Mth.DEG_TO_RAD);
+		return this.position().add(flat.x, DRAFT + y, flat.z);
+	}
+
+	// ------------------------------------------------------------------ boarding and loading
+
+	@Override
+	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+		if (this.level().isClientSide()) {
+			return InteractionResult.SUCCESS;
+		}
+		ItemStack held = player.getItemInHand(hand);
+		Type type = type();
+		if (!canUse(player)) {
+			player.sendOverlayMessage(Component.translatable("message.militarymod.ship_not_yours").withStyle(ChatFormatting.RED));
+			return InteractionResult.SUCCESS;
+		}
+		if (held.is(Items.IRON_BLOCK) && this.getHealth() < this.getMaxHealth()) {
+			this.heal(this.getMaxHealth() * 0.2F);
+			held.consume(1, player);
+			this.playSound(SoundEvents.ANVIL_USE, 1.0F, 1.0F);
+		} else if (held.is(ModItems.SAM_MISSILE)) {
+			int room = type.samCapacity - sam();
+			if (room <= 0) {
+				player.sendOverlayMessage(Component.translatable("message.militarymod.ship_full").withStyle(ChatFormatting.RED));
+			} else {
+				int n = Math.min(room, held.getCount());
+				this.entityData.set(DATA_SAM, sam() + n);
+				held.consume(n, player);
+				this.playSound(SoundEvents.IRON_TRAPDOOR_CLOSE, 1.0F, 0.6F);
+				player.sendOverlayMessage(Component.translatable("message.militarymod.ship_sam_loaded", sam(), type.samCapacity).withStyle(ChatFormatting.GREEN));
+			}
+		} else if (type == Type.CRUISER && MissileType.fromStack(held) != MissileType.NONE) {
+			loadMissile(player, held, MissileType.fromStack(held));
+		} else if (type == Type.CARRIER && hangarKind(held) >= 0) {
+			loadAircraft(player, held, hangarKind(held));
+		} else if (type == Type.CRUISER && held.is(ModItems.TARGET_DESIGNATOR)) {
+			BlockPos marked = held.get(ModComponents.TARGET);
+			if (marked == null) {
+				player.sendOverlayMessage(Component.translatable("message.militarymod.ship_designator_empty").withStyle(ChatFormatting.RED));
+			} else {
+				this.entityData.set(DATA_TARGET, java.util.Optional.of(marked.immutable()));
+				this.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.6F);
+				player.sendOverlayMessage(Component.translatable("message.militarymod.ship_target_set", marked.getX(), marked.getZ(),
+					(int) Math.sqrt(marked.distToCenterSqr(this.getX(), marked.getY() + 0.5, this.getZ()))).withStyle(ChatFormatting.GREEN));
+			}
+		} else if (held.isEmpty() && player.isSecondaryUseActive()) {
+			packUp(player);
+		} else if (!player.isSecondaryUseActive()) {
+			if (this.getPassengers().size() >= type.seatCount()) {
+				player.sendOverlayMessage(Component.translatable("message.militarymod.ship_full_crew").withStyle(ChatFormatting.RED));
+			} else {
+				player.startRiding(this);
+				player.sendOverlayMessage(Component.translatable("message.militarymod.ship_boarded", this.getName(),
+					Component.translatable("message.militarymod.ship_seat." + type.key() + "." + seatOf(player))).withStyle(ChatFormatting.GREEN));
+			}
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	private void loadMissile(Player player, ItemStack held, MissileType missile) {
+		if (!missile.tactical()) {
+			player.sendOverlayMessage(Component.translatable("message.militarymod.ship_tactical_only").withStyle(ChatFormatting.RED));
+			return;
+		}
+		int room = VLS_CELLS - cruise() - ballistic();
+		if (room <= 0) {
+			player.sendOverlayMessage(Component.translatable("message.militarymod.ship_full").withStyle(ChatFormatting.RED));
+			return;
+		}
+		int n = Math.min(room, held.getCount());
+		if (missile == MissileType.CRUISE) {
+			this.entityData.set(DATA_CRUISE, cruise() + n);
+		} else {
+			this.entityData.set(DATA_BALLISTIC, ballistic() + n);
+		}
+		held.consume(n, player);
+		this.playSound(SoundEvents.PISTON_EXTEND, 1.0F, 0.7F);
+		player.sendOverlayMessage(Component.translatable("message.militarymod.ship_cells", cruise(), ballistic(), VLS_CELLS).withStyle(ChatFormatting.GREEN));
+	}
+
+	/** Which kind of aircraft an item is: 0 fighter, 1 strike jet, 2 spy plane, -1 something else. */
+	public static int hangarKind(ItemStack stack) {
+		if (stack.is(ModItems.FIGHTER_JET)) {
+			return 0;
+		}
+		if (stack.is(ModItems.STRIKE_JET)) {
+			return 1;
+		}
+		return stack.is(ModItems.SPY_PLANE) ? 2 : -1;
+	}
+
+	public static EntityType<? extends FighterJetEntity> aircraftType(int kind) {
+		return kind == 0 ? ModEntities.FIGHTER_JET : kind == 1 ? ModEntities.STRIKE_JET : ModEntities.SPY_PLANE;
+	}
+
+	private static Item aircraftItem(int kind) {
+		return kind == 0 ? ModItems.FIGHTER_JET : kind == 1 ? ModItems.STRIKE_JET : ModItems.SPY_PLANE;
+	}
+
+	private void setHangar(int kind, int n) {
+		this.entityData.set(kind == 0 ? DATA_FIGHTERS : kind == 1 ? DATA_STRIKERS : DATA_SPIES, n);
+	}
+
+	private void loadAircraft(Player player, ItemStack held, int kind) {
+		if (hangarTotal() >= HANGAR) {
+			player.sendOverlayMessage(Component.translatable("message.militarymod.ship_hangar_full").withStyle(ChatFormatting.RED));
+			return;
+		}
+		setHangar(kind, hangar(kind) + 1);
+		held.consume(1, player);
+		this.playSound(SoundEvents.IRON_DOOR_CLOSE, 1.0F, 0.6F);
+		player.sendOverlayMessage(Component.translatable("message.militarymod.ship_hangar", hangarTotal(), HANGAR).withStyle(ChatFormatting.GREEN));
+	}
+
+	private void packUp(Player player) {
+		if (!this.getPassengers().isEmpty()) {
+			return;
+		}
+		if (this.getHealth() < this.getMaxHealth() * 0.5F) {
+			player.sendOverlayMessage(Component.translatable("message.militarymod.ship_too_damaged").withStyle(ChatFormatting.RED));
+			return;
+		}
+		give(player, new ItemStack(type().item()));
+		if (sam() > 0) {
+			give(player, new ItemStack(ModItems.SAM_MISSILE, sam()));
+		}
+		if (cruise() > 0) {
+			give(player, new ItemStack(ModItems.CRUISE_MISSILE, cruise()));
+		}
+		if (ballistic() > 0) {
+			give(player, new ItemStack(ModItems.BALLISTIC_MISSILE, ballistic()));
+		}
+		for (int k = 0; k < 3; k++) {
+			for (int i = 0; i < hangar(k); i++) {
+				give(player, new ItemStack(aircraftItem(k)));
+			}
+		}
+		this.discard();
+	}
+
+	private static void give(Player player, ItemStack stack) {
+		while (!stack.isEmpty()) {
+			ItemStack part = stack.split(Math.min(stack.getCount(), stack.getMaxStackSize()));
+			if (!player.getInventory().add(part) && player.level() instanceof ServerLevel level) {
+				player.spawnAtLocation(level, part);
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------ seats
+
+	@Override
+	public @Nullable LivingEntity getControllingPassenger() {
+		return this.getFirstPassenger() instanceof Player p ? p : null;
+	}
+
+	@Override
+	protected boolean canAddPassenger(Entity passenger) {
+		return this.getPassengers().size() < type().seatCount();
+	}
+
+	@Override
+	protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
+		Type type = type();
+		int seat = Mth.clamp(seatOf(passenger), 0, type.seatCount() - 1);
+		Vec3 s = type.seats[seat];
+		Vec3 flat = new Vec3(s.x, 0.0, s.z).yRot(-this.getYRot() * Mth.DEG_TO_RAD);
+		return new Vec3(flat.x, DRAFT + s.y, flat.z);
+	}
+
+	@Override
+	public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+		Type type = type();
+		double side = (seatOf(passenger) % 2 == 0 ? 1.0 : -1.0) * (type.beam / 2.0 + 2.0);
+		Vec3 flat = new Vec3(side, 0.0, -2.0).yRot(-this.getYRot() * Mth.DEG_TO_RAD);
+		return this.position().add(flat.x, DRAFT + 0.2, flat.z);
+	}
+
+	@Override
+	protected void removePassenger(Entity passenger) {
+		super.removePassenger(passenger);
+		if (this.getPassengers().isEmpty()) {
+			// nobody at the helm: the ship coasts to a halt
+			throttle = 0.0F;
+		}
+	}
+
+	// ------------------------------------------------------------------ sailing
+
+	@Override
+	protected void tickRidden(Player controller, Vec3 riddenInput) {
+		super.tickRidden(controller, riddenInput);
+		this.yBodyRot = this.yHeadRot = this.getYRot();
+		this.setXRot(0.0F);
+	}
+
+	@Override
+	protected Vec3 getRiddenInput(Player controller, Vec3 selfInput) {
+		return new Vec3(controller.xxa, 0.0, controller.zza);
+	}
+
+	@Override
+	public void travel(Vec3 input) {
+		Type type = type();
+		boolean manned = this.getControllingPassenger() instanceof Player && this.isVehicle();
+		if (manned) {
+			if (input.z > 0) {
+				throttle = Math.min(1.0F, throttle + 0.012F * type.accel);
+			} else if (input.z < 0) {
+				throttle = Math.max(-0.35F, throttle - 0.02F * type.accel);
+			}
+		}
+		double wanted = throttle * type.maxSpeed;
+		speed += (wanted - speed) * (wanted > speed ? 0.012 * type.accel : 0.02 * type.accel + 0.004);
+		if (Math.abs(speed) < 0.002 && wanted == 0.0) {
+			speed = 0.0;
+		}
+		// rudder: slow to react, and a ship only turns while it moves
+		float wantedRudder = manned ? (float) -input.x : 0.0F;
+		rudder += (wantedRudder - rudder) * 0.1F;
+		double moving = Mth.clamp(Math.abs(speed) / (type.maxSpeed * 0.6), 0.0, 1.0);
+		turnRate = (float) (rudder * type.turn * moving * (speed < 0 ? -1.0 : 1.0));
+
+		double sea = seaLevel();
+		if (Double.isNaN(sea)) {
+			// no water below: aground (or just placed in mid-air)
+			speed = 0.0;
+			throttle = 0.0F;
+			this.setNoGravity(false);
+			super.travel(Vec3.ZERO);
+			return;
+		}
+		this.setNoGravity(true);
+		float yaw = this.getYRot() + turnRate;
+		Vec3 motion = Vec3.directionFromRotation(0.0F, yaw).scale(speed);
+		Vec3 next = this.position().add(motion);
+		boolean ok = seaIsClear(next, yaw, sea);
+		if (!ok && seaIsClear(this.position(), this.getYRot(), sea)) {
+			// the bow would run aground: stop dead, but keep the rudder working to swing round
+			speed *= 0.5;
+			throttle = Math.min(throttle, 0.0F);
+			motion = Vec3.ZERO;
+			yaw = this.getYRot();
+			if (!seaIsClear(this.position(), yaw + turnRate, sea) && Math.abs(speed) < 0.05) {
+				turnRate = 0.0F;
+			}
+		}
+		this.setYRot(ok ? yaw : yaw);
+		this.yBodyRot = this.yHeadRot = this.getYRot();
+		double dy = Mth.clamp((sea - DRAFT - this.getY()) * 0.25, -0.25, 0.25);
+		Vec3 step = new Vec3(motion.x, dy, motion.z);
+		this.setDeltaMovement(step);
+		this.move(MoverType.SELF, step);
+		this.setDeltaMovement(this.getDeltaMovement().multiply(0.9, 0.0, 0.9));
+		if (this.horizontalCollision) {
+			speed *= 0.4;
+		}
+		this.resetFallDistance();
+	}
+
+	/** Is there enough open water here, in the direction the ship points? (Used when placing it.) */
+	public boolean fitsHere() {
+		double sea = seaLevel();
+		return !Double.isNaN(sea) && seaIsClear(this.position(), this.getYRot(), sea);
+	}
+
+	/** Height of the water surface below the ship, or NaN when there is none. */
+	private double seaLevel() {
+		BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+		int y0 = Mth.floor(this.getY() + DRAFT + 2.0);
+		for (int y = y0; y >= y0 - 7; y--) {
+			p.set(this.getBlockX(), y, this.getBlockZ());
+			FluidState fluid = this.level().getFluidState(p);
+			if (fluid.is(FluidTags.WATER)) {
+				p.set(this.getBlockX(), y + 1, this.getBlockZ());
+				if (!this.level().getFluidState(p).is(FluidTags.WATER)) {
+					return y + fluid.getHeight(this.level(), p.below());
+				}
+			}
+		}
+		return Double.NaN;
+	}
+
+	private boolean water(double x, double z, double sea) {
+		BlockPos at = BlockPos.containing(x, sea - 0.4, z);
+		return this.level().getFluidState(at).is(FluidTags.WATER) && this.level().getFluidState(at.below()).is(FluidTags.WATER)
+			&& this.level().getBlockState(BlockPos.containing(x, sea + 0.6, z)).getCollisionShape(this.level(), BlockPos.containing(x, sea + 0.6, z)).isEmpty();
+	}
+
+	/** Bow, stern and the corners of the hull must all be over deep enough water. */
+	private boolean seaIsClear(Vec3 pos, float yaw, double sea) {
+		Type type = type();
+		double half = type.length / 2.0 - 1.0;
+		double b = type.beam / 2.0;
+		double[][] probes = {{0, half}, {0, -half}, {b, half * 0.55}, {-b, half * 0.55}, {b, -half * 0.6}, {-b, -half * 0.6}, {b, 0}, {-b, 0}};
+		for (double[] p : probes) {
+			Vec3 o = new Vec3(p[0], 0.0, p[1]).yRot(-yaw * Mth.DEG_TO_RAD);
+			if (!water(pos.x + o.x, pos.z + o.z, sea)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	// ------------------------------------------------------------------ weapons and functions
+
+	/** Called for a control packet of a passenger: left-click is the primary, {@code V} the secondary action of the seat. */
+	public void control(ServerPlayer player, int action) {
+		if (!(this.level() instanceof ServerLevel level)) {
+			return;
+		}
+		int seat = seatOf(player);
+		if (seat < 0) {
+			return;
+		}
+		Type type = type();
+		if (action == ACTION_TERTIARY) {
+			if (type == Type.DESTROYER && seat <= 1) {
+				fireAaGun(level, player);
+			}
+			return;
+		}
+		if (action == ACTION_SECONDARY) {
+			switch (type) {
+				case DESTROYER -> {
+					this.entityData.set(DATA_AA_AUTO, !airDefenseAuto());
+					player.sendOverlayMessage(Component.translatable(airDefenseAuto() ? "message.militarymod.ship_aa_on" : "message.militarymod.ship_aa_off")
+						.withStyle(airDefenseAuto() ? ChatFormatting.GREEN : ChatFormatting.GOLD));
+				}
+				case CRUISER -> {
+					this.entityData.set(DATA_SELECTED, 1 - this.entityData.get(DATA_SELECTED));
+					player.sendOverlayMessage(Component.translatable("message.militarymod.ship_missile_selected",
+						Component.translatable("hud.militarymod.slot." + selectedMissile().getSerializedName())).withStyle(ChatFormatting.GOLD));
+				}
+				case CARRIER -> {
+					this.entityData.set(DATA_SELECTED, (selectedAircraft() + 1) % 3);
+					player.sendOverlayMessage(Component.translatable("message.militarymod.ship_aircraft_selected",
+						Component.translatable("hud.militarymod.ship.aircraft." + selectedAircraft()), hangar(selectedAircraft())).withStyle(ChatFormatting.GOLD));
+				}
+			}
+			return;
+		}
+		switch (type) {
+			case DESTROYER -> {
+				if (seat == 0) {
+					fireGun(level, player);
+				} else if (seat == 1) {
+					fireAaGun(level, player);
+				}
+			}
+			case CRUISER -> {
+				if (seat <= 1) {
+					fireMissile(level, player);
+				}
+			}
+			case CARRIER -> {
+				if (seat <= 1) {
+					launchAircraft(level, player);
+				}
+			}
+		}
+	}
+
+	/** Where the bow turret of the destroyer sits, in the ship's frame. */
+	private static final Vec3 GUN_PIVOT = new Vec3(0.0, 2.7, 8.5);
+	private static final Vec3 AA_PIVOT = new Vec3(0.0, 3.4, -11.0);
+
+	private void fireGun(ServerLevel level, ServerPlayer player) {
+		if (gunCooldown > 0) {
+			return;
+		}
+		if (!player.getAbilities().instabuild && AmmoHelper.take(player, ModItems.HOWITZER_SHELL, 1) < 1) {
+			player.sendOverlayMessage(Component.translatable("message.militarymod.no_ammo", ModItems.HOWITZER_SHELL.getDefaultInstance().getHoverName()).withStyle(ChatFormatting.RED));
+			gunCooldown = 10;
+			return;
+		}
+		gunCooldown = GUN_RELOAD;
+		Vec3 dir = Vec3.directionFromRotation(Mth.clamp(player.getXRot(), -45.0F, 8.0F), player.getYRot());
+		Vec3 muzzle = toWorld(GUN_PIVOT.x, GUN_PIVOT.y, GUN_PIVOT.z).add(dir.scale(5.2));
+		ExplosiveProjectile shell = ExplosiveProjectile.create(ModEntities.HOWITZER_SHELL, level, ExplosiveProjectile.Kind.HOWITZER, player, muzzle);
+		shell.setDeltaMovement(dir.scale(3.6));
+		level.addFreshEntity(shell);
+		level.playSound(null, muzzle.x, muzzle.y, muzzle.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 5.0F, 0.6F);
+		level.playSound(null, muzzle.x, muzzle.y, muzzle.z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.NEUTRAL, 4.0F, 0.5F);
+		level.sendParticles(ParticleTypes.EXPLOSION, muzzle.x, muzzle.y, muzzle.z, 1, 0, 0, 0, 0);
+		level.sendParticles(ParticleTypes.LARGE_SMOKE, muzzle.x, muzzle.y, muzzle.z, 20, 0.4, 0.4, 0.4, 0.05);
+	}
+
+	private void fireAaGun(ServerLevel level, ServerPlayer player) {
+		if (aaCooldown > 0) {
+			return;
+		}
+		if (!player.getAbilities().instabuild && AmmoHelper.take(player, ModItems.BOFORS_SHELL, 1) < 1) {
+			player.sendOverlayMessage(Component.translatable("message.militarymod.no_ammo", ModItems.BOFORS_SHELL.getDefaultInstance().getHoverName()).withStyle(ChatFormatting.RED));
+			aaCooldown = 10;
+			return;
+		}
+		aaCooldown = AA_RELOAD;
+		Vec3 dir = Vec3.directionFromRotation(Mth.clamp(player.getXRot(), -85.0F, 20.0F), player.getYRot());
+		Vec3 muzzle = toWorld(AA_PIVOT.x, AA_PIVOT.y, AA_PIVOT.z).add(dir.scale(1.8));
+		ExplosiveProjectile shell = ExplosiveProjectile.create(ModEntities.BOFORS_SHELL, level, ExplosiveProjectile.Kind.BOFORS, player, muzzle);
+		shell.setDeltaMovement(dir.scale(4.2));
+		level.addFreshEntity(shell);
+		level.playSound(null, muzzle.x, muzzle.y, muzzle.z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.NEUTRAL, 3.0F, 1.2F);
+		level.sendParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y, muzzle.z, 4, 0.1, 0.1, 0.1, 0.02);
+	}
+
+	private void fireMissile(ServerLevel level, ServerPlayer player) {
+		if (vlsTimer > 0) {
+			return;
+		}
+		BlockPos target = target();
+		if (target == null) {
+			player.sendOverlayMessage(Component.translatable("message.militarymod.ship_no_target").withStyle(ChatFormatting.RED));
+			vlsTimer = 20;
+			return;
+		}
+		MissileType type = selectedMissile();
+		int stock = type == MissileType.CRUISE ? cruise() : ballistic();
+		if (stock <= 0) {
+			MissileType other = type == MissileType.CRUISE ? MissileType.BALLISTIC : MissileType.CRUISE;
+			if ((other == MissileType.CRUISE ? cruise() : ballistic()) <= 0) {
+				player.sendOverlayMessage(Component.translatable("message.militarymod.ship_no_missiles").withStyle(ChatFormatting.RED));
+				vlsTimer = 20;
+				return;
+			}
+			type = other;
+		}
+		Vec3 aim = new Vec3(target.getX() + 0.5, level.getMinY(), target.getZ() + 0.5);
+		double dist = Math.sqrt(Mth.square(aim.x - this.getX()) + Mth.square(aim.z - this.getZ()));
+		if (dist < type.minRange || dist > type.maxRange) {
+			player.sendOverlayMessage(Component.translatable("message.militarymod.ship_out_of_range", (int) dist).withStyle(ChatFormatting.RED));
+			vlsTimer = 20;
+			return;
+		}
+		int fired = VLS_CELLS - cruise() - ballistic();
+		if (type == MissileType.CRUISE) {
+			this.entityData.set(DATA_CRUISE, cruise() - 1);
+		} else {
+			this.entityData.set(DATA_BALLISTIC, ballistic() - 1);
+		}
+		vlsTimer = VLS_INTERVAL;
+		Vec3 cell = toWorld(((fired % 2) == 0 ? 0.85 : -0.75), type().deck + 0.4, 3.15 + (fired / 2 % 4) * 1.5);
+		Vec3 start = cell.add(0, 1.0, 0);
+		Vec3 spread = aim.add((this.random.nextDouble() - 0.5) * 8.0, 0.0, (this.random.nextDouble() - 0.5) * 8.0);
+		level.addFreshEntity(LongRangeMissile.ascent(level, type, start, spread));
+		level.playSound(null, cell.x, cell.y, cell.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 3.0F, 0.6F);
+		level.playSound(null, cell.x, cell.y, cell.z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.NEUTRAL, 6.0F, 0.5F);
+		level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, cell.x, cell.y, cell.z, 24, 1.0, 0.2, 1.0, 0.05);
+		level.sendParticles(ParticleTypes.FLAME, cell.x, cell.y + 0.3, cell.z, 16, 0.3, 0.1, 0.3, 0.1);
+		player.sendOverlayMessage(Component.translatable("message.militarymod.ship_missile_away", Component.translatable("hud.militarymod.slot." + type.getSerializedName()),
+			cruise() + ballistic()).withStyle(ChatFormatting.GOLD));
+	}
+
+	private void launchAircraft(ServerLevel level, ServerPlayer player) {
+		if (hangarTotal() <= 0) {
+			player.sendOverlayMessage(Component.translatable("message.militarymod.ship_hangar_empty").withStyle(ChatFormatting.RED));
+			return;
+		}
+		if (this.getDeltaMovement().horizontalDistanceSqr() > 0.2 * 0.2 && false) {
+			return;
+		}
+		int kind = selectedAircraft();
+		FighterJetEntity jet = aircraftType(kind).create(level, EntitySpawnReason.SPAWN_ITEM_USE);
+		if (jet == null) {
+			return;
+		}
+		Vec3 at = toWorld(0.0, type().deck + 1.6, 16.5);
+		jet.snapTo(at.x, at.y, at.z, this.getYRot(), 0.0F);
+		jet.setYBodyRot(this.getYRot());
+		jet.setYHeadRot(this.getYRot());
+		// a catapult shot: the jet leaves the deck at flying speed
+		jet.setLaunchSpeed((float) (jet.launchSpeed() + speed()));
+		level.addFreshEntity(jet);
+		setHangar(kind, hangar(kind) - 1);
+		launched.put(jet.getUUID(), level.getGameTime());
+		player.startRiding(jet, true, false);
+		level.playSound(null, at.x, at.y, at.z, SoundEvents.PISTON_EXTEND, SoundSource.NEUTRAL, 3.0F, 0.5F);
+		level.playSound(null, at.x, at.y, at.z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.NEUTRAL, 4.0F, 0.6F);
+		level.sendParticles(ParticleTypes.CLOUD, at.x, at.y - 1.0, at.z, 30, 1.5, 0.2, 1.5, 0.1);
+		player.sendOverlayMessage(Component.translatable("message.militarymod.ship_launched", Component.translatable("hud.militarymod.ship.aircraft." + kind),
+			hangarTotal()).withStyle(ChatFormatting.GOLD));
+	}
+
+	/** A jet that comes in low and slow over the deck is caught by the arresting gear and lowered into the hangar. */
+	private void recoverAircraft(ServerLevel level) {
+		Type type = type();
+		double reach = type.length / 2.0 + 10.0;
+		AABB box = new AABB(this.getX() - reach, this.getY(), this.getZ() - reach, this.getX() + reach, this.getY() + 30.0, this.getZ() + reach);
+		for (FighterJetEntity jet : level.getEntitiesOfClass(FighterJetEntity.class, box)) {
+			if (jet instanceof HeavyBomberEntity || !(jet.getFirstPassenger() instanceof ServerPlayer pilot)) {
+				continue;
+			}
+			int kind = jet.getType() == ModEntities.FIGHTER_JET ? 0 : jet.getType() == ModEntities.STRIKE_JET ? 1 : jet.getType() == ModEntities.SPY_PLANE ? 2 : -1;
+			Long since = launched.get(jet.getUUID());
+			if (kind < 0 || since != null && level.getGameTime() - since < RECOVERY_GRACE) {
+				continue;
+			}
+			// position of the jet in the ship's frame
+			Vec3 rel = jet.position().subtract(this.position()).yRot(this.getYRot() * Mth.DEG_TO_RAD);
+			double above = rel.y - DRAFT - type.deck;
+			boolean overDeck = Math.abs(rel.z) < type.length / 2.0 + 4.0 && Math.abs(rel.x) < type.beam / 2.0 + 1.0;
+			if (!overDeck || above < -1.0 || above > 7.0 || jet.serverSpeed() > 1.15) {
+				continue;
+			}
+			if (hangarTotal() >= HANGAR) {
+				pilot.sendOverlayMessage(Component.translatable("message.militarymod.ship_hangar_full").withStyle(ChatFormatting.RED));
+				continue;
+			}
+			setHangar(kind, hangar(kind) + 1);
+			pilot.stopRiding();
+			jet.discard();
+			launched.remove(jet.getUUID());
+			Vec3 seat = toWorld(type.seats[1].x, type.seats[1].y, type.seats[1].z);
+			pilot.teleportTo(seat.x, seat.y, seat.z);
+			if (this.getPassengers().size() < type.seatCount()) {
+				pilot.startRiding(this);
+			}
+			level.playSound(null, seat.x, seat.y, seat.z, SoundEvents.ANVIL_LAND, SoundSource.NEUTRAL, 2.0F, 0.6F);
+			pilot.sendOverlayMessage(Component.translatable("message.militarymod.ship_recovered", hangarTotal(), HANGAR).withStyle(ChatFormatting.GREEN));
+		}
+		launched.values().removeIf(t -> level.getGameTime() - t > 600);
+	}
+
+	// ------------------------------------------------------------------ air defence
+
+	private void tickAirDefense(ServerLevel level) {
+		if (samCooldown > 0) {
+			samCooldown--;
+		}
+		if (sam() <= 0 || !airDefenseAuto() || samCooldown > 0 || this.tickCount % 5 != 0) {
+			return;
+		}
+		Vec3 site = toWorld(type().samLauncher.x, type().samLauncher.y, type().samLauncher.z);
+		Entity current = samTarget >= 0 ? level.getEntity(samTarget) : null;
+		if (current != null && !validAirTarget(level, site, current)) {
+			current = null;
+		}
+		if (current == null) {
+			AABB box = new AABB(site.x - SAM_RANGE, site.y, site.z - SAM_RANGE, site.x + SAM_RANGE, site.y + 400.0, site.z + SAM_RANGE);
+			current = level.getEntities((Entity) null, box, e -> validAirTarget(level, site, e)).stream()
+				.min(Comparator.comparingDouble(e -> e.distanceToSqr(site))).orElse(null);
+		}
+		samTarget = current == null ? -1 : current.getId();
+		if (current == null) {
+			return;
+		}
+		// one missile at a time per target
+		for (SamMissile m : level.getEntitiesOfClass(SamMissile.class, current.getBoundingBox().inflate(SAM_RANGE))) {
+			if (m.isAlive() && m.trackedTarget() == current.getId()) {
+				return;
+			}
+		}
+		Vec3 to = Guidance.center(current).subtract(site);
+		double h = Math.max(1.0E-3, to.horizontalDistance());
+		double elevation = Math.max(Math.toRadians(35.0), Math.atan2(to.y, h));
+		Vec3 flat = new Vec3(to.x / h, 0, to.z / h);
+		Vec3 dir = flat.scale(Math.cos(elevation)).add(0, Math.sin(elevation), 0);
+		Vec3 start = site.add(dir.scale(0.8));
+		level.addFreshEntity(SamMissile.launch(level, start, dir, current, owner != null ? owner : firstCrew()));
+		this.entityData.set(DATA_SAM, sam() - 1);
+		samCooldown = SAM_RELOAD;
+		level.playSound(null, site.x, site.y, site.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.NEUTRAL, 4.0F, 0.6F);
+		level.sendParticles(ParticleTypes.CLOUD, site.x, site.y, site.z, 20, 0.6, 0.3, 0.6, 0.08);
+		if (current.getFirstPassenger() instanceof ServerPlayer pilot) {
+			ServerPlayNetworking.send(pilot, new ModNetworking.SamLockPayload(this.blockPosition()));
+		}
+	}
+
+	private @Nullable UUID firstCrew() {
+		return this.getFirstPassenger() != null ? this.getFirstPassenger().getUUID() : null;
+	}
+
+	private boolean validAirTarget(ServerLevel level, Vec3 site, Entity e) {
+		if (!e.isAlive() || e.isRemoved() || !de.militarymod.block.SamSiteBlockEntity.isAircraft(e) || !(e.getFirstPassenger() instanceof Player)) {
+			return false;
+		}
+		Vec3 c = Guidance.center(e);
+		double dx = c.x - site.x;
+		double dz = c.z - site.z;
+		double range = Stealth.detectionRange(e, SAM_RANGE);
+		if (dx * dx + dz * dz > range * range || c.y < site.y + 4.0 || friendly(level, e)) {
+			return false;
+		}
+		return level.clip(new ClipContext(site, c, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()))
+			.getType() == HitResult.Type.MISS;
+	}
+
+	/** The crew or the owner (or their team) is flying it. */
+	private boolean friendly(ServerLevel level, Entity aircraft) {
+		Team mine = team();
+		for (Entity p : aircraft.getIndirectPassengers()) {
+			if (p instanceof Player player && (player.getUUID().equals(owner) || this.getPassengers().contains(player) || Teams.isFriend(mine, player))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// ------------------------------------------------------------------ tick
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (this.level() instanceof ServerLevel level) {
+			serverTick(level);
+		} else {
+			clientTick();
+		}
+	}
+
+	private void serverTick(ServerLevel level) {
+		if (gunCooldown > 0) {
+			gunCooldown--;
+		}
+		if (aaCooldown > 0) {
+			aaCooldown--;
+		}
+		if (vlsTimer > 0) {
+			vlsTimer--;
+		}
+		int shown = type() == Type.DESTROYER ? gunCooldown : vlsTimer;
+		if (this.entityData.get(DATA_RELOAD) != shown) {
+			this.entityData.set(DATA_RELOAD, shown);
+		}
+		// the turrets follow the view of their gunner; the sensors sweep by themselves
+		Entity captain = this.getPassengers().isEmpty() ? null : this.getPassengers().get(0);
+		Entity gunner = this.getPassengers().size() > 1 ? this.getPassengers().get(1) : null;
+		if (captain != null) {
+			setIfChanged(DATA_TURRET_YAW, Mth.wrapDegrees(captain.getYRot() - this.getYRot()));
+			setIfChanged(DATA_TURRET_PITCH, Mth.clamp(captain.getXRot(), -45.0F, 8.0F));
+		}
+		// the flak mount follows the gunner, or the captain when there is none
+		Entity aimer = gunner != null ? gunner : captain;
+		if (aimer != null) {
+			setIfChanged(DATA_AA_YAW, Mth.wrapDegrees(aimer.getYRot() - this.getYRot()));
+			setIfChanged(DATA_AA_PITCH, Mth.clamp(aimer.getXRot(), -85.0F, 20.0F));
+		}
+		tickAirDefense(level);
+		if (type() == Type.CARRIER && this.tickCount % 4 == 0) {
+			recoverAircraft(level);
+		}
+		if (this.isVehicle() && ++engineSound >= 24) {
+			engineSound = 0;
+			SoundEvent sound = speed() > 0.05 ? SoundEvents.MINECART_RIDING : SoundEvents.BEACON_AMBIENT;
+			this.playSound(sound, type() == Type.CARRIER ? 1.2F : 0.8F, 0.35F);
+		}
+	}
+
+	private void setIfChanged(EntityDataAccessor<Float> accessor, float value) {
+		if (Math.abs(this.entityData.get(accessor) - value) > 0.5F) {
+			this.entityData.set(accessor, value);
+		}
+	}
+
+	private void clientTick() {
+		double moved = this.position().subtract(new Vec3(this.xo, this.yo, this.zo)).horizontalDistance();
+		if (moved <= 0.03) {
+			return;
+		}
+		// wake: a bow wave along both flanks and a foamy trail behind the stern, thicker the faster the ship goes
+		Type type = type();
+		double power = Mth.clamp(moved / (type.maxSpeed * 0.6), 0.2, 1.0);
+		double sea = this.getY() + DRAFT + 0.05;
+		for (int side = -1; side <= 1; side += 2) {
+			for (double z = type.length * 0.42; z > type.length * 0.1; z -= type.length * 0.16) {
+				Vec3 flank = this.toWorld(side * type.beam * 0.46, 0.0, z);
+				if (this.random.nextDouble() < power) {
+					this.level().addParticle(ParticleTypes.SPLASH, flank.x, sea, flank.z, side * 0.04, 0.2, 0.0);
+					this.level().addParticle(ParticleTypes.CLOUD, flank.x, sea + 0.15, flank.z, side * 0.03, 0.02, 0.0);
+				}
+			}
+		}
+		for (int i = 0; i < 6; i++) {
+			double along = -type.length * (0.46 + this.random.nextDouble() * 0.3);
+			double across = (this.random.nextDouble() - 0.5) * type.beam * 0.8;
+			Vec3 trail = this.toWorld(across, 0.0, along);
+			this.level().addParticle(ParticleTypes.BUBBLE_POP, trail.x, sea - 0.1, trail.z, 0.0, 0.02, 0.0);
+			if (this.random.nextDouble() < power) {
+				this.level().addParticle(ParticleTypes.CLOUD, trail.x, sea + 0.15, trail.z, 0.0, 0.015, 0.0);
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------ misc behaviour
+
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+		if (source.is(de.militarymod.ModDamageTypes.BULLET)) {
+			damage *= 0.1F;
+		}
+		return super.hurtServer(level, source, damage);
+	}
+
+	@Override
+	public void die(DamageSource source) {
+		super.die(source);
+		if (this.level() instanceof ServerLevel level) {
+			this.ejectPassengers();
+			Type type = type();
+			// the ammunition goes up one after the other
+			for (int i = 0; i < 5; i++) {
+				Vec3 at = toWorld((this.random.nextDouble() - 0.5) * type.beam * 0.6, type.deck + 0.5, (this.random.nextDouble() - 0.5) * type.length * 0.8);
+				level.explode(this, at.x, at.y, at.z, 3.0F + (cruise() + ballistic() + sam()) * 0.15F, true, Level.ExplosionInteraction.NONE);
+			}
+		}
+	}
+
+	@Override
+	public boolean removeWhenFarAway(double distSqr) {
+		return false;
+	}
+
+	@Override
+	public boolean isPushable() {
+		return false;
+	}
+
+	/** The HUD shows the hull; the vanilla heart row for a 300 HP vehicle would cover the screen. */
+	@Override
+	public boolean showVehicleHealth() {
+		return false;
+	}
+
+	@Override
+	public boolean isPushedByFluid() {
+		return false;
+	}
+
+	@Override
+	public boolean canBreatheUnderwater() {
+		return true;
+	}
+
+	@Override
+	public boolean isAffectedByPotions() {
+		return false;
+	}
+
+	@Override
+	public boolean shouldRenderAtSqrDistance(double distance) {
+		return true;
+	}
+
+	@Override
+	protected SoundEvent getHurtSound(DamageSource source) {
+		return SoundEvents.ANVIL_PLACE;
+	}
+
+	@Override
+	protected SoundEvent getDeathSound() {
+		return SoundEvents.GENERIC_EXPLODE.value();
+	}
+
+	@Override
+	protected float getSoundVolume() {
+		return 0.8F;
+	}
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		if (owner != null) {
+			output.store("Owner", UUIDUtil.CODEC, owner);
+		}
+		if (target() != null) {
+			output.store("Target", BlockPos.CODEC, target());
+		}
+		output.putInt("Sam", sam());
+		output.putInt("Cruise", cruise());
+		output.putInt("Ballistic", ballistic());
+		output.putInt("Fighters", hangar(0));
+		output.putInt("Strikers", hangar(1));
+		output.putInt("Spies", hangar(2));
+		output.putBoolean("AaAuto", airDefenseAuto());
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
+		this.entityData.set(DATA_TARGET, input.read("Target", BlockPos.CODEC).map(java.util.Optional::of).orElse(java.util.Optional.empty()));
+		this.entityData.set(DATA_SAM, Mth.clamp(input.getIntOr("Sam", 0), 0, type().samCapacity));
+		this.entityData.set(DATA_CRUISE, Mth.clamp(input.getIntOr("Cruise", 0), 0, VLS_CELLS));
+		this.entityData.set(DATA_BALLISTIC, Mth.clamp(input.getIntOr("Ballistic", 0), 0, VLS_CELLS - cruise()));
+		this.entityData.set(DATA_FIGHTERS, Mth.clamp(input.getIntOr("Fighters", 0), 0, HANGAR));
+		this.entityData.set(DATA_STRIKERS, Mth.clamp(input.getIntOr("Strikers", 0), 0, HANGAR - hangar(0)));
+		this.entityData.set(DATA_SPIES, Mth.clamp(input.getIntOr("Spies", 0), 0, HANGAR - hangar(0) - hangar(1)));
+		this.entityData.set(DATA_AA_AUTO, input.getBooleanOr("AaAuto", true));
+	}
+}
