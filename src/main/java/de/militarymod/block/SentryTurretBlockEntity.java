@@ -179,7 +179,16 @@ public class SentryTurretBlockEntity extends BlockEntity {
 		}
 		boolean hostile = e instanceof Enemy;
 		if (!hostile) {
-			if (mode != MODE_ALL || !(e instanceof Player p) || p.isCreative() || p.isSpectator() || p.getUUID().equals(owner)) {
+			if (mode != MODE_ALL) {
+				return false;
+			}
+			de.militarymod.team.Team ownerTeam = de.militarymod.team.Teams.ofPlayer(level.getServer(), owner);
+			if (e instanceof de.militarymod.entity.SoldierEntity soldier) {
+				if (soldier.team() == null || soldier.team() == ownerTeam) {
+					return false;
+				}
+			} else if (!(e instanceof Player p) || p.isCreative() || p.isSpectator() || p.getUUID().equals(owner)
+				|| de.militarymod.team.Teams.isFriend(ownerTeam, p)) {
 				return false;
 			}
 		}

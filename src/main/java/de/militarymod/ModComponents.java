@@ -25,6 +25,19 @@ public final class ModComponents {
 		DataComponentType.<net.minecraft.core.BlockPos>builder().persistent(net.minecraft.core.BlockPos.CODEC).networkSynchronized(net.minecraft.core.BlockPos.STREAM_CODEC).build()
 	);
 
+	/** Order mode chosen on the command tablet (index into {@code CommandTabletItem.Mode}). */
+	public static final DataComponentType<Integer> TABLET_MODE = Registry.register(
+		BuiltInRegistries.DATA_COMPONENT_TYPE, MilitaryMod.id("tablet_mode"),
+		DataComponentType.<Integer>builder().persistent(Codec.intRange(0, 16)).networkSynchronized(ByteBufCodecs.VAR_INT).build()
+	);
+	/** Patrol route recorded on the command tablet. */
+	public static final DataComponentType<java.util.List<net.minecraft.core.BlockPos>> TABLET_ROUTE = Registry.register(
+		BuiltInRegistries.DATA_COMPONENT_TYPE, MilitaryMod.id("tablet_route"),
+		DataComponentType.<java.util.List<net.minecraft.core.BlockPos>>builder()
+			.persistent(net.minecraft.core.BlockPos.CODEC.listOf())
+			.networkSynchronized(net.minecraft.core.BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(16))).build()
+	);
+
 	private ModComponents() {}
 
 	public static void init() {}

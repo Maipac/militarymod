@@ -133,6 +133,9 @@ public class RadarStationBlockEntity extends BlockEntity {
 		if (e instanceof Player p) {
 			return p.isSpectator() || p.getVehicle() != null ? -1 : TYPE_PLAYER;
 		}
+		if (e instanceof de.militarymod.entity.SoldierEntity) {
+			return TYPE_PLAYER;
+		}
 		if (e instanceof Enemy) {
 			return TYPE_HOSTILE;
 		}

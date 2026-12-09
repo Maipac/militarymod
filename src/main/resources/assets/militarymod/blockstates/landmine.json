@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "team=none": {
+      "model": "militarymod:block/landmine_none"
+    },
+    "team=red": {
+      "model": "militarymod:block/landmine_red"
+    },
+    "team=blue": {
+      "model": "militarymod:block/landmine_blue"
+    },
+    "team=green": {
+      "model": "militarymod:block/landmine_green"
+    },
+    "team=yellow": {
+      "model": "militarymod:block/landmine_yellow"
+    }
+  }
+}

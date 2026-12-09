@@ -1367,4 +1367,7 @@ def sj_fin(x, y):
 sfill(192, 0, 228, 34, sj_fin)
 write_png(os.path.join(ROOT, 'entity', 'strike_jet.png'), SW, SW, spx)
 
+# ---- v1.5: soldiers, teams, mines, spy plane, bomber, drones (see gen_textures_v15.py)
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gen_textures_v15.py'), encoding='utf-8').read(), 'gen_textures_v15.py', 'exec'))
+
 print('generated', len(S), 'item textures + block, tank and missile textures')

@@ -1,0 +1,248 @@
+# Textures of v1.5: soldiers, command tablet, team badge, landmine, spy plane, heavy bomber, bombs, drone, claymore, C4, smoke grenade.
+# Executed at the end of gen_textures.py (shares its helpers: write_png, ROOT, random).
+import math
+
+TEAM_RGB = {'red': (208, 64, 64), 'blue': (64, 104, 216), 'green': (72, 184, 72), 'yellow': (224, 200, 48)}
+MINE_MARKS = dict(TEAM_RGB, none=(150, 150, 154))
+
+
+def canvas(w, h, fill=(0, 0, 0, 0)):
+    return [fill] * (w * h)
+
+
+def put(img, w, x, y, c):
+    if 0 <= x < w and 0 <= y < len(img) // w:
+        img[y * w + x] = c if len(c) == 4 else c + (255,)
+
+
+def rect(img, w, x0, y0, x1, y1, fn):
+    """Fill [x0, x1) x [y0, y1); fn is a colour or a function (x, y) -> colour."""
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            put(img, w, x, y, fn(x, y) if callable(fn) else fn)
+
+
+def jitter(c, amount, rng):
+    j = rng.randint(-amount, amount)
+    return (max(0, min(255, c[0] + j)), max(0, min(255, c[1] + j)), max(0, min(255, c[2] + j)), 255)
+
+
+# ---------------------------------------------------------------- soldier skins (64x64, HumanoidModel UVs)
+SKIN = (222, 170, 130)
+UNIFORM = (84, 96, 56)
+UNIFORM_DARK = (60, 70, 40)
+VEST = (66, 72, 54)
+BOOTS = (34, 30, 28)
+
+
+def box_faces(u, v, w, h, d):
+    """Texture rectangles of a box, as dict name -> (x0, y0, x1, y1)."""
+    return {
+        'top': (u + d, v, u + d + w, v + d), 'bottom': (u + d + w, v, u + 2 * d + w, v + d),
+        'right': (u, v + d, u + d, v + d + h), 'front': (u + d, v + d, u + d + w, v + d + h),
+        'left': (u + d + w, v + d, u + 2 * d + w, v + d + h), 'back': (u + 2 * d + w, v + d, u + 2 * d + 2 * w, v + d + h),
+    }
+
+
+def soldier_skin(team, role):
+    rng = random.Random(zlib.crc32((team + role).encode()))
+    t = TEAM_RGB[team]
+    img = canvas(64, 64)
+    W = 64
+
+    def camo(x, y):
+        r = random.Random(x * 7919 + y * 104729 + 5)
+        c = UNIFORM_DARK if (x // 3 + y // 3) % 3 == 0 and r.random() < 0.7 else UNIFORM
+        return jitter(c, 6, r)
+
+    # --- head (0,0 8x8x8): skin with a face on the front
+    for name, (x0, y0, x1, y1) in box_faces(0, 0, 8, 8, 8).items():
+        rect(img, W, x0, y0, x1, y1, lambda x, y: jitter(SKIN, 5, rng))
+    fx0, fy0, fx1, fy1 = box_faces(0, 0, 8, 8, 8)['front']
+    put(img, W, fx0 + 2, fy0 + 3, (36, 28, 24))
+    put(img, W, fx0 + 5, fy0 + 3, (36, 28, 24))
+    rect(img, W, fx0 + 3, fy0 + 6, fx0 + 5, fy0 + 7, (150, 90, 80))
+    # hair on top / back of the head
+    for name in ('top', 'back'):
+        x0, y0, x1, y1 = box_faces(0, 0, 8, 8, 8)[name]
+        rect(img, W, x0, y0, x1, y1, lambda x, y: jitter((70, 52, 36), 6, rng))
+    # --- body (16,16 8x12x4)
+    for name, (x0, y0, x1, y1) in box_faces(16, 16, 8, 12, 4).items():
+        rect(img, W, x0, y0, x1, y1, camo)
+    bx0, by0, bx1, by1 = box_faces(16, 16, 8, 12, 4)['front']
+    rect(img, W, bx0 + 1, by0 + 1, bx1 - 1, by0 + 8, lambda x, y: jitter(VEST, 4, rng))       # plate carrier
+    rect(img, W, bx0 + 1, by0 + 5, bx0 + 3, by0 + 7, lambda x, y: (46, 50, 38, 255))           # pouches
+    rect(img, W, bx1 - 3, by0 + 5, bx1 - 1, by0 + 7, lambda x, y: (46, 50, 38, 255))
+    rect(img, W, bx0, by0 + 9, bx1, by0 + 10, (50, 40, 30))                                     # belt
+    rect(img, W, bx0 + 5, by0 + 2, bx0 + 7, by0 + 4, t + (255,))                                # team patch
+    bk = box_faces(16, 16, 8, 12, 4)['back']
+    rect(img, W, bk[0] + 2, bk[1] + 2, bk[2] - 2, bk[1] + 5, t + (255,))                        # team marking on the back
+    # --- arms (40,16 4x12x4)
+    for name, (x0, y0, x1, y1) in box_faces(40, 16, 4, 12, 4).items():
+        rect(img, W, x0, y0, x1, y1, camo)
+    for name in ('right', 'front', 'left', 'back'):
+        x0, y0, x1, y1 = box_faces(40, 16, 4, 12, 4)[name]
+        rect(img, W, x0, y0 + 1, x1, y0 + 3, t + (255,))                                        # armband
+        rect(img, W, x0, y1 - 3, x1, y1, lambda x, y: jitter((40, 36, 32), 4, rng))             # gloves
+    # --- legs (0,16 4x12x4)
+    for name, (x0, y0, x1, y1) in box_faces(0, 16, 4, 12, 4).items():
+        rect(img, W, x0, y0, x1, y1, camo)
+        rect(img, W, x0, y1 - 3, x1, y1, lambda x, y: jitter(BOOTS, 4, rng))
+    # --- hat layer (32,0 8x8x8): helmet / hat
+    hat = box_faces(32, 0, 8, 8, 8)
+    if role == 'sniper':
+        def leaf(x, y):
+            r = random.Random(x * 31 + y * 17)
+            return jitter((50, 78, 36) if r.random() < 0.6 else (72, 96, 48), 8, r)
+        for name, (x0, y0, x1, y1) in hat.items():
+            rect(img, W, x0, y0, x1, y1 if name in ('top', 'bottom') else y0 + 6, leaf)
+    elif role == 'medic':
+        for name, (x0, y0, x1, y1) in hat.items():
+            rect(img, W, x0, y0, x1, y1 if name in ('top', 'bottom') else y0 + 4, lambda x, y: jitter((232, 232, 236), 4, rng))
+        x0, y0, x1, y1 = hat['front']
+        rect(img, W, x0 + 3, y0, x0 + 5, y0 + 4, (200, 36, 36))                                  # red cross on the helmet
+        rect(img, W, x0 + 2, y0 + 1, x0 + 6, y0 + 3, (200, 36, 36))
+    else:
+        for name, (x0, y0, x1, y1) in hat.items():
+            rect(img, W, x0, y0, x1, y1 if name in ('top', 'bottom') else y0 + 4, lambda x, y: jitter((70, 80, 46), 5, rng))
+        for name in ('right', 'front', 'left', 'back'):
+            x0, y0, x1, y1 = hat[name]
+            rect(img, W, x0, y0 + 3, x1, y0 + 4, t + (255,))                                    # team stripe on the helmet
+        if role == 'gunner':
+            x0, y0, x1, y1 = hat['front']
+            rect(img, W, x0, y0 + 4, x1, y0 + 5, (30, 30, 30))                                  # shades / goggles strap
+    return img
+
+
+for _team in TEAM_RGB:
+    for _role in ('rifleman', 'gunner', 'sniper', 'medic'):
+        write_png(os.path.join(ROOT, 'entity', 'soldier', f'{_team}_{_role}.png'), 64, 64, soldier_skin(_team, _role))
+
+
+# ---------------------------------------------------------------- item sprites (16x16)
+def soldier_icon(role):
+    rng = random.Random(len(role) * 13)
+    img = canvas(16, 16)
+    helmet = (70, 80, 46)
+    if role == 'medic':
+        helmet = (228, 228, 232)
+    if role == 'sniper':
+        helmet = (58, 86, 40)
+    # helmet dome
+    for y in range(2, 8):
+        half = 3 + (1 if y >= 4 else 0) + (1 if y >= 6 else 0)
+        for x in range(8 - half, 8 + half):
+            put(img, 16, x, y, jitter(helmet, 6, rng))
+    rect(img, 16, 3, 7, 13, 8, lambda x, y: jitter((helmet[0] - 18, helmet[1] - 18, helmet[2] - 18), 3, rng))   # brim
+    # face
+    rect(img, 16, 5, 8, 11, 12, lambda x, y: jitter(SKIN, 5, rng))
+    put(img, 16, 6, 9, (36, 28, 24))
+    put(img, 16, 9, 9, (36, 28, 24))
+    # shoulders
+    rect(img, 16, 2, 12, 14, 16, lambda x, y: jitter(UNIFORM, 5, rng))
+    rect(img, 16, 6, 12, 10, 13, lambda x, y: jitter(SKIN, 4, rng))
+    # role accent
+    if role == 'medic':
+        rect(img, 16, 7, 3, 9, 7, (200, 36, 36))
+        rect(img, 16, 6, 4, 10, 6, (200, 36, 36))
+    elif role == 'gunner':
+        for x in range(3, 13, 2):
+            put(img, 16, x, 14, (230, 190, 60))
+    elif role == 'sniper':
+        for x, y in ((4, 3), (11, 4), (6, 2), (9, 6), (5, 6)):
+            put(img, 16, x, y, (96, 120, 60))
+    else:
+        rect(img, 16, 4, 5, 12, 6, (190, 190, 196))
+    # outline
+    out = list(img)
+    for y in range(16):
+        for x in range(16):
+            if img[y * 16 + x][3] == 0:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < 16 and 0 <= ny < 16 and img[ny * 16 + nx][3] != 0:
+                        out[y * 16 + x] = (20, 22, 16, 255)
+                        break
+    return out
+
+
+for _role in ('rifleman', 'gunner', 'sniper', 'medic'):
+    write_png(os.path.join(ROOT, 'item', f'soldier_{_role}.png'), 16, 16, soldier_icon(_role))
+
+
+def tablet_icon():
+    img = canvas(16, 16)
+    rect(img, 16, 3, 1, 13, 15, (36, 38, 42))
+    rect(img, 16, 4, 2, 12, 12, (14, 40, 22))
+    for i in range(4, 12):
+        put(img, 16, i, 7, (40, 120, 60))
+    for i in range(2, 12):
+        put(img, 16, 8, i, (40, 120, 60))
+    for x, y in ((6, 4), (10, 9), (5, 10)):
+        put(img, 16, x, y, (240, 70, 60))
+    put(img, 16, 8, 7, (250, 230, 90))
+    rect(img, 16, 6, 13, 10, 14, (90, 94, 100))
+    rect(img, 16, 3, 1, 13, 2, (70, 74, 80))
+    rect(img, 16, 3, 14, 13, 15, (24, 26, 30))
+    return img
+
+
+write_png(os.path.join(ROOT, 'item', 'command_tablet.png'), 16, 16, tablet_icon())
+
+
+def badge_icon():
+    img = canvas(16, 16)
+    cols = [TEAM_RGB['red'], TEAM_RGB['blue'], TEAM_RGB['green'], TEAM_RGB['yellow']]
+    # shield, split into four quarters
+    for y in range(1, 15):
+        w = 6 if y < 9 else max(0, 6 - (y - 8))
+        for x in range(8 - w, 8 + w):
+            q = (0 if x < 8 else 1) + (0 if y < 8 else 2)
+            put(img, 16, x, y, cols[q] + (255,))
+    out = list(img)
+    for y in range(16):
+        for x in range(16):
+            if img[y * 16 + x][3] == 0:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < 16 and 0 <= ny < 16 and img[ny * 16 + nx][3] != 0:
+                        out[y * 16 + x] = (30, 30, 34, 255)
+                        break
+    return out
+
+
+write_png(os.path.join(ROOT, 'item', 'team_badge.png'), 16, 16, badge_icon())
+
+
+# ---------------------------------------------------------------- landmine block textures (16x16)
+def mine_top(mark):
+    rgb = MINE_MARKS[mark]
+
+    def fn(x, y):
+        d = math.hypot(x - 7.5, y - 7.5)
+        r = random.Random(x * 13 + y * 7)
+        if d > 7.6:
+            return (0, 0, 0, 0)
+        if d > 6.2:
+            return jitter((52, 56, 50), 4, r)          # rim
+        if d < 2.0:
+            return jitter((30, 30, 32), 3, r)          # pressure plate
+        if 3.6 < d < 4.8:
+            return rgb + (255,)                        # team ring
+        return jitter((92, 100, 64), 6, r)             # olive casing
+    return fn
+
+
+for _mark in MINE_MARKS:
+    img = [mine_top(_mark)(x, y) for y in range(16) for x in range(16)]
+    # the model uses a square footprint, so fill the corners with the rim colour instead of transparency
+    img = [p if p[3] else (44, 48, 42, 255) for p in img]
+    write_png(os.path.join(ROOT, 'block', f'landmine_top_{_mark}.png'), 16, 16, img)
+
+
+def mine_side(x, y):
+    r = random.Random(x * 5 + y * 11)
+    return jitter((60, 66, 48), 6, r) if y not in (0, 15) else (40, 44, 36, 255)
+
+
+block_tex('landmine_side', mine_side)

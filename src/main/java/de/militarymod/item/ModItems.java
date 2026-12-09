@@ -82,6 +82,14 @@ public final class ModItems {
 	public static final Item STRIKE_JET = register("strike_jet", p -> new JetItem(() -> de.militarymod.entity.ModEntities.STRIKE_JET, "strike_jet", 5, p),
 		new Item.Properties().rarity(Rarity.EPIC));
 
+	// --- v1.5: teams, soldiers, mines
+	public static final Item TEAM_BADGE = register("team_badge", TeamBadgeItem::new, new Item.Properties().rarity(Rarity.UNCOMMON));
+	public static final Item COMMAND_TABLET = register("command_tablet", CommandTabletItem::new, new Item.Properties().rarity(Rarity.RARE));
+	public static final Item SOLDIER_RIFLEMAN = register("soldier_rifleman", p -> new SoldierItem(de.militarymod.entity.SoldierEntity.Role.RIFLEMAN, p), new Item.Properties().rarity(Rarity.UNCOMMON));
+	public static final Item SOLDIER_GUNNER = register("soldier_gunner", p -> new SoldierItem(de.militarymod.entity.SoldierEntity.Role.GUNNER, p), new Item.Properties().rarity(Rarity.UNCOMMON));
+	public static final Item SOLDIER_SNIPER = register("soldier_sniper", p -> new SoldierItem(de.militarymod.entity.SoldierEntity.Role.SNIPER, p), new Item.Properties().rarity(Rarity.RARE));
+	public static final Item SOLDIER_MEDIC = register("soldier_medic", p -> new SoldierItem(de.militarymod.entity.SoldierEntity.Role.MEDIC, p), new Item.Properties().rarity(Rarity.UNCOMMON));
+
 	public static final ResourceKey<CreativeModeTab> TAB_KEY = ResourceKey.create(Registries.CREATIVE_MODE_TAB, MilitaryMod.id("arsenal"));
 
 	private ModItems() {}

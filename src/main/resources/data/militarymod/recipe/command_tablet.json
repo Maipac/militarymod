@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "E": "militarymod:electronics",
+    "G": "minecraft:glass_pane",
+    "C": "minecraft:compass",
+    "D": "minecraft:diamond"
+  },
+  "pattern": [
+    "SES",
+    "GCG",
+    "SDS"
+  ],
+  "result": {
+    "id": "militarymod:command_tablet",
+    "count": 1
+  }
+}

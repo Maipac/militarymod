@@ -21,6 +21,9 @@ OTHER = ['steel_ingot', 'gun_barrel', 'gun_mechanism', 'electronics', 'bullet_9m
          'spy_satellite', 'fighter_jet', 'aircraft_bomb', 'aircraft_carrier',
          'gunship', 'bofors_shell', 'howitzer_shell', 'sam_missile', 'strike_jet']
 
+import v15  # teams, soldiers, mines, spy plane, bomber, drones
+OTHER += v15.ITEMS
+
 # --- models
 write(f'assets/{NS}/models/item/gun.json', {
     "parent": "minecraft:item/generated",
@@ -370,6 +373,8 @@ extra = {
     'tooltip.militarymod.strike_jet_hint4': ('Missiles fly low, follow moving targets and strike from 24 to 640 blocks · B flares', 'Flugkörper fliegen tief, folgen beweglichen Zielen, Reichweite 24–640 Blöcke · B Täuschkörper'),
     'tooltip.militarymod.strike_jet_hint5': ('Load: right-click with cruise missiles · iron block repairs · sneak + empty hand packs up', 'Laden: mit Marschflugkörpern rechtsklicken · Eisenblock repariert · Schleichen + leere Hand: einpacken'),
 }
+names.update(v15.NAMES)
+extra.update(v15.EXTRA)
 en, de = {}, {}
 for k, (e, d) in names.items():
     en[f'item.{NS}.{k}'] = e
@@ -516,6 +521,8 @@ for b in ('missile_silo', 'sentry_turret', 'radar_station', 'satellite_terminal'
         "rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:item", "name": f"{NS}:{b}"}],
         "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 
+v15.blocks(write, el, NS)
+
 # --- aircraft carrier world generation
 write(f'data/{NS}/worldgen/structure/aircraft_carrier.json', {
     "type": f"{NS}:aircraft_carrier",
@@ -547,7 +554,7 @@ for b in ('launch_pad', 'command_center', 'air_defense', 'icbm_complex'):
         "rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:item", "name": f"{NS}:{b}"}],
         "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 write('data/minecraft/tags/block/mineable/pickaxe.json', {"replace": False, "values": [f"{NS}:launch_pad", f"{NS}:command_center", f"{NS}:air_defense", f"{NS}:icbm_complex", f"{NS}:launch_frame",
-    f"{NS}:missile_silo", f"{NS}:silo_part", f"{NS}:sentry_turret", f"{NS}:radar_station", f"{NS}:satellite_terminal", f"{NS}:catapult", f"{NS}:sam_site"]})
+    f"{NS}:missile_silo", f"{NS}:silo_part", f"{NS}:sentry_turret", f"{NS}:radar_station", f"{NS}:satellite_terminal", f"{NS}:catapult", f"{NS}:sam_site", f"{NS}:landmine"]})
 
 # --- data
 write(f'data/{NS}/damage_type/bullet.json', {"exhaustion": 0.1, "message_id": f"{NS}.bullet", "scaling": "when_caused_by_living_non_player"})
@@ -629,4 +636,6 @@ shaped('aircraft_carrier', ['SRS', 'CBC', 'III'], {'S': S, 'R': 'radar_station',
 shaped('sam_missile', [' S ', 'SES', 'GTG'], {'S': S, 'E': E, 'G': 'minecraft:gunpowder', 'T': 'minecraft:tnt'}, 2)
 shaped('sam_site', ['SRS', 'EPE', 'III'], {'S': S, 'R': 'radar_station', 'E': E, 'P': 'minecraft:piston', 'I': 'minecraft:iron_block'})
 shaped('strike_jet', ['ERE', 'SJS', ' E '], {'E': E, 'R': 'radar_station', 'S': S, 'J': 'fighter_jet'})
+# --- v1.5 recipes
+v15.recipes(shaped, shapeless)
 print('ok')

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "P": "minecraft:paper",
+    "B": "minecraft:bread",
+    "I": "minecraft:iron_ingot",
+    "S": "militarymod:steel_ingot",
+    "R": "militarymod:bullet_9mm",
+    "G": "minecraft:golden_apple"
+  },
+  "pattern": [
+    "PB ",
+    "ISR",
+    " G "
+  ],
+  "result": {
+    "id": "militarymod:soldier_medic",
+    "count": 1
+  }
+}

@@ -267,11 +267,13 @@ public class SamSiteBlockEntity extends BlockEntity {
 			return false;
 		}
 		Player ownerPlayer = level.getPlayerByUUID(owner);
+		de.militarymod.team.Team ownerTeam = de.militarymod.team.Teams.ofPlayer(level.getServer(), owner);
 		List<Entity> people = new ArrayList<>();
 		people.add(e);
 		e.getIndirectPassengers().forEach(people::add);
 		for (Entity p : people) {
-			if (p instanceof Player player && (player.getUUID().equals(owner) || ownerPlayer != null && player.isAlliedTo(ownerPlayer))) {
+			if (p instanceof Player player && (player.getUUID().equals(owner) || ownerPlayer != null && player.isAlliedTo(ownerPlayer)
+				|| de.militarymod.team.Teams.isFriend(ownerTeam, player))) {
 				return true;
 			}
 		}
