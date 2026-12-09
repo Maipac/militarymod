@@ -48,7 +48,7 @@ public class JetSoundInstance extends AbstractTickableSoundInstance {
 		} else {
 			quiet = 0;
 		}
-		this.volume = Mth.clamp(0.25F + s * 0.6F, 0.0F, 1.4F);
+		this.volume = Mth.clamp((0.25F + s * 0.6F) * jet.engineLoudness(), 0.0F, 1.4F);
 		this.pitch = Mth.clamp(0.5F + s * 0.35F, 0.5F, 1.4F);
 	}
 }

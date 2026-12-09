@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "militarymod:recon_drone",
+    "minecraft:tnt"
+  ],
+  "result": {
+    "id": "militarymod:kamikaze_drone",
+    "count": 1
+  }
+}

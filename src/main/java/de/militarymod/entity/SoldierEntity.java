@@ -1,0 +1,716 @@
+package de.militarymod.entity;
+
+import de.militarymod.ModDamageTypes;
+import de.militarymod.item.ModItems;
+import de.militarymod.team.Team;
+import de.militarymod.team.Teams;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Supplier;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * NPC soldier. Fights for one of the four teams: foes are every monster and every entity (soldier, player, manned
+ * vehicle) of another team. The soldier carries out one order at a time: follow its owner, patrol a route, guard
+ * a position or storm an objective. Weapons are simple hit-scan guns with a built-in magazine.
+ */
+public class SoldierEntity extends PathfinderMob {
+	/** What the soldier is currently told to do. */
+	public enum Order implements StringRepresentable {
+		IDLE("idle"), FOLLOW("follow"), PATROL("patrol"), GUARD("guard"), ASSAULT("assault");
+
+		private final String name;
+
+		Order(String name) {
+			this.name = name;
+		}
+
+		@Override
+		public String getSerializedName() {
+			return name;
+		}
+
+		public static Order byName(String name) {
+			for (Order o : values()) {
+				if (o.name.equals(name)) {
+					return o;
+				}
+			}
+			return IDLE;
+		}
+
+		public Component displayName() {
+			return Component.translatable("order.militarymod." + name);
+		}
+	}
+
+	/** Soldier specialities. Each carries its own weapon and fire pattern. */
+	public enum Role implements StringRepresentable {
+		/** Standard rifleman: three-round bursts. */
+		RIFLEMAN("rifleman", 24.0, 3.5F, 3, 3, 14, 40.0, 2.2, () -> ModItems.ASSAULT_RIFLE, 1.4F),
+		/** Machine gunner: long, inaccurate bursts, lots of suppression. */
+		GUNNER("gunner", 28.0, 2.6F, 8, 2, 22, 32.0, 3.8, () -> ModItems.SMG, 1.6F),
+		/** Sniper: one precise heavy shot at long range, slow to reload. */
+		SNIPER("sniper", 18.0, 13.0F, 1, 1, 55, 72.0, 0.35, () -> ModItems.SNIPER_RIFLE, 0.7F),
+		/** Medic: weak pistol, but patches up wounded team mates. */
+		MEDIC("medic", 24.0, 2.8F, 1, 1, 16, 26.0, 2.5, () -> ModItems.PISTOL, 1.9F);
+
+		private final String name;
+		public final double health;
+		public final float damage;
+		/** Shots per burst, ticks between shots in a burst, ticks of pause after a burst. */
+		public final int burst;
+		public final int interval;
+		public final int pause;
+		public final double range;
+		/** Spread of the shots in degrees. */
+		public final double spread;
+		private final Supplier<Item> weapon;
+		public final float pitch;
+
+		Role(String name, double health, float damage, int burst, int interval, int pause, double range, double spread, Supplier<Item> weapon, float pitch) {
+			this.name = name;
+			this.health = health;
+			this.damage = damage;
+			this.burst = burst;
+			this.interval = interval;
+			this.pause = pause;
+			this.range = range;
+			this.spread = spread;
+			this.weapon = weapon;
+			this.pitch = pitch;
+		}
+
+		@Override
+		public String getSerializedName() {
+			return name;
+		}
+
+		public Item weapon() {
+			return weapon.get();
+		}
+
+		public Item spawnItem() {
+			return switch (this) {
+				case RIFLEMAN -> ModItems.SOLDIER_RIFLEMAN;
+				case GUNNER -> ModItems.SOLDIER_GUNNER;
+				case SNIPER -> ModItems.SOLDIER_SNIPER;
+				case MEDIC -> ModItems.SOLDIER_MEDIC;
+			};
+		}
+
+		public static Role byName(String name) {
+			for (Role r : values()) {
+				if (r.name.equals(name)) {
+					return r;
+				}
+			}
+			return RIFLEMAN;
+		}
+	}
+
+	public static final int MAX_ROUTE = 8;
+	public static final int DEFAULT_GUARD_RADIUS = 12;
+	/** Soldiers follow their owner at this distance and run to catch up beyond it. */
+	private static final double FOLLOW_NEAR = 6.0;
+	private static final double FOLLOW_TELEPORT = 48.0;
+	private static final double ASSAULT_ARRIVED = 6.0;
+	private static final int HEAL_COOLDOWN = 50;
+
+	private static final EntityDataAccessor<Integer> DATA_TEAM = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_ROLE = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Boolean> DATA_AIMING = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.BOOLEAN);
+
+	private @Nullable UUID owner;
+	private Order order = Order.IDLE;
+	private final List<BlockPos> route = new ArrayList<>();
+	private int routeIndex;
+	private @Nullable BlockPos anchor;
+	private int radius = DEFAULT_GUARD_RADIUS;
+	private @Nullable UUID focus;
+
+	private int targetTimer;
+	private int shootCooldown;
+	private int burstLeft;
+	private int healCooldown;
+	private int patrolWait;
+	private int repathTimer;
+	private int lookTimer;
+	private int revengeId = -1;
+	private long revengeUntil;
+	private Vec3 lastGoal = Vec3.ZERO;
+
+	public SoldierEntity(EntityType<? extends SoldierEntity> type, Level level) {
+		super(type, level);
+		this.setPersistenceRequired();
+		this.getNavigation().setCanOpenDoors(true);
+		this.targetTimer = this.random.nextInt(10);
+	}
+
+	public static AttributeSupplier.Builder createAttributes() {
+		return PathfinderMob.createMobAttributes()
+			.add(Attributes.MAX_HEALTH, 24.0)
+			.add(Attributes.MOVEMENT_SPEED, 0.27)
+			.add(Attributes.FOLLOW_RANGE, 48.0)
+			.add(Attributes.STEP_HEIGHT, 1.0);
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(DATA_TEAM, Team.RED.ordinal());
+		builder.define(DATA_ROLE, Role.RIFLEMAN.ordinal());
+		builder.define(DATA_AIMING, false);
+	}
+
+	@Override
+	protected void registerGoals() {
+		this.goalSelector.addGoal(0, new FloatGoal(this));
+		this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
+		this.goalSelector.addGoal(2, new BrainGoal());
+	}
+
+	// ------------------------------------------------------------------ accessors
+
+	public @Nullable Team team() {
+		return Team.byIndex(this.entityData.get(DATA_TEAM));
+	}
+
+	public Role role() {
+		Role[] roles = Role.values();
+		return roles[Mth.clamp(this.entityData.get(DATA_ROLE), 0, roles.length - 1)];
+	}
+
+	public boolean aiming() {
+		return this.entityData.get(DATA_AIMING);
+	}
+
+	public Order order() {
+		return order;
+	}
+
+	public @Nullable UUID owner() {
+		return owner;
+	}
+
+	public void setOwner(@Nullable UUID owner) {
+		this.owner = owner;
+	}
+
+	/** The owner, creative players, and (for soldiers without an owner) the soldier's own team may give orders. */
+	public boolean canCommand(Player player) {
+		if (player.isCreative()) {
+			return true;
+		}
+		return owner != null ? owner.equals(player.getUUID()) : Teams.isFriend(team(), player);
+	}
+
+	public List<BlockPos> route() {
+		return route;
+	}
+
+	/** Sets team and role, equips the weapon and renames the soldier after them. */
+	public void setup(Team team, Role role) {
+		this.entityData.set(DATA_TEAM, team.ordinal());
+		this.entityData.set(DATA_ROLE, role.ordinal());
+		this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(role.health);
+		this.setHealth((float) role.health);
+		this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(role.weapon()));
+		this.setCustomName(Component.translatable("entity.militarymod.soldier." + role.getSerializedName()).withStyle(team.formatting()));
+	}
+
+	// ------------------------------------------------------------------ orders
+
+	public void orderIdle() {
+		this.order = Order.IDLE;
+		this.getNavigation().stop();
+	}
+
+	public void orderFollow() {
+		this.order = Order.FOLLOW;
+		this.focus = null;
+	}
+
+	public void orderPatrol(List<BlockPos> points) {
+		this.order = Order.PATROL;
+		this.route.clear();
+		this.route.addAll(points.subList(0, Math.min(points.size(), MAX_ROUTE)));
+		this.routeIndex = 0;
+		this.patrolWait = 0;
+		this.focus = null;
+	}
+
+	public void orderGuard(BlockPos point, int radius) {
+		this.order = Order.GUARD;
+		this.anchor = point;
+		this.radius = Mth.clamp(radius, 4, 32);
+		this.focus = null;
+	}
+
+	/** Storm {@code objective}; with {@code focusTarget} the soldier goes after that creature first. */
+	public void orderAssault(BlockPos objective, @Nullable Entity focusTarget) {
+		this.order = Order.ASSAULT;
+		this.anchor = objective;
+		this.radius = 14;
+		this.focus = focusTarget == null ? null : focusTarget.getUUID();
+	}
+
+	// ------------------------------------------------------------------ friend or foe
+
+	private boolean isFriend(@Nullable Entity e) {
+		return e != null && (e == this || Teams.isFriend(team(), e));
+	}
+
+	private boolean validTarget(LivingEntity e) {
+		if (e == this || !e.isAlive() || e.isRemoved() || e.isSpectator() || e.isInvisible()) {
+			return false;
+		}
+		if (e instanceof Player p && (p.isCreative() || p.isSpectator())) {
+			return false;
+		}
+		if (isFriend(e)) {
+			return false;
+		}
+		if (!Teams.isFoe(team(), e) && !(e.getId() == revengeId && this.level().getGameTime() < revengeUntil)) {
+			return false;
+		}
+		return withinLeash(e);
+	}
+
+	/** A guard stays near its post, a follower near its owner: foes further away are none of their business. */
+	private boolean withinLeash(LivingEntity e) {
+		return switch (order) {
+			case GUARD -> anchor == null || e.distanceToSqr(Vec3.atCenterOf(anchor)) <= Mth.square(radius + 12.0);
+			case FOLLOW -> {
+				Player o = ownerPlayer();
+				yield o == null || e.distanceToSqr(o) <= Mth.square(32.0);
+			}
+			default -> true;
+		};
+	}
+
+	private @Nullable Player ownerPlayer() {
+		return owner != null && this.level() instanceof ServerLevel level ? level.getPlayerByUUID(owner) : null;
+	}
+
+	private boolean canSee(ServerLevel level, LivingEntity target) {
+		return level.clip(new ClipContext(this.getEyePosition(), aimPoint(target), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this))
+			.getType() == HitResult.Type.MISS && !SmokeScreens.obscures(level, this.getEyePosition(), aimPoint(target));
+	}
+
+	private static Vec3 aimPoint(LivingEntity e) {
+		return e.position().add(0, e.getBbHeight() * 0.6, 0);
+	}
+
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+		Entity attacker = source.getEntity();
+		if (attacker != null && attacker != this && isFriend(attacker)) {
+			return false; // no friendly fire
+		}
+		boolean hurt = super.hurtServer(level, source, damage);
+		if (hurt && attacker instanceof LivingEntity living && living != this && !isFriend(living)
+			&& !(living instanceof Player p && (p.isCreative() || p.isSpectator()))) {
+			revengeId = living.getId();
+			revengeUntil = level.getGameTime() + 200;
+			if (getTarget() == null) {
+				setTarget(living);
+			}
+		}
+		return hurt;
+	}
+
+	// ------------------------------------------------------------------ brain
+
+	private final class BrainGoal extends Goal {
+		BrainGoal() {
+			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+		}
+
+		@Override
+		public boolean canUse() {
+			return true;
+		}
+
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
+		}
+
+		@Override
+		public void tick() {
+			if (SoldierEntity.this.level() instanceof ServerLevel level) {
+				think(level);
+			}
+		}
+	}
+
+	private void think(ServerLevel level) {
+		if (--targetTimer <= 0) {
+			targetTimer = 8 + this.random.nextInt(5);
+			acquireTarget(level);
+		}
+		if (shootCooldown > 0) {
+			shootCooldown--;
+		}
+		if (healCooldown > 0) {
+			healCooldown--;
+		}
+		if (repathTimer > 0) {
+			repathTimer--;
+		}
+		LivingEntity target = getTarget();
+		if (target != null && !validTarget(target)) {
+			setTarget(null);
+			target = null;
+		}
+		boolean seen = target != null && canSee(level, target);
+		boolean aiming = target != null && seen;
+		if (aiming != this.entityData.get(DATA_AIMING)) {
+			this.entityData.set(DATA_AIMING, aiming);
+		}
+		if (target != null) {
+			this.getLookControl().setLookAt(target, 40.0F, 40.0F);
+		}
+
+		if (role() == Role.MEDIC && (target == null || !seen) && medicTick(level)) {
+			return;
+		}
+
+		boolean moving = false;
+		if (order == Order.ASSAULT && anchor != null && Vec3.atBottomCenterOf(anchor).distanceTo(this.position()) > ASSAULT_ARRIVED) {
+			// storm ahead, shooting on the move
+			goTo(Vec3.atBottomCenterOf(anchor), 1.25);
+			moving = true;
+		} else if (target != null) {
+			moving = combatMove(target, seen);
+		} else {
+			moving = orderMove(level);
+		}
+
+		if (target != null && seen) {
+			tryShoot(level, target, moving);
+		}
+	}
+
+	/** Moves according to the order when there is nothing to shoot at. Returns whether the soldier is walking. */
+	private boolean orderMove(ServerLevel level) {
+		switch (order) {
+			case FOLLOW -> {
+				Player o = ownerPlayer();
+				if (o == null || o.level() != level || o.isSpectator()) {
+					return false;
+				}
+				double d = this.distanceTo(o);
+				if (d > FOLLOW_TELEPORT && o.onGround() && !o.isPassenger()) {
+					this.teleportTo(o.getX() + this.random.nextInt(3) - 1, o.getY(), o.getZ() + this.random.nextInt(3) - 1);
+					this.getNavigation().stop();
+					return false;
+				}
+				if (d > FOLLOW_NEAR) {
+					goTo(o.position(), d > 16 ? 1.3 : 1.1);
+					return true;
+				}
+				this.getNavigation().stop();
+				return false;
+			}
+			case PATROL -> {
+				if (route.isEmpty()) {
+					return false;
+				}
+				BlockPos wp = route.get(routeIndex % route.size());
+				Vec3 c = Vec3.atBottomCenterOf(wp);
+				double dx = c.x - this.getX();
+				double dz = c.z - this.getZ();
+				if (dx * dx + dz * dz < 2.5 * 2.5 && Math.abs(c.y - this.getY()) < 3.0) {
+					this.getNavigation().stop();
+					if (route.size() > 1) {
+						if (patrolWait <= 0) {
+							patrolWait = 50 + this.random.nextInt(30);
+						} else if (--patrolWait <= 0) {
+							routeIndex = (routeIndex + 1) % route.size();
+						}
+					}
+					lookAround(level);
+					return false;
+				}
+				goTo(c, 0.9);
+				return true;
+			}
+			case GUARD, ASSAULT -> {
+				if (anchor == null) {
+					return false;
+				}
+				Vec3 c = Vec3.atBottomCenterOf(anchor);
+				double dx = c.x - this.getX();
+				double dz = c.z - this.getZ();
+				if (dx * dx + dz * dz > Mth.square(radius * 0.6)) {
+					goTo(c, 1.0);
+					return true;
+				}
+				this.getNavigation().stop();
+				lookAround(level);
+				return false;
+			}
+			default -> {
+				lookAround(level);
+				return false;
+			}
+		}
+	}
+
+	/** Movement while there is a target. Returns whether the soldier is walking. */
+	private boolean combatMove(LivingEntity target, boolean seen) {
+		double dist = this.distanceTo(target);
+		if (seen && dist <= role().range * 0.85) {
+			this.getNavigation().stop();
+			return false;
+		}
+		if (order == Order.IDLE) {
+			return false;
+		}
+		goTo(target.position(), 1.15);
+		return true;
+	}
+
+	private void lookAround(ServerLevel level) {
+		if (--lookTimer <= 0) {
+			lookTimer = 50 + this.random.nextInt(60);
+			double a = this.random.nextDouble() * Math.PI * 2.0;
+			this.getLookControl().setLookAt(this.getX() + Math.cos(a) * 8, this.getEyeY(), this.getZ() + Math.sin(a) * 8);
+		}
+	}
+
+	private void goTo(Vec3 p, double speed) {
+		if (repathTimer <= 0 || this.getNavigation().isDone() || lastGoal.distanceToSqr(p) > 4.0) {
+			this.getNavigation().moveTo(p.x, p.y, p.z, speed);
+			lastGoal = p;
+			repathTimer = 10 + this.random.nextInt(10);
+		}
+	}
+
+	// ------------------------------------------------------------------ targeting
+
+	private void acquireTarget(ServerLevel level) {
+		if (focus != null) {
+			Entity f = level.getEntity(focus);
+			if (f instanceof LivingEntity living && living.isAlive() && !isFriend(living)) {
+				setTarget(living);
+				return;
+			}
+			focus = null;
+		}
+		LivingEntity current = getTarget();
+		if (current != null && validTarget(current) && this.distanceTo(current) <= Math.max(role().range, 28.0) * 1.3) {
+			return;
+		}
+		double detect = Math.max(role().range, 28.0);
+		AABB box = this.getBoundingBox().inflate(detect, 14.0, detect);
+		List<LivingEntity> foes = level.getEntitiesOfClass(LivingEntity.class, box,
+			e -> this.distanceToSqr(e) <= detect * detect && validTarget(e));
+		foes.sort(Comparator.comparingDouble(this::distanceToSqr));
+		for (int i = 0; i < Math.min(foes.size(), 6); i++) {
+			if (canSee(level, foes.get(i))) {
+				setTarget(foes.get(i));
+				return;
+			}
+		}
+		setTarget(null);
+	}
+
+	// ------------------------------------------------------------------ medic
+
+	/** Heals the nearest hurt team mate. Returns true while the medic is busy with a patient. */
+	private boolean medicTick(ServerLevel level) {
+		AABB box = this.getBoundingBox().inflate(20.0, 8.0, 20.0);
+		LivingEntity patient = level.getEntitiesOfClass(LivingEntity.class, box,
+			e -> e != this && e.isAlive() && isFriend(e) && (e instanceof Player || e instanceof SoldierEntity) && e.getHealth() < e.getMaxHealth() * 0.75F)
+			.stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+		if (patient == null) {
+			return false;
+		}
+		double d = this.distanceTo(patient);
+		this.getLookControl().setLookAt(patient, 40.0F, 40.0F);
+		if (d > 2.6) {
+			goTo(patient.position(), 1.25);
+			return true;
+		}
+		this.getNavigation().stop();
+		if (healCooldown <= 0) {
+			healCooldown = HEAL_COOLDOWN;
+			patient.heal(6.0F);
+			level.sendParticles(ParticleTypes.HEART, patient.getX(), patient.getY(0.8), patient.getZ(), 4, 0.3, 0.3, 0.3, 0.02);
+			level.playSound(null, patient.getX(), patient.getY(), patient.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.0F, 1.5F);
+			this.swingForAttack(InteractionHand.MAIN_HAND);
+		}
+		return true;
+	}
+
+	// ------------------------------------------------------------------ shooting
+
+	private void tryShoot(ServerLevel level, LivingEntity target, boolean moving) {
+		Role role = role();
+		double dist = this.distanceTo(target);
+		if (shootCooldown > 0 || dist > role.range) {
+			return;
+		}
+		Vec3 eye = this.getEyePosition();
+		Vec3 aim = aimPoint(target).subtract(eye);
+		float wantedYaw = (float) (Mth.atan2(-aim.x, aim.z) * Mth.RAD_TO_DEG);
+		if (Math.abs(Mth.wrapDegrees(wantedYaw - this.getYHeadRot())) > 35.0F) {
+			return;
+		}
+		if (burstLeft <= 0) {
+			burstLeft = role.burst;
+		}
+		burstLeft--;
+		shootCooldown = burstLeft > 0 ? role.interval : role.pause + this.random.nextInt(7);
+
+		double spread = Math.toRadians(role.spread * (moving ? 1.6 : 1.0));
+		Vec3 dir = aim.normalize().add(
+			this.random.nextGaussian() * spread * 0.5, this.random.nextGaussian() * spread * 0.5, this.random.nextGaussian() * spread * 0.5).normalize();
+		Vec3 from = eye.add(dir.scale(0.7)).add(0, -0.25, 0);
+		Vec3 end = from.add(dir.scale(aim.length() + 1.0));
+		boolean hit = target.getBoundingBox().inflate(0.15).clip(from, end).isPresent();
+		if (hit) {
+			target.setInvulnerableTime(0);
+			target.hurtServer(level, ModDamageTypes.bullet(level, this), role.damage);
+			level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, target.getX(), target.getY(0.6), target.getZ(), 1, 0.1, 0.1, 0.1, 0.1);
+		}
+		this.swingForAttack(InteractionHand.MAIN_HAND);
+		level.sendParticles(ParticleTypes.SMOKE, from.x, from.y, from.z, 1, 0.02, 0.02, 0.02, 0.01);
+		level.sendParticles(ParticleTypes.FLAME, from.x, from.y, from.z, 1, 0, 0, 0, 0);
+		int steps = (int) Math.min(aim.length() / 3.0, 14);
+		for (int i = 1; i <= steps; i++) {
+			Vec3 p = from.add(dir.scale(i * 3.0));
+			level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+		}
+		level.playSound(null, from.x, from.y, from.z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.NEUTRAL, 1.2F, role.pitch + this.random.nextFloat() * 0.2F);
+		level.playSound(null, from.x, from.y, from.z, SoundEvents.GENERIC_EXPLODE, SoundSource.NEUTRAL, role == Role.SNIPER ? 0.5F : 0.2F, role == Role.SNIPER ? 1.4F : 2.0F);
+	}
+
+	// ------------------------------------------------------------------ interaction
+
+	@Override
+	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+		ItemStack held = player.getItemInHand(hand);
+		if (this.level() instanceof ServerLevel level && hand == InteractionHand.MAIN_HAND && !held.is(ModItems.COMMAND_TABLET)) {
+			if (player.isSecondaryUseActive() && held.isEmpty()) {
+				if (canCommand(player)) {
+					ItemStack item = new ItemStack(role().spawnItem());
+					if (!player.getInventory().add(item)) {
+						player.spawnAtLocation(level, item);
+					}
+					this.discard();
+				} else {
+					player.sendOverlayMessage(Component.translatable("message.militarymod.soldier_not_yours").withStyle(ChatFormatting.RED));
+				}
+				return InteractionResult.SUCCESS;
+			}
+			if (held.isEmpty()) {
+				sendStatus(player);
+				return InteractionResult.SUCCESS;
+			}
+		}
+		return super.mobInteract(player, hand);
+	}
+
+	public void sendStatus(Player player) {
+		Team t = team();
+		player.sendOverlayMessage(Component.translatable("message.militarymod.soldier_status",
+			t == null ? Component.empty() : t.displayName(),
+			Component.translatable("entity.militarymod.soldier." + role().getSerializedName()),
+			order.displayName(), (int) this.getHealth(), (int) this.getMaxHealth()).withStyle(ChatFormatting.WHITE));
+	}
+
+	// ------------------------------------------------------------------ misc
+
+	@Override
+	protected void dropEquipment(ServerLevel level) {
+		// soldiers keep their rifles
+	}
+
+	@Override
+	public boolean removeWhenFarAway(double distSqr) {
+		return false;
+	}
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		Team t = team();
+		if (t != null) {
+			output.putString("Team", t.getSerializedName());
+		}
+		output.putString("Role", role().getSerializedName());
+		output.putString("Order", order.getSerializedName());
+		if (owner != null) {
+			output.store("Owner", UUIDUtil.CODEC, owner);
+		}
+		if (focus != null) {
+			output.store("Focus", UUIDUtil.CODEC, focus);
+		}
+		if (anchor != null) {
+			output.store("Anchor", BlockPos.CODEC, anchor);
+		}
+		output.putInt("Radius", radius);
+		output.store("Route", BlockPos.CODEC.listOf(), List.copyOf(route));
+		output.putInt("RouteIndex", routeIndex);
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		Team t = Team.byName(input.getStringOr("Team", "red"));
+		float health = this.getHealth();
+		setup(t == null ? Team.RED : t, Role.byName(input.getStringOr("Role", "rifleman")));
+		this.setHealth(Math.min(health, this.getMaxHealth()));
+		order = Order.byName(input.getStringOr("Order", "idle"));
+		owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
+		focus = input.read("Focus", UUIDUtil.CODEC).orElse(null);
+		anchor = input.read("Anchor", BlockPos.CODEC).orElse(null);
+		radius = input.getIntOr("Radius", DEFAULT_GUARD_RADIUS);
+		route.clear();
+		input.read("Route", BlockPos.CODEC.listOf()).ifPresent(route::addAll);
+		routeIndex = input.getIntOr("RouteIndex", 0);
+	}
+}

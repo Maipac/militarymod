@@ -78,7 +78,7 @@ public class RadarStationBlockEntity extends BlockEntity {
 	/** Radar picture within {@link #RANGE} blocks of {@code c}, positions relative to it; {@code self} is left out. */
 	public static List<ModNetworking.RadarContact> scanAround(ServerLevel level, Vec3 c, @org.jspecify.annotations.Nullable Entity self) {
 		List<ModNetworking.RadarContact> out = new ArrayList<>();
-		for (Entity e : scanEntities(level, c, self, RANGE, MAX_CONTACTS)) {
+		for (Entity e : scanEntities(level, c, self, RANGE, MAX_CONTACTS, 160)) {
 			out.add(contact(e, c));
 		}
 		return out;
@@ -86,17 +86,23 @@ public class RadarStationBlockEntity extends BlockEntity {
 
 	/** Like {@link #scanAround} with entity ids, so contacts can be marked as targets. */
 	public static List<ModNetworking.TrackContact> scanTracks(ServerLevel level, Vec3 c, @org.jspecify.annotations.Nullable Entity self, double range, int max) {
+		return scanTracks(level, c, self, range, max, 160);
+	}
+
+	/** Like the above, for a radar that looks {@code below} blocks down (a high-flying aircraft). */
+	public static List<ModNetworking.TrackContact> scanTracks(ServerLevel level, Vec3 c, @org.jspecify.annotations.Nullable Entity self, double range, int max, int below) {
 		List<ModNetworking.TrackContact> out = new ArrayList<>();
-		for (Entity e : scanEntities(level, c, self, range, max)) {
+		for (Entity e : scanEntities(level, c, self, range, max, below)) {
 			out.add(new ModNetworking.TrackContact(e.getId(), contact(e, c)));
 		}
 		return out;
 	}
 
-	private static List<Entity> scanEntities(ServerLevel level, Vec3 c, @org.jspecify.annotations.Nullable Entity self, double range, int max) {
-		AABB box = new AABB(c.x - range, c.y - 160, c.z - range, c.x + range, c.y + 640, c.z + range);
+	private static List<Entity> scanEntities(ServerLevel level, Vec3 c, @org.jspecify.annotations.Nullable Entity self, double range, int max, int below) {
+		AABB box = new AABB(c.x - range, c.y - below, c.z - range, c.x + range, c.y + 640, c.z + range);
+		// a small radar signature shrinks the range at which an entity shows up
 		List<Entity> entities = level.getEntities(self, box, e -> e.isAlive() && radarType(e) >= 0 && e.getRootVehicle() != self
-			&& (e.getX() - c.x) * (e.getX() - c.x) + (e.getZ() - c.z) * (e.getZ() - c.z) <= range * range);
+			&& (e.getX() - c.x) * (e.getX() - c.x) + (e.getZ() - c.z) * (e.getZ() - c.z) <= Math.pow(de.militarymod.entity.Stealth.detectionRange(e, range), 2));
 		entities.sort(Comparator.comparingInt(RadarStationBlockEntity::radarType)
 			.thenComparingDouble(e -> (e.getX() - c.x) * (e.getX() - c.x) + (e.getZ() - c.z) * (e.getZ() - c.z)));
 		return entities.size() > max ? entities.subList(0, max) : entities;
@@ -132,6 +138,9 @@ public class RadarStationBlockEntity extends BlockEntity {
 		}
 		if (e instanceof Player p) {
 			return p.isSpectator() || p.getVehicle() != null ? -1 : TYPE_PLAYER;
+		}
+		if (e instanceof de.militarymod.entity.SoldierEntity) {
+			return TYPE_PLAYER;
 		}
 		if (e instanceof Enemy) {
 			return TYPE_HOSTILE;

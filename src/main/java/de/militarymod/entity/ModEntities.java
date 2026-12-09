@@ -15,11 +15,17 @@ public final class ModEntities {
 	public static final EntityType<ExplosiveProjectile> ARTILLERY_ROCKET = projectile("artillery_rocket", ExplosiveProjectile.Kind.ARTILLERY_ROCKET);
 	public static final EntityType<ExplosiveProjectile> TANK_SHELL = projectile("tank_shell", ExplosiveProjectile.Kind.TANK_SHELL);
 	public static final EntityType<ExplosiveProjectile> AIRCRAFT_BOMB = projectile("aircraft_bomb", ExplosiveProjectile.Kind.BOMB);
+	public static final EntityType<ExplosiveProjectile> GIANT_BOMB = projectile("giant_bomb", ExplosiveProjectile.Kind.GIANT_BOMB);
+	public static final EntityType<ExplosiveProjectile> INCENDIARY_BOMB = projectile("incendiary_bomb", ExplosiveProjectile.Kind.INCENDIARY_BOMB);
+	public static final EntityType<ExplosiveProjectile> BUNKER_BUSTER = projectile("bunker_buster", ExplosiveProjectile.Kind.BUNKER_BUSTER);
 	public static final EntityType<ExplosiveProjectile> BOFORS_SHELL = projectile("bofors_shell", ExplosiveProjectile.Kind.BOFORS);
 	public static final EntityType<ExplosiveProjectile> HOWITZER_SHELL = projectile("howitzer_shell", ExplosiveProjectile.Kind.HOWITZER);
 
 	public static final EntityType<GrenadeEntity> GRENADE = register("grenade",
 		EntityType.Builder.<GrenadeEntity>of(GrenadeEntity::new, MobCategory.MISC).noLootTable().sized(0.3F, 0.3F).clientTrackingRange(6).updateInterval(5));
+
+	public static final EntityType<SmokeGrenadeEntity> SMOKE_GRENADE = register("smoke_grenade",
+		EntityType.Builder.<SmokeGrenadeEntity>of(SmokeGrenadeEntity::new, MobCategory.MISC).noLootTable().sized(0.3F, 0.3F).clientTrackingRange(6).updateInterval(5));
 
 	public static final EntityType<TankEntity> TANK = register("tank",
 		EntityType.Builder.of(TankEntity::new, MobCategory.MISC).sized(3.0F, 1.9F).eyeHeight(1.6F).clientTrackingRange(10).updateInterval(1));
@@ -40,8 +46,20 @@ public final class ModEntities {
 
 	public static final EntityType<StrikeJetEntity> STRIKE_JET = register("strike_jet",
 		EntityType.Builder.of(StrikeJetEntity::new, MobCategory.MISC).sized(4.0F, 2.0F).eyeHeight(1.6F).clientTrackingRange(16).updateInterval(1).fireImmune());
+	public static final EntityType<SpyPlaneEntity> SPY_PLANE = register("spy_plane",
+		EntityType.Builder.of(SpyPlaneEntity::new, MobCategory.MISC).sized(4.0F, 2.0F).eyeHeight(1.6F).clientTrackingRange(16).updateInterval(1).fireImmune());
+	public static final EntityType<HeavyBomberEntity> HEAVY_BOMBER = register("heavy_bomber",
+		EntityType.Builder.of(HeavyBomberEntity::new, MobCategory.MISC).sized(6.0F, 3.0F).eyeHeight(2.4F).clientTrackingRange(24).updateInterval(1).fireImmune());
 	public static final EntityType<SamMissile> SAM_MISSILE = register("sam_missile",
 		EntityType.Builder.<SamMissile>of(SamMissile::new, MobCategory.MISC).noLootTable().noSave().sized(0.4F, 0.4F).clientTrackingRange(16).updateInterval(1).fireImmune());
+
+	public static final EntityType<DroneEntity> RECON_DRONE = register("recon_drone",
+		EntityType.Builder.of(DroneEntity::new, MobCategory.MISC).sized(0.6F, 0.3F).eyeHeight(0.15F).clientTrackingRange(10).updateInterval(1));
+	public static final EntityType<DroneEntity> KAMIKAZE_DRONE = register("kamikaze_drone",
+		EntityType.Builder.of(DroneEntity::new, MobCategory.MISC).sized(0.5F, 0.25F).eyeHeight(0.12F).clientTrackingRange(10).updateInterval(1));
+
+	public static final EntityType<SoldierEntity> SOLDIER = register("soldier",
+		EntityType.Builder.of(SoldierEntity::new, MobCategory.MISC).sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8).updateInterval(2));
 
 	private ModEntities() {}
 
@@ -61,5 +79,10 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(FIGHTER_JET, FighterJetEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(GUNSHIP, GunshipEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(STRIKE_JET, StrikeJetEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(SOLDIER, SoldierEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(SPY_PLANE, SpyPlaneEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(HEAVY_BOMBER, HeavyBomberEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(RECON_DRONE, DroneEntity.createAttributes(8.0));
+		FabricDefaultAttributeRegistry.register(KAMIKAZE_DRONE, DroneEntity.createAttributes(4.0));
 	}
 }

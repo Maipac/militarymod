@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "B": "minecraft:blaze_powder",
+    "F": "minecraft:fire_charge",
+    "T": "minecraft:tnt"
+  },
+  "pattern": [
+    "SBS",
+    "FTF",
+    "SFS"
+  ],
+  "result": {
+    "id": "militarymod:incendiary_bomb",
+    "count": 2
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:stone_pressure_plate",
+    "S": "militarymod:steel_ingot",
+    "T": "minecraft:tnt"
+  },
+  "pattern": [
+    "IPI",
+    "STS"
+  ],
+  "result": {
+    "id": "militarymod:landmine",
+    "count": 2
+  }
+}

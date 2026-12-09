@@ -139,6 +139,56 @@ public class FighterJetEntity extends Mob {
 		return throttle;
 	}
 
+	// Flight characteristics: subclasses (spy plane, bomber) fly differently.
+
+	protected double maxSpeed() {
+		return MAX_SPEED;
+	}
+
+	protected double takeoffSpeed() {
+		return TAKEOFF_SPEED;
+	}
+
+	/** Below this speed in the air the nose drops and the aircraft sinks. */
+	public double stallSpeed() {
+		return STALL_SPEED;
+	}
+
+	/** Multiplier for the turn rate. */
+	protected float agility() {
+		return 1.0F;
+	}
+
+	/** How far the nose may point up or down. */
+	protected float maxPitch() {
+		return 70.0F;
+	}
+
+	/** Whether fast flight at altitude leaves condensation trails. */
+	protected boolean leavesContrails() {
+		return true;
+	}
+
+	/** Pilot's eye in the cockpit at level flight (+Z = forward), relative to the aircraft's position. */
+	protected Vec3 pilotEye() {
+		return PILOT_EYE;
+	}
+
+	/** Point the renderer pitches and rolls the model around. */
+	protected Vec3 modelPivot() {
+		return MODEL_PIVOT;
+	}
+
+	/** Bullets only do this fraction of their damage. */
+	protected float bulletFactor() {
+		return 0.35F;
+	}
+
+	/** Engine sound volume scale (the spy plane is quiet). */
+	public float engineLoudness() {
+		return 1.0F;
+	}
+
 	public double speed() {
 		return speed;
 	}
@@ -223,10 +273,11 @@ public class FighterJetEntity extends Mob {
 	protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
 		// The renderer pitches and rolls the model around MODEL_PIVOT. Rotate the pilot's eye the same way so the
 		// camera stays in the cockpit instead of ending up inside the fuselage when the nose goes up or down.
-		Vec3 eye = PILOT_EYE.subtract(MODEL_PIVOT)
+		Vec3 pivot = modelPivot();
+		Vec3 eye = pilotEye().subtract(pivot)
 			.zRot(roll * Mth.DEG_TO_RAD)
 			.xRot(-this.getXRot() * Mth.DEG_TO_RAD)
-			.add(MODEL_PIVOT);
+			.add(pivot);
 		double eyeAboveSeat = passenger.getEyeHeight() - passenger.getVehicleAttachmentPoint(this).y;
 		return eye.subtract(0.0, eyeAboveSeat, 0.0).yRot(-this.getYRot() * Mth.DEG_TO_RAD);
 	}
@@ -304,31 +355,32 @@ public class FighterJetEntity extends Mob {
 			throttle = Math.max(0.0F, throttle - 0.03F);
 		}
 		// steering: turn towards where the pilot looks, rate limited
-		float rate = (float) (ground ? 3.0 : 2.0 + 3.0 * Math.min(1.0, speed / 1.2));
+		float rate = (float) (ground ? 3.0 : 2.0 + 3.0 * Math.min(1.0, speed / 1.2)) * agility();
 		float yaw = this.getYRot();
 		float dYaw = Mth.clamp(Mth.wrapDegrees(player.getYRot() - yaw), -rate, rate);
 		if (ground && speed < 0.05) {
 			dYaw = 0.0F;
 		}
 		float pitch = this.getXRot();
-		float wantedPitch = Mth.clamp(player.getXRot(), -60.0F, 60.0F);
+		float pitchLimit = Math.min(60.0F, maxPitch());
+		float wantedPitch = Mth.clamp(player.getXRot(), -pitchLimit, pitchLimit);
 		if (ground) {
 			// on the runway the nose can only come up once rotation speed is reached
-			wantedPitch = speed >= TAKEOFF_SPEED ? Math.min(0.0F, wantedPitch) : 0.0F;
+			wantedPitch = speed >= takeoffSpeed() ? Math.min(0.0F, wantedPitch) : 0.0F;
 		}
 		float dPitch = Mth.clamp(wantedPitch - pitch, -rate, rate);
-		if (!ground && speed < STALL_SPEED) {
+		if (!ground && speed < stallSpeed()) {
 			// stall: the nose drops
 			dPitch = Math.max(dPitch, 2.0F);
 		}
 		yaw += dYaw;
-		pitch = Mth.clamp(pitch + dPitch, -70.0F, 70.0F);
+		pitch = Mth.clamp(pitch + dPitch, -maxPitch(), maxPitch());
 		this.setYRot(yaw);
 		this.setXRot(pitch);
 		this.yBodyRot = this.yHeadRot = yaw;
 
 		// speed: thrust, drag and gravity along the flight path
-		double target = throttle * MAX_SPEED;
+		double target = throttle * maxSpeed();
 		speed += (target - speed) * (target > speed ? 0.025 : 0.012);
 		speed += Math.sin(pitch * Mth.DEG_TO_RAD) * 0.03;
 		if (ground) {
@@ -336,9 +388,9 @@ public class FighterJetEntity extends Mob {
 				speed *= input.z < 0 ? 0.88 : 0.97;
 			}
 			BlockPos below = BlockPos.containing(this.getX(), this.getY() - 0.2, this.getZ());
-			if (throttle > 0.5F && this.level().getBlockState(below).is(ModBlocks.CATAPULT) && speed < TAKEOFF_SPEED + 0.3) {
+			if (throttle > 0.5F && this.level().getBlockState(below).is(ModBlocks.CATAPULT) && speed < takeoffSpeed() + 0.3) {
 				// steam catapult
-				speed = TAKEOFF_SPEED + 0.35;
+				speed = takeoffSpeed() + 0.35;
 				throttle = Math.max(throttle, 0.8F);
 				for (int i = 0; i < 20; i++) {
 					this.level().addParticle(ParticleTypes.CLOUD, this.getX() + (this.random.nextDouble() - 0.5) * 3, this.getY() + 0.2,
@@ -347,14 +399,14 @@ public class FighterJetEntity extends Mob {
 				this.level().playLocalSound(this.getX(), this.getY(), this.getZ(), SoundEvents.PISTON_EXTEND, SoundSource.NEUTRAL, 2.0F, 0.5F, false);
 			}
 		}
-		speed = Mth.clamp(speed, 0.0, MAX_SPEED * 1.25);
+		speed = Mth.clamp(speed, 0.0, maxSpeed() * 1.25);
 
 		Vec3 dir = Vec3.directionFromRotation(pitch, yaw);
 		Vec3 motion = dir.scale(speed);
 		if (ground && pitch >= 0.0F) {
 			motion = new Vec3(motion.x, -0.08, motion.z);
-		} else if (!ground && speed < STALL_SPEED) {
-			motion = motion.add(0, -(STALL_SPEED - speed) * 1.6 - 0.04, 0);
+		} else if (!ground && speed < stallSpeed()) {
+			motion = motion.add(0, -(stallSpeed() - speed) * 1.6 - 0.04, 0);
 		}
 		double vyBefore = lastVy;
 		this.setDeltaMovement(motion);
@@ -566,7 +618,7 @@ public class FighterJetEntity extends Mob {
 				Vec3 right = new Vec3(0.3, 0, 0).yRot(-this.getYRot() * Mth.DEG_TO_RAD);
 				this.level().addParticle(ParticleTypes.SMOKE, back.x + right.x, back.y, back.z + right.z, 0, 0, 0);
 				this.level().addParticle(ParticleTypes.SMOKE, back.x - right.x, back.y, back.z - right.z, 0, 0, 0);
-				if (clientSpeed > 1.6 && this.getY() > 120) {
+				if (leavesContrails() && clientSpeed > 1.6 && this.getY() > 120) {
 					Vec3 tip = new Vec3(2.2, 0, 0).yRot(-this.getYRot() * Mth.DEG_TO_RAD);
 					this.level().addParticle(ParticleTypes.CLOUD, back.x + tip.x, back.y, back.z + tip.z, 0, 0, 0);
 					this.level().addParticle(ParticleTypes.CLOUD, back.x - tip.x, back.y, back.z - tip.z, 0, 0, 0);
@@ -580,7 +632,7 @@ public class FighterJetEntity extends Mob {
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
 		if (source.is(ModDamageTypes.BULLET)) {
-			damage *= 0.35F;
+			damage *= bulletFactor();
 		}
 		return super.hurtServer(level, source, damage);
 	}

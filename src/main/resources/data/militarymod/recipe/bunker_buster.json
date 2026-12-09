@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "D": "minecraft:diamond",
+    "T": "minecraft:tnt",
+    "I": "minecraft:iron_block",
+    "G": "minecraft:gunpowder"
+  },
+  "pattern": [
+    "SDS",
+    "STS",
+    "IGI"
+  ],
+  "result": {
+    "id": "militarymod:bunker_buster",
+    "count": 1
+  }
+}

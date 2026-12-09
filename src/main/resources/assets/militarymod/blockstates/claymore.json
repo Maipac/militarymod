@@ -1,0 +1,84 @@
+{
+  "variants": {
+    "facing=north,team=none": {
+      "model": "militarymod:block/claymore_none",
+      "y": 0
+    },
+    "facing=north,team=red": {
+      "model": "militarymod:block/claymore_red",
+      "y": 0
+    },
+    "facing=north,team=blue": {
+      "model": "militarymod:block/claymore_blue",
+      "y": 0
+    },
+    "facing=north,team=green": {
+      "model": "militarymod:block/claymore_green",
+      "y": 0
+    },
+    "facing=north,team=yellow": {
+      "model": "militarymod:block/claymore_yellow",
+      "y": 0
+    },
+    "facing=east,team=none": {
+      "model": "militarymod:block/claymore_none",
+      "y": 90
+    },
+    "facing=east,team=red": {
+      "model": "militarymod:block/claymore_red",
+      "y": 90
+    },
+    "facing=east,team=blue": {
+      "model": "militarymod:block/claymore_blue",
+      "y": 90
+    },
+    "facing=east,team=green": {
+      "model": "militarymod:block/claymore_green",
+      "y": 90
+    },
+    "facing=east,team=yellow": {
+      "model": "militarymod:block/claymore_yellow",
+      "y": 90
+    },
+    "facing=south,team=none": {
+      "model": "militarymod:block/claymore_none",
+      "y": 180
+    },
+    "facing=south,team=red": {
+      "model": "militarymod:block/claymore_red",
+      "y": 180
+    },
+    "facing=south,team=blue": {
+      "model": "militarymod:block/claymore_blue",
+      "y": 180
+    },
+    "facing=south,team=green": {
+      "model": "militarymod:block/claymore_green",
+      "y": 180
+    },
+    "facing=south,team=yellow": {
+      "model": "militarymod:block/claymore_yellow",
+      "y": 180
+    },
+    "facing=west,team=none": {
+      "model": "militarymod:block/claymore_none",
+      "y": 270
+    },
+    "facing=west,team=red": {
+      "model": "militarymod:block/claymore_red",
+      "y": 270
+    },
+    "facing=west,team=blue": {
+      "model": "militarymod:block/claymore_blue",
+      "y": 270
+    },
+    "facing=west,team=green": {
+      "model": "militarymod:block/claymore_green",
+      "y": 270
+    },
+    "facing=west,team=yellow": {
+      "model": "militarymod:block/claymore_yellow",
+      "y": 270
+    }
+  }
+}

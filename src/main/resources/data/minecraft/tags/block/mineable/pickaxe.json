@@ -12,6 +12,7 @@
     "militarymod:radar_station",
     "militarymod:satellite_terminal",
     "militarymod:catapult",
-    "militarymod:sam_site"
+    "militarymod:sam_site",
+    "militarymod:landmine"
   ]
 }

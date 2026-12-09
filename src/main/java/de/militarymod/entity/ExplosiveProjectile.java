@@ -25,7 +25,16 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 		TANK_SHELL(3.0F, 30.0F, 0.01, 200),
 		BOMB(5.0F, 30.0F, BOMB_GRAVITY, 600),
 		BOFORS(2.2F, 14.0F, 0.005, 100),
-		HOWITZER(5.5F, 40.0F, 0.012, 160);
+		HOWITZER(5.5F, 40.0F, 0.012, 160),
+		/** The heavy bomber's bombs: a huge crater, a sea of fire, and one that digs in first. */
+		GIANT_BOMB(10.0F, 90.0F, BOMB_GRAVITY, 600),
+		INCENDIARY_BOMB(3.0F, 20.0F, BOMB_GRAVITY, 600),
+		BUNKER_BUSTER(7.0F, 60.0F, BOMB_GRAVITY, 600);
+
+		/** Dropped from aircraft: falls with bomb ballistics and goes off on the water surface. */
+		public boolean isBomb() {
+			return this == BOMB || this == GIANT_BOMB || this == INCENDIARY_BOMB || this == BUNKER_BUSTER;
+		}
 
 		final float power;
 		final float directDamage;
@@ -48,6 +57,7 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 
 	private int targetId = -1;
 	private double guidedSpeed = 2.0;
+	private Vec3 impactDirection = new Vec3(0, -1, 0);
 
 	public ExplosiveProjectile(EntityType<? extends ExplosiveProjectile> type, Level level, Kind kind) {
 		super(type, level);
@@ -69,6 +79,9 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 		if (t == ModEntities.AIRCRAFT_BOMB) return Kind.BOMB;
 		if (t == ModEntities.BOFORS_SHELL) return Kind.BOFORS;
 		if (t == ModEntities.HOWITZER_SHELL) return Kind.HOWITZER;
+		if (t == ModEntities.GIANT_BOMB) return Kind.GIANT_BOMB;
+		if (t == ModEntities.INCENDIARY_BOMB) return Kind.INCENDIARY_BOMB;
+		if (t == ModEntities.BUNKER_BUSTER) return Kind.BUNKER_BUSTER;
 		return Kind.ROCKET;
 	}
 
@@ -87,6 +100,9 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 			case BOMB -> ModItems.AIRCRAFT_BOMB;
 			case BOFORS -> ModItems.BOFORS_SHELL;
 			case HOWITZER -> ModItems.HOWITZER_SHELL;
+			case GIANT_BOMB -> ModItems.GIANT_BOMB;
+			case INCENDIARY_BOMB -> ModItems.INCENDIARY_BOMB;
+			case BUNKER_BUSTER -> ModItems.BUNKER_BUSTER;
 		};
 	}
 
@@ -97,7 +113,7 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 
 	@Override
 	protected float getAirDrag() {
-		return kind() == Kind.BOMB ? BOMB_DRAG : SHELL_DRAG;
+		return kind().isBomb() ? BOMB_DRAG : SHELL_DRAG;
 	}
 
 	@Override
@@ -118,12 +134,12 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 			Vec3 v = this.getDeltaMovement();
 			Vec3 back = this.position().subtract(v.scale(0.5));
 			this.level().addParticle(ParticleTypes.LARGE_SMOKE, back.x, back.y, back.z, 0, 0.02, 0);
-			if (kind() != Kind.TANK_SHELL && kind() != Kind.BOMB && kind() != Kind.BOFORS && kind() != Kind.HOWITZER) {
+			if (kind() != Kind.TANK_SHELL && !kind().isBomb() && kind() != Kind.BOFORS && kind() != Kind.HOWITZER) {
 				this.level().addParticle(ParticleTypes.FLAME, back.x, back.y, back.z, -v.x * 0.1, -v.y * 0.1, -v.z * 0.1);
 			}
 		} else if (this.tickCount > kind().maxLife) {
 			detonate();
-		} else if (kind() == Kind.BOMB && this.isInWater()) {
+		} else if (kind().isBomb() && this.isInWater()) {
 			// bombs go off on the water surface instead of sinking silently to the sea floor
 			if (this.level() instanceof ServerLevel server) {
 				server.sendParticles(ParticleTypes.SPLASH, this.getX(), this.getY() + 0.5, this.getZ(), 80, 2.0, 0.6, 2.0, 0.4);
@@ -147,17 +163,33 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 
 	@Override
 	protected void onHit(HitResult hit) {
+		// remember the way it came in: bunker busters dig along it
+		Vec3 v = this.getDeltaMovement();
+		if (v.lengthSqr() > 1.0E-6) {
+			impactDirection = v.normalize();
+		}
 		super.onHit(hit);
 		if (!this.level().isClientSide()) {
-			detonate();
+			detonate(hit.getType() == HitResult.Type.BLOCK);
 		}
 	}
 
 	private void detonate() {
+		detonate(false);
+	}
+
+	private void detonate(boolean hitBlock) {
 		if (this.isRemoved()) {
 			return;
 		}
-		this.level().explode(this, this.getX(), this.getY(), this.getZ(), kind().power, false, Level.ExplosionInteraction.MOB);
+		if (this.level() instanceof ServerLevel server) {
+			switch (kind()) {
+				case GIANT_BOMB -> BombEffects.giant(server, this);
+				case INCENDIARY_BOMB -> BombEffects.incendiary(server, this);
+				case BUNKER_BUSTER -> BombEffects.bunkerBuster(server, this, hitBlock, impactDirection);
+				default -> server.explode(this, this.getX(), this.getY(), this.getZ(), kind().power, false, Level.ExplosionInteraction.MOB);
+			}
+		}
 		this.discard();
 	}
 

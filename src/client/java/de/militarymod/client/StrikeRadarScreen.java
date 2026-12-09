@@ -1,6 +1,8 @@
 package de.militarymod.client;
 
 import de.militarymod.block.RadarStationBlockEntity;
+import de.militarymod.entity.FighterJetEntity;
+import de.militarymod.entity.SpyPlaneEntity;
 import de.militarymod.entity.StrikeJetEntity;
 import de.militarymod.network.ModNetworking;
 import java.util.List;
@@ -22,11 +24,14 @@ import org.jspecify.annotations.Nullable;
  */
 public class StrikeRadarScreen extends Screen {
 	private static final int PANEL_W = 160;
-	private static final double RANGE = StrikeJetEntity.RADAR_RANGE;
+	private final double range;
+	private final boolean spy;
 	private int ticks;
 
-	public StrikeRadarScreen() {
-		super(Component.translatable("screen.militarymod.strike_radar"));
+	public StrikeRadarScreen(FighterJetEntity jet) {
+		super(Component.translatable(jet instanceof SpyPlaneEntity ? "screen.militarymod.spy_radar" : "screen.militarymod.strike_radar"));
+		this.range = StrikeRadar.range(jet);
+		this.spy = jet instanceof SpyPlaneEntity;
 	}
 
 	private int size() {
@@ -41,28 +46,28 @@ public class StrikeRadarScreen extends Screen {
 		return (this.height - size()) / 2 + 6;
 	}
 
-	private @Nullable StrikeJetEntity jet() {
+	private @Nullable FighterJetEntity jet() {
 		Minecraft mc = Minecraft.getInstance();
-		return mc.player != null && mc.player.getVehicle() instanceof StrikeJetEntity j ? j : null;
+		return mc.player != null && mc.player.getVehicle() instanceof FighterJetEntity j && StrikeRadar.isRadarJet(j) ? j : null;
 	}
 
 	/** Centre of the picture: the map's centre once it is built, else the jet. */
 	private double viewX() {
-		StrikeJetEntity j = jet();
+		FighterJetEntity j = jet();
 		return RadarMap.ready ? RadarMap.cx : j != null ? j.getX() : 0.0;
 	}
 
 	private double viewZ() {
-		StrikeJetEntity j = jet();
+		FighterJetEntity j = jet();
 		return RadarMap.ready ? RadarMap.cz : j != null ? j.getZ() : 0.0;
 	}
 
 	private int sx(double x) {
-		return left() + (int) Math.round((x - viewX() + RANGE) / (2.0 * RANGE) * size());
+		return left() + (int) Math.round((x - viewX() + range) / (2.0 * range) * size());
 	}
 
 	private int sy(double z) {
-		return top() + (int) Math.round((z - viewZ() + RANGE) / (2.0 * RANGE) * size());
+		return top() + (int) Math.round((z - viewZ() + range) / (2.0 * range) * size());
 	}
 
 	private boolean inside(int x, int y) {
@@ -74,14 +79,22 @@ public class StrikeRadarScreen extends Screen {
 		int l = left() + size() + 12;
 		int bottom = top() + size();
 		Minecraft mc = Minecraft.getInstance();
-		this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.strike_radar.fire"), b -> {
-			StrikeJetEntity j = jet();
-			if (j != null && !StrikeRadar.marks.isEmpty()) {
-				StrikeRadar.fireNext(mc, j);
-			}
-		}).bounds(l, bottom - 86, PANEL_W, 20).build());
-		this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.strike_radar.salvo"), b -> StrikeRadar.salvo(mc))
-			.bounds(l, bottom - 64, PANEL_W, 20).build());
+		if (spy) {
+			this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.spy_radar.designate"), b -> {
+				FighterJetEntity j = jet();
+				if (j != null && !StrikeRadar.marks.isEmpty()) {
+					StrikeRadar.designateSelected(mc, j);
+				}
+			}).bounds(l, bottom - 64, PANEL_W, 20).build());
+		} else {
+			this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.strike_radar.fire"), b -> {
+				if (jet() instanceof StrikeJetEntity j && !StrikeRadar.marks.isEmpty()) {
+					StrikeRadar.fireNext(mc, j);
+				}
+			}).bounds(l, bottom - 86, PANEL_W, 20).build());
+			this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.strike_radar.salvo"), b -> StrikeRadar.salvo(mc))
+				.bounds(l, bottom - 64, PANEL_W, 20).build());
+		}
 		this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.strike_radar.clear"), b -> StrikeRadar.clear())
 			.bounds(l, bottom - 42, PANEL_W, 20).build());
 		this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> this.onClose())
@@ -128,6 +141,14 @@ public class StrikeRadarScreen extends Screen {
 		if (event.button() != 0) {
 			return true;
 		}
+		// an existing mark: select it
+		for (int i = 0; i < StrikeRadar.marks.size(); i++) {
+			Vec3 p = StrikeRadar.marks.get(i).pos;
+			if (Math.abs(sx(p.x) - mx) <= 5 && Math.abs(sy(p.z) - my) <= 5) {
+				StrikeRadar.select(i);
+				return true;
+			}
+		}
 		// a contact under the cursor
 		ModNetworking.TrackContact best = null;
 		double bestD = 6.0 * 6.0;
@@ -154,8 +175,8 @@ public class StrikeRadarScreen extends Screen {
 			}
 		}
 		// a point on the ground
-		double x = viewX() - RANGE + (mx - left() + 0.5) / size() * 2.0 * RANGE;
-		double z = viewZ() - RANGE + (my - top() + 0.5) / size() * 2.0 * RANGE;
+		double x = viewX() - range + (mx - left() + 0.5) / size() * 2.0 * range;
+		double z = viewZ() - range + (my - top() + 0.5) / size() * 2.0 * range;
 		double y = Double.NaN;
 		if (mc.level != null && mc.level.hasChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4)) {
 			y = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
@@ -170,7 +191,7 @@ public class StrikeRadarScreen extends Screen {
 		int left = left();
 		int top = top();
 		float time = ticks + a;
-		StrikeJetEntity jet = jet();
+		FighterJetEntity jet = jet();
 		ModNetworking.StrikeRadarPayload data = StrikeRadar.data;
 
 		g.fill(left - 4, top - 18, left + size + 4 + 12 + PANEL_W + 4, top + size + 4, 0xE0081008);
@@ -181,12 +202,12 @@ public class StrikeRadarScreen extends Screen {
 			g.centeredText(this.font, Component.translatable("screen.militarymod.strike_radar.mapping"), left + size / 2, top + size / 2 - 4, 0xFF60FF60);
 		}
 		// grid every 64 blocks
-		double step = 64.0;
-		for (double gx = Math.ceil((viewX() - RANGE) / step) * step; gx <= viewX() + RANGE; gx += step) {
+		double step = spy ? 128.0 : 64.0;
+		for (double gx = Math.ceil((viewX() - range) / step) * step; gx <= viewX() + range; gx += step) {
 			int x = sx(gx);
 			g.fill(x, top, x + 1, top + size, 0x4040FF60);
 		}
-		for (double gz = Math.ceil((viewZ() - RANGE) / step) * step; gz <= viewZ() + RANGE; gz += step) {
+		for (double gz = Math.ceil((viewZ() - range) / step) * step; gz <= viewZ() + range; gz += step) {
 			int y = sy(gz);
 			g.fill(left, y, left + size, y + 1, 0x4040FF60);
 		}
@@ -201,7 +222,7 @@ public class StrikeRadarScreen extends Screen {
 				int px = sx(ex);
 				int py = sy(ez);
 				int color = StrikeRadar.emitterColor(e);
-				circle(g, px, py, (int) Math.round(e.radius() / (2.0 * RANGE) * size), (color & 0x00FFFFFF) | 0x90000000, true);
+				circle(g, px, py, (int) Math.round(e.radius() / (2.0 * range) * size), (color & 0x00FFFFFF) | 0x90000000, true);
 				if (inside(px, py)) {
 					g.fill(px - 3, py - 3, px + 4, py + 4, 0xFF000000);
 					g.fill(px - 2, py - 2, px + 3, py + 3, color);
@@ -270,18 +291,27 @@ public class StrikeRadarScreen extends Screen {
 				g.fill(px - (int) Math.round(fz * i), py + (int) Math.round(fx * i), px - (int) Math.round(fz * i) + 1, py + (int) Math.round(fx * i) + 1, 0xFFFFFFFF);
 			}
 			// reach of the missiles
-			circle(g, px, py, (int) Math.round(StrikeJetEntity.MAX_TARGET_RANGE / (2.0 * RANGE) * size), 0x50FFFFFF, true);
+			if (!spy) circle(g, px, py, (int) Math.round(StrikeJetEntity.MAX_TARGET_RANGE / (2.0 * range) * size), 0x50FFFFFF, true);
 		}
 
 		// title and side panel
-		g.text(this.font, Component.translatable("screen.militarymod.strike_radar.title", (int) RANGE), left, top - 14, 0xFF60FF60, false);
+		g.text(this.font, Component.translatable(spy ? "screen.militarymod.spy_radar.title" : "screen.militarymod.strike_radar.title", (int) range), left, top - 14, 0xFF60FF60, false);
 		int l = left + size + 12;
 		int y = top;
-		int missiles = jet != null ? jet.missiles() : 0;
-		g.text(this.font, Component.translatable("screen.militarymod.strike_radar.missiles", missiles, StrikeJetEntity.MAX_MISSILES), l, y,
-			missiles > 0 ? 0xFFFFFFFF : 0xFFFF5050, false);
+		if (jet instanceof StrikeJetEntity strike) {
+			int missiles = strike.missiles();
+			g.text(this.font, Component.translatable("screen.militarymod.strike_radar.missiles", missiles, StrikeJetEntity.MAX_MISSILES), l, y,
+				missiles > 0 ? 0xFFFFFFFF : 0xFFFF5050, false);
+		} else {
+			var designator = mc().player != null ? de.militarymod.item.TargetDesignatorItem.find(mc().player) : null;
+			net.minecraft.core.BlockPos held = designator != null ? designator.get(de.militarymod.ModComponents.TARGET) : null;
+			Component line = designator == null ? Component.translatable("screen.militarymod.spy_radar.no_designator")
+				: held == null ? Component.translatable("screen.militarymod.spy_radar.designator_empty")
+				: Component.translatable("screen.militarymod.spy_radar.designator", held.getX(), held.getZ());
+			g.text(this.font, this.font.plainSubstrByWidth(line.getString(), PANEL_W), l, y, designator != null ? 0xFF60FF60 : 0xFFFF5050, false);
+		}
 		y += 14;
-		g.text(this.font, Component.translatable("screen.militarymod.strike_radar.marks"), l, y, 0xFF60FF60, false);
+		g.text(this.font, Component.translatable(spy ? "screen.militarymod.spy_radar.marks" : "screen.militarymod.strike_radar.marks"), l, y, 0xFF60FF60, false);
 		y += 11;
 		if (StrikeRadar.marks.isEmpty()) {
 			g.text(this.font, Component.translatable("screen.militarymod.strike_radar.no_marks"), l, y, 0xFF909090, false);
@@ -297,7 +327,7 @@ public class StrikeRadarScreen extends Screen {
 			y += 10;
 		}
 		y += 6;
-		for (var hintLine : this.font.split(Component.translatable("screen.militarymod.strike_radar.hint"), PANEL_W)) {
+		for (var hintLine : this.font.split(Component.translatable(spy ? "screen.militarymod.spy_radar.hint" : "screen.militarymod.strike_radar.hint"), PANEL_W)) {
 			if (y > top + size - 100) {
 				break;
 			}
@@ -308,6 +338,10 @@ public class StrikeRadarScreen extends Screen {
 		if (hover != null) {
 			g.setTooltipForNextFrame(hover, mouseX, mouseY);
 		}
+	}
+
+	private static Minecraft mc() {
+		return Minecraft.getInstance();
 	}
 
 	private void circle(GuiGraphicsExtractor g, int cx, int cy, int r, int color, boolean clip) {

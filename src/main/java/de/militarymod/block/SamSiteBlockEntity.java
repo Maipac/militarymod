@@ -4,6 +4,7 @@ import de.militarymod.entity.FighterJetEntity;
 import de.militarymod.entity.GunshipEntity;
 import de.militarymod.entity.Guidance;
 import de.militarymod.entity.SamMissile;
+import de.militarymod.entity.Stealth;
 import de.militarymod.network.ModNetworking;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -193,7 +194,8 @@ public class SamSiteBlockEntity extends BlockEntity {
 		Vec3 site = be.launcher();
 		double dx = current.getX() - site.x;
 		double dz = current.getZ() - site.z;
-		if (be.lockTicks >= LOCK_TICKS && be.cooldown <= 0 && dx * dx + dz * dz <= ENGAGE_RANGE * ENGAGE_RANGE) {
+		double engage = Stealth.detectionRange(current, ENGAGE_RANGE);
+		if (be.lockTicks >= Stealth.lockTicks(current, LOCK_TICKS) && be.cooldown <= 0 && dx * dx + dz * dz <= engage * engage) {
 			be.fire(server, current);
 		}
 	}
@@ -231,7 +233,8 @@ public class SamSiteBlockEntity extends BlockEntity {
 		Vec3 c = Guidance.center(e);
 		double dx = c.x - site.x;
 		double dz = c.z - site.z;
-		if (dx * dx + dz * dz > SEARCH_RANGE * SEARCH_RANGE || c.y < site.y + 4) {
+		double search = Stealth.detectionRange(e, SEARCH_RANGE);
+		if (dx * dx + dz * dz > search * search || c.y < site.y + 4) {
 			return false;
 		}
 		if (isAircraft(e)) {
@@ -267,11 +270,13 @@ public class SamSiteBlockEntity extends BlockEntity {
 			return false;
 		}
 		Player ownerPlayer = level.getPlayerByUUID(owner);
+		de.militarymod.team.Team ownerTeam = de.militarymod.team.Teams.ofPlayer(level.getServer(), owner);
 		List<Entity> people = new ArrayList<>();
 		people.add(e);
 		e.getIndirectPassengers().forEach(people::add);
 		for (Entity p : people) {
-			if (p instanceof Player player && (player.getUUID().equals(owner) || ownerPlayer != null && player.isAlliedTo(ownerPlayer))) {
+			if (p instanceof Player player && (player.getUUID().equals(owner) || ownerPlayer != null && player.isAlliedTo(ownerPlayer)
+				|| de.militarymod.team.Teams.isFriend(ownerTeam, player))) {
 				return true;
 			}
 		}

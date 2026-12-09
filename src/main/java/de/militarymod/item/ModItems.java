@@ -82,6 +82,29 @@ public final class ModItems {
 	public static final Item STRIKE_JET = register("strike_jet", p -> new JetItem(() -> de.militarymod.entity.ModEntities.STRIKE_JET, "strike_jet", 5, p),
 		new Item.Properties().rarity(Rarity.EPIC));
 
+	// --- v1.5: teams, soldiers, mines
+	public static final Item TEAM_BADGE = register("team_badge", TeamBadgeItem::new, new Item.Properties().rarity(Rarity.UNCOMMON));
+	public static final Item COMMAND_TABLET = register("command_tablet", CommandTabletItem::new, new Item.Properties().rarity(Rarity.RARE));
+	public static final Item SOLDIER_RIFLEMAN = register("soldier_rifleman", p -> new SoldierItem(de.militarymod.entity.SoldierEntity.Role.RIFLEMAN, p), new Item.Properties().rarity(Rarity.UNCOMMON));
+	public static final Item SOLDIER_GUNNER = register("soldier_gunner", p -> new SoldierItem(de.militarymod.entity.SoldierEntity.Role.GUNNER, p), new Item.Properties().rarity(Rarity.UNCOMMON));
+	public static final Item SOLDIER_SNIPER = register("soldier_sniper", p -> new SoldierItem(de.militarymod.entity.SoldierEntity.Role.SNIPER, p), new Item.Properties().rarity(Rarity.RARE));
+	public static final Item SOLDIER_MEDIC = register("soldier_medic", p -> new SoldierItem(de.militarymod.entity.SoldierEntity.Role.MEDIC, p), new Item.Properties().rarity(Rarity.UNCOMMON));
+
+	public static final Item SPY_PLANE = register("spy_plane", p -> new JetItem(() -> de.militarymod.entity.ModEntities.SPY_PLANE, "spy_plane", 5, p),
+		new Item.Properties().rarity(Rarity.EPIC));
+
+	public static final Item HEAVY_BOMBER = register("heavy_bomber", p -> new JetItem(() -> de.militarymod.entity.ModEntities.HEAVY_BOMBER, "heavy_bomber", 5, p),
+		new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item GIANT_BOMB = register("giant_bomb", p -> new TooltipItem(p, "giant_bomb", 1), new Item.Properties().stacksTo(8).rarity(Rarity.RARE));
+	public static final Item INCENDIARY_BOMB = register("incendiary_bomb", p -> new TooltipItem(p, "incendiary_bomb", 1), new Item.Properties().stacksTo(8).rarity(Rarity.RARE));
+	public static final Item BUNKER_BUSTER = register("bunker_buster", p -> new TooltipItem(p, "bunker_buster", 1), new Item.Properties().stacksTo(8).rarity(Rarity.RARE));
+
+	public static final Item SMOKE_GRENADE = register("smoke_grenade",
+		p -> new GrenadeItem(p, de.militarymod.entity.SmokeGrenadeEntity::new), new Item.Properties().rarity(Rarity.UNCOMMON));
+	public static final Item RECON_DRONE = register("recon_drone", p -> new DroneItem(false, p), new Item.Properties().rarity(Rarity.UNCOMMON));
+	public static final Item KAMIKAZE_DRONE = register("kamikaze_drone", p -> new DroneItem(true, p), new Item.Properties().rarity(Rarity.RARE));
+	public static final Item DETONATOR = register("detonator", DetonatorItem::new, new Item.Properties().rarity(Rarity.RARE));
+
 	public static final ResourceKey<CreativeModeTab> TAB_KEY = ResourceKey.create(Registries.CREATIVE_MODE_TAB, MilitaryMod.id("arsenal"));
 
 	private ModItems() {}

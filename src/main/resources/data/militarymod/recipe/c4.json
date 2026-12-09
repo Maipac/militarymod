@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "G": "minecraft:gunpowder",
+    "T": "minecraft:tnt",
+    "E": "militarymod:electronics"
+  },
+  "pattern": [
+    "SGS",
+    "TET",
+    "SGS"
+  ],
+  "result": {
+    "id": "militarymod:c4",
+    "count": 2
+  }
+}

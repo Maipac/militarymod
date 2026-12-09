@@ -34,6 +34,22 @@ public class TargetDesignatorItem extends Item {
 		super(properties);
 	}
 
+	/** The target designator the player carries: in hand first, then anywhere in the inventory, then the offhand. */
+	public static @org.jspecify.annotations.Nullable ItemStack find(Player player) {
+		if (player.getMainHandItem().is(ModItems.TARGET_DESIGNATOR)) {
+			return player.getMainHandItem();
+		}
+		for (ItemStack s : player.getInventory().getNonEquipmentItems()) {
+			if (s.is(ModItems.TARGET_DESIGNATOR)) {
+				return s;
+			}
+		}
+		if (player.getOffhandItem().is(ModItems.TARGET_DESIGNATOR)) {
+			return player.getOffhandItem();
+		}
+		return null;
+	}
+
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		player.startUsingItem(hand);

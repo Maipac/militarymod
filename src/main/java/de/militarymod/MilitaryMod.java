@@ -28,11 +28,14 @@ public class MilitaryMod implements ModInitializer {
 		de.militarymod.structure.ModStructures.init();
 		de.militarymod.missile.SatelliteScanner.init();
 		de.militarymod.missile.Emitters.init();
+		de.militarymod.team.TeamCommand.init();
 
 		ServerTickEvents.END_SERVER_TICK.register(ArtilleryStrikes::tick);
 		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.missile.MissileStrikes::tick);
 		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.missile.NuclearBlast::tick);
 		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.missile.SatelliteScanner::tick);
+		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.entity.SmokeScreens::tick);
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> de.militarymod.entity.SmokeScreens.clear());
 
 		// Crew inside a tank is protected: damage is passed on to the (armoured) tank instead.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
