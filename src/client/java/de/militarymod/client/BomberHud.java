@@ -22,7 +22,7 @@ final class BomberHud {
 		boolean stall = jet.speed() < jet.stallSpeed() && airborne;
 		Component flight = Component.translatable("hud.militarymod.bomber", (int) Math.round(jet.speed() * 72.0), (int) jet.getY(),
 			Math.round(jet.throttle() * 100), (int) jet.getHealth(), (int) jet.getMaxHealth());
-		box(g, mc, flight, (w - mc.font.width(flight)) / 2, h - 72, stall ? 0xFFFF5050 : 0xFF60E0FF);
+		box(g, mc, flight, (w - mc.font.width(flight)) / 2, h - 96, stall ? 0xFFFF5050 : 0xFF60E0FF);
 
 		// the bay: one entry per kind of bomb, the selected one highlighted
 		Component[] entries = new Component[HeavyBomberEntity.KINDS];
@@ -33,7 +33,7 @@ final class BomberHud {
 			total += mc.font.width(entries[k]) + 14;
 		}
 		int x = (w - total) / 2 + 7;
-		int y = h - 88;
+		int y = h - 112;
 		g.fill(x - 7, y - 3, x + total - 7, y + 11, 0x90000000);
 		for (int k = 0; k < entries.length; k++) {
 			int color = jet.count(k) <= 0 ? 0xFFFF5050 : jet.selected() == k ? 0xFFFFE040 : 0xFFB0B0B0;

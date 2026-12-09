@@ -66,9 +66,11 @@ final class DroneHud {
 		box(g, mc, Component.translatable("hud.militarymod.drone.battery", batteryPercent), 8, 8, bcol);
 		box(g, mc, Component.translatable("hud.militarymod.drone.signal", (int) Math.round(signal * 100)), 8, 24, signal < 0.35 ? 0xFFFF5050 : 0xFF60E0FF);
 		box(g, mc, Component.translatable("hud.militarymod.drone.flight", (int) drone.getY(), speed, (int) dist), 8, 40, 0xFFE0E0E0);
-		Component keys = Component.translatable(kamikaze ? "hud.militarymod.drone.keys_kamikaze" : "hud.militarymod.drone.keys_recon",
+		Component keys1 = Component.translatable("hud.militarymod.drone.keys_fly");
+		Component keys2 = Component.translatable(kamikaze ? "hud.militarymod.drone.keys_kamikaze" : "hud.militarymod.drone.keys_recon",
 			MilitaryModClient.reloadKey.getTranslatedKeyMessage());
-		g.text(mc.font, keys, (w - mc.font.width(keys)) / 2, h - 14, 0xFFC0C0C0, true);
+		g.text(mc.font, keys1, (w - mc.font.width(keys1)) / 2, h - 26, 0xFFC0C0C0, true);
+		g.text(mc.font, keys2, (w - mc.font.width(keys2)) / 2, h - 14, 0xFFC0C0C0, true);
 		if (kamikaze) {
 			Component arm = Component.translatable("hud.militarymod.drone.warhead");
 			g.centeredText(mc.font, arm, w / 2, 30, 0xFFFF5050);

@@ -97,6 +97,8 @@ public class DroneEntity extends Mob {
 	private float inYaw;
 	private float inPitch;
 	private int inKeys;
+	/** One-shot keys (fire, exit) stay pending until a tick has seen them, however many packets arrive in between. */
+	private int latched;
 	private long inputTick;
 	private int markCooldown;
 	private float pilotHealth;
@@ -195,6 +197,7 @@ public class DroneEntity extends Mob {
 		this.inYaw = yaw;
 		this.inPitch = Mth.clamp(pitch, -90.0F, 90.0F);
 		this.inKeys = keys;
+		this.latched |= keys & (KEY_FIRE | KEY_EXIT);
 		this.inputTick = this.level().getGameTime();
 	}
 
@@ -207,6 +210,7 @@ public class DroneEntity extends Mob {
 		this.pilotHealth = player.getHealth();
 		this.inputTick = this.level().getGameTime();
 		this.inKeys = 0;
+		this.latched = 0;
 		this.inYaw = this.getYRot();
 		this.inPitch = 0.0F;
 		this.warned = false;
@@ -228,6 +232,7 @@ public class DroneEntity extends Mob {
 		}
 		pilot = null;
 		inKeys = 0;
+		latched = 0;
 		this.entityData.set(DATA_PILOTED, false);
 		if (player != null) {
 			ServerPlayNetworking.send(player, new ModNetworking.DroneLinkPayload(-1));
@@ -351,9 +356,11 @@ public class DroneEntity extends Mob {
 			this.setYHeadRot(this.getYRot());
 			this.setYBodyRot(this.getYRot());
 			this.setXRot(kamikaze() ? Mth.rotLerp(t, this.getXRot(), inPitch) : 0.0F);
-			if (has(inKeys, KEY_EXIT)) {
+			int once = inKeys | latched;
+			latched = 0;
+			if (has(once, KEY_EXIT)) {
 				release(p, true);
-			} else if (has(inKeys, KEY_FIRE)) {
+			} else if (has(once, KEY_FIRE)) {
 				if (kamikaze()) {
 					if (this.tickCount > ARMING_TICKS) {
 						detonate(level);
