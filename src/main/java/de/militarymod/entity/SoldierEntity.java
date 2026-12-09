@@ -334,7 +334,7 @@ public class SoldierEntity extends PathfinderMob {
 
 	private boolean canSee(ServerLevel level, LivingEntity target) {
 		return level.clip(new ClipContext(this.getEyePosition(), aimPoint(target), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this))
-			.getType() == HitResult.Type.MISS;
+			.getType() == HitResult.Type.MISS && !SmokeScreens.obscures(level, this.getEyePosition(), aimPoint(target));
 	}
 
 	private static Vec3 aimPoint(LivingEntity e) {

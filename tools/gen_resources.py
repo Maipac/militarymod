@@ -174,7 +174,7 @@ extra = {
     'message.militarymod.strike_confirmed': ('Fire mission confirmed: %s rockets on %s %s %s – impact in %ss!', 'Feuerauftrag bestätigt: %s Raketen auf %s %s %s – Einschlag in %ss!'),
     'message.militarymod.tank_fired': ('Shot! Shells left: %s', 'Schuss! Verbleibende Granaten: %s'),
     'message.militarymod.tank_too_damaged': ('Tank too damaged to pack up – repair it with iron blocks', 'Panzer zu beschädigt zum Einpacken – mit Eisenblöcken reparieren'),
-    'message.militarymod.no_space': ('Not enough space for the tank', 'Nicht genug Platz für den Panzer'),
+    'message.militarymod.no_space': ('Not enough space here', 'Hier ist nicht genug Platz'),
     'tooltip.militarymod.ammo': ('Ammo: %s / %s', 'Munition: %s / %s'),
     'tooltip.militarymod.damage': ('Damage: %s', 'Schaden: %s'),
     'tooltip.militarymod.rate': ('Fire rate: %s/s (%s)', 'Feuerrate: %s/s (%s)'),

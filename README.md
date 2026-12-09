@@ -92,6 +92,50 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - Nimmt eine ICBM oder einen Spionagesatelliten auf. Gestartet wird über die Konsole (Rechtsklick auf das Silo) mit 10 Sekunden Countdown.
 - Die Luke öffnet sich beim Countdown und schließt sich einige Sekunden nach dem Start wieder.
 
+**Teams**
+- Es gibt vier Mod-Teams: **Rot, Blau, Grün, Gelb**. Sie sind unabhängig von den Scoreboard-Teams von Minecraft.
+- **Team-Abzeichen**: Rechtsklick wechselt das Team (Rot → Blau → Grün → Gelb → keins). Alternativ: `/arsenal team <Farbe>`.
+- Gleiche Farbe ist Freund, jede andere Farbe ist Feind. Monster sind für alle Feinde. Spieler und Fahrzeuge ohne Team sind neutral.
+- Die Teams gelten für Soldaten, Minen, Claymores, Geschützturm, Radarstation und Raketenabwehr: Sie greifen nur Feinde an.
+
+**NPC-Soldaten**
+- Rekruten gibt es in vier Rollen: **Schütze** (Sturmgewehr, Feuerstöße bis 40 Blöcke), **MG-Schütze** (lange Feuerstöße, Unterdrückungsfeuer bis 32 Blöcke), **Scharfschütze** (ein schwerer Schuss bis 72 Blöcke) und **Sanitäter** (Pistole, heilt verletzte Kameraden und Spieler des Teams).
+- Ein Rechtsklick auf den Boden ruft einen Soldaten deines Teams. Ohne Team trittst du dabei automatisch dem roten Team bei. Er folgt dir zuerst.
+- Leere Hand + Rechtsklick auf den Soldaten zeigt seinen Status, Schleichen + leere Hand entlässt ihn.
+- Soldaten kämpfen gegen alle Feinde in Sichtweite. Rauchwolken versperren ihnen die Sicht.
+- **Befehlstablet**: Schleichen + Rechtsklick wechselt den Auftrag: *Folgen, Patrouille, Bewachen, Stürmen, Position halten*. Rechtsklick vergibt ihn an alle eigenen Soldaten im Umkreis von 48 Blöcken, der anvisierte Block (bis 128 Blöcke) ist Wegpunkt, Posten oder Angriffsziel.
+  - *Patrouille*: Jeder Rechtsklick fügt der Route einen Wegpunkt hinzu (bis zu 8), die Soldaten laufen sie der Reihe nach ab.
+  - *Bewachen*: Sie beziehen Posten an der Stelle und greifen an, was sich nähert.
+  - *Stürmen*: Sie gehen auf das Ziel los. Ein anvisiertes Lebewesen wird gejagt. Zielst du in den Himmel, nehmen sie das Ziel des Zielmarkierers.
+
+**Minen und Sprengladungen**
+- **Tretmine**: Flache Platte, die unter Menschen und Bodenfahrzeugen (Panzer, LKW) losgeht. Dein eigenes Team ist immun. Schleichen + leere Hand entschärft sie. Bei einer fremden Mine geht sie dabei mit 20 % Wahrscheinlichkeit los.
+- **Claymore-Mine**: Richtmine, die beim Platzieren von dir wegzeigt. Sie streut Splitter in einem 38-Grad-Kegel bis 10 Blöcke weit und zündet, wenn ein Feind davor läuft, oder per Funkzünder. Nach dem Platzieren braucht sie eine Sekunde, bis sie scharf ist.
+- **C4-Ladung**: Kräftige Sprengladung (Stärke 5, etwas mehr als TNT). Zum Platzieren muss ein Funkzünder im Inventar sein. Sie geht nur per Funkzünder los und lässt sich mit Schleichen + leere Hand wieder aufnehmen.
+- **Funkzünder**: C4 und Claymores, die du mit ihm im Inventar platzierst, werden automatisch verbunden (bis 16 Stück). Rechtsklick zündet alle im Umkreis von 256 Blöcken, Schleichen + Rechtsklick vergisst sie.
+- **Rauchgranate**: Wird wie eine Handgranate geworfen und erzeugt nach 1,5 Sekunden 30 Sekunden lang eine dichte Rauchwolke. Soldaten und Geschütztürme sehen nicht durch den Rauch.
+
+**Spionageflugzeug (U-2-artig)**
+- Unbewaffneter Höhenaufklärer mit langen Gleiterflügeln: träge in den Kurven, leise, ohne Kondensstreifen. Bedienung wie beim Kampfjet.
+- **Kleine Radarsignatur**: SAM-Stellungen und Radarstationen sehen es erst aus einem Viertel ihrer Reichweite und brauchen viel länger zum Aufschalten. Täuschkörper sind kaum nötig.
+- **Eigenes Radar** mit 448 Blöcken Reichweite, auch nach unten bis zum Boden. Mit der Radarkarte (**V**) lassen sich Kontakte, SAM-Stellungen und Bodenpunkte markieren.
+- Rechtsklick überträgt die gewählte Markierung auf einen **Zielmarkierer** im Inventar, genau wie beim Satelliten-Terminal. Mittelklick markiert, was im Fadenkreuz liegt.
+
+**Schwerer Bomber**
+- Riesig, langsam und zäh, ohne Bordwaffen. Seine einzige Aufgabe ist der gezielte Abwurf schwerer Bomben. Ein Pilot ist zugleich Bombenschütze.
+- Der Bombenschacht fasst 24 Bomben in drei Arten. Beladen: den Bomber mit Bomben rechtsklicken.
+- Ein **Bombenzielgerät** im HUD zeigt den Aufschlagpunkt. Linksklick (halten) wirft einen **Bombenteppich**, Rechtsklick eine einzelne Bombe, **V** wechselt die Bombenart, **B** stößt Täuschkörper aus.
+- **Riesenbombe**: eine gewaltige Explosion mit etwa 20 Blöcken Kraterdurchmesser.
+- **Brandbombe**: kleinere Explosion, setzt Boden und alles darauf im Umkreis von 10 Blöcken in Brand.
+- **Bunkerbrecher**: gräbt sich durch bis zu 16 Blöcke Gestein und geht erst tief unter der Erde los.
+
+**Drohnen**
+- Rechtsklick mit der Drohne startet sie vor dir, und du schaust durch ihre Kamera. Dein Körper steht währenddessen still und schutzlos da: Nimmt er Schaden, bricht die Verbindung ab, die Drohne schwebt dann auf der Stelle.
+- Steuerung: **WASD** fliegen, **Leertaste / Schleichen** hoch und runter, **Sprint** Turbo, **R** zurück in den eigenen Körper (die Drohne schwebt). Ein Rechtsklick auf die Drohne übernimmt sie wieder, Schleichen + Rechtsklick packt sie ein.
+- Das Signal wird mit der Entfernung schwächer (Bildrauschen). Außerhalb der Reichweite reißt die Verbindung ab.
+- **Aufklärungsdrohne**: langsam und leise, 5 Minuten Akku, 300 Blöcke Reichweite. Linksklick markiert, was die Kamera sieht: Lebewesen leuchten für alle sichtbar, und der Punkt landet auf dem Zielmarkierer im Inventar.
+- **Kamikaze-Drohne**: schnell, 100 Sekunden Akku, 220 Blöcke Reichweite. Sie fliegt dorthin, wohin du schaust, und explodiert beim Aufprall, bei Linksklick oder wenn der Akku leer ist (Stärke 3,5). Sie unterscheidet nicht zwischen Freund und Feind.
+
 ## Rezepte der Großwaffen
 
 - **Abfangrakete** (×4): Stahl, Elektronik, Schwarzpulver
@@ -113,6 +157,21 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - **Flugabwehrrakete** (×2): 3 Stahl, Elektronik, 2 Schwarzpulver, TNT
 - **SAM-Stellung**: 2 Stahl, Radarstation, 2 Elektronik, Kolben, 3 Eisenblöcke
 - **Jagdbomber**: 3 Elektronik, Radarstation, 2 Stahl, Kampfjet
+- **Team-Abzeichen**: Papier, Stahl, roter Farbstoff, blauer Farbstoff
+- **Befehlstablet**: 4 Stahl, Elektronik, 2 Glasscheiben, Kompass, Diamant
+- **Rekrut** (Schütze, MG-Schütze, Scharfschütze, Sanitäter): Papier, Brot, Eisenbarren, Stahl und je nach Rolle die passende Munition (5,56 mm, 9 mm, .50 BMG) sowie Fernrohr (Scharfschütze) oder goldener Apfel (Sanitäter)
+- **Tretmine** (×2): 2 Eisenbarren, Steindruckplatte, 2 Stahl, TNT
+- **Claymore-Mine**: 4 Eisenbarren, Stahl, 2 Schwarzpulver, TNT
+- **C4-Ladung** (×2): 4 Stahl, 2 Schwarzpulver, 2 TNT, Elektronik
+- **Funkzünder**: 4 Stahl, Elektronik, Redstone, Steinknopf
+- **Rauchgranate** (×2): 3 Stahl, Eisenbarren, 2 Holzkohle, Schwarzpulver
+- **Spionageflugzeug**: 4 Phantommembranen, Radarstation, 2 Elektronik, Kampfjet
+- **Schwerer Bomber**: 5 Eisenblöcke, 2 Kampfjets, Glocke, Stahl
+- **Riesenbombe**: 4 Stahl, Eisenblock, 3 TNT, Netherit-Splitter
+- **Brandbombe** (×2): 4 Stahl, Lohenpulver, 3 Feuerkugeln, TNT
+- **Bunkerbrecher**: 4 Stahl, Diamant, TNT, 2 Eisenblöcke, Schwarzpulver
+- **Aufklärungsdrohne**: 2 Eisenbarren, Elektronik, 2 Stahl, Fernrohr, Redstone-Block
+- **Kamikaze-Drohne**: Aufklärungsdrohne, TNT
 - **40-mm-Granate** (×4): 3 Stahl, Schwarzpulver, Kupferbarren
 - **105-mm-Granate** (×2): 6 Stahl, TNT, Schwarzpulver, Kupferbarren
 

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:charcoal",
+    "G": "minecraft:gunpowder"
+  },
+  "pattern": [
+    "SIS",
+    "CGC",
+    " S "
+  ],
+  "result": {
+    "id": "militarymod:smoke_grenade",
+    "count": 2
+  }
+}

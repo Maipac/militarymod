@@ -53,6 +53,15 @@ public final class ModBlocks {
 			.pushReaction(net.minecraft.world.level.material.PushReaction.POPPED), Rarity.UNCOMMON,
 		(block, p) -> new de.militarymod.item.TooltipBlockItem(block, p, "landmine", 3));
 
+	public static final Block CLAYMORE = register("claymore", ClaymoreBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(0.5F, 3.0F).sound(SoundType.METAL).noCollision().noOcclusion()
+			.pushReaction(net.minecraft.world.level.material.PushReaction.POPPED), Rarity.UNCOMMON,
+		(block, p) -> new de.militarymod.item.TooltipBlockItem(block, p, "claymore", 3));
+	public static final Block C4 = register("c4", C4Block::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.5F, 3.0F).sound(SoundType.WOOL).noOcclusion()
+			.pushReaction(net.minecraft.world.level.material.PushReaction.POPPED), Rarity.UNCOMMON,
+		(block, p) -> new de.militarymod.item.TooltipBlockItem(block, p, "c4", 3));
+
 	public static final BlockEntityType<AirDefenseBlockEntity> AIR_DEFENSE_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE, MilitaryMod.id("air_defense"),
 		new BlockEntityType<>(AirDefenseBlockEntity::new, Set.of(AIR_DEFENSE)));

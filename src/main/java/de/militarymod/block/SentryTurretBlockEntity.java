@@ -201,7 +201,8 @@ public class SentryTurretBlockEntity extends BlockEntity {
 
 	private boolean canSee(ServerLevel level, Vec3 point) {
 		Vec3 from = muzzle();
-		return level.clip(new ClipContext(from, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty())).getType() == HitResult.Type.MISS;
+		return level.clip(new ClipContext(from, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty())).getType() == HitResult.Type.MISS
+			&& !de.militarymod.entity.SmokeScreens.obscures(level, from, point);
 	}
 
 	private void fire(ServerLevel level, LivingEntity target) {

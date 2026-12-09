@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "E": "militarymod:electronics",
+    "R": "minecraft:redstone",
+    "B": "minecraft:stone_button"
+  },
+  "pattern": [
+    "SES",
+    "SRS",
+    " B "
+  ],
+  "result": {
+    "id": "militarymod:detonator",
+    "count": 1
+  }
+}

@@ -418,3 +418,169 @@ sprite('bunker_buster', [
     ".....kk..kk.....",
     "................",
     "................"])
+
+
+# ---------------------------------------------------------------- drones (64x64, regions match DroneModel)
+def drone_texture(kamikaze):
+    W = 64
+    img = canvas(W, W, (0, 0, 0, 0))
+    rng = random.Random(77 if kamikaze else 78)
+    base = (92, 100, 62) if kamikaze else (204, 208, 214)
+    line = (66, 74, 44) if kamikaze else (150, 156, 166)
+    stripe = (214, 170, 52) if kamikaze else (60, 120, 200)
+
+    def paint(x, y):
+        c = base
+        if x % 8 == 0 or y % 8 == 0:
+            c = line
+        elif y == 11 or y == 12:
+            c = stripe
+        return jitter(c, 4, rng)
+
+    rect(img, W, 0, 0, 32, 16, paint)
+    rect(img, W, 0, 16, 40, 32, lambda x, y: jitter((30, 32, 36), 3, rng) if (x + y) % 9 else jitter((18, 18, 20), 2, rng))
+    rect(img, W, 0, 32, 40, 40, lambda x, y: jitter((52, 54, 58), 3, rng))
+    lens = (200, 50, 40, 255) if kamikaze else (60, 130, 220, 255)
+    rect(img, W, 40, 16, 56, 24, lambda x, y: lens if (x + y) % 5 == 0 else (14, 18, 26, 255))
+
+    def warhead(x, y):
+        if (x // 3) % 4 == 3:
+            return jitter((214, 170, 52), 3, rng)
+        return jitter((100, 108, 66) if kamikaze else base, 4, rng)
+
+    rect(img, W, 0, 40, 32, 56, warhead)
+    # nose cap of the warhead: red
+    rect(img, W, 0, 51, 32, 56, lambda x, y: jitter((176, 40, 36), 3, rng) if kamikaze else jitter(base, 3, rng))
+    write_png(os.path.join(ROOT, 'entity', 'kamikaze_drone.png' if kamikaze else 'recon_drone.png'), W, W, img)
+
+
+drone_texture(False)
+drone_texture(True)
+
+sprite('recon_drone', [
+    "................",
+    "..kk........kk..",
+    ".kLLk......kLLk.",
+    "..kk.k....k.kk..",
+    "....kkk..kkk....",
+    ".....kddddk.....",
+    "......kssdk.....",
+    ".....kssssdk....",
+    ".....kseesdk....",
+    ".....kseesdk....",
+    "......kddk......",
+    "....kkk..kkk....",
+    "..kk.k....k.kk..",
+    ".kLLk......kLLk.",
+    "..kk........kk..",
+    "................"])
+sprite('kamikaze_drone', [
+    "................",
+    "..kk........kk..",
+    ".kLLk......kLLk.",
+    "..kk.k....k.kk..",
+    "....kkk..kkk....",
+    ".....kooook.....",
+    "......krrk......",
+    ".....kryyrk.....",
+    ".....koyyok.....",
+    ".....koooOk.....",
+    "......kOOk......",
+    "....kkk..kkk....",
+    "..kk.k....k.kk..",
+    ".kLLk......kLLk.",
+    "..kk........kk..",
+    "................"])
+sprite('smoke_grenade', [
+    "................",
+    ".....ss.........",
+    "....sLLs..s.....",
+    "...sLLs..sLs....",
+    "....ss....ss....",
+    ".....kddk.......",
+    "....kLddgk......",
+    "....kgyyggk.....",
+    "....kdddddk.....",
+    "....kgdddgk.....",
+    "....kgyyggk.....",
+    "....kdddddk.....",
+    "....kkddkkk.....",
+    ".....kkkk.......",
+    "................",
+    "................"])
+sprite('detonator', [
+    "................",
+    "..........kk....",
+    "..........kd....",
+    "..........kd....",
+    "...kkkkkkkkkkk..",
+    "..kddddddddddgk.",
+    "..kdggggggggdgk.",
+    "..kdgbbbbbbgdgk.",
+    "..kdgbrrrrbgdgk.",
+    "..kdgbrrrrbgdgk.",
+    "..kdgbbbbbbgdgk.",
+    "..kdggggggggdgk.",
+    "..kddydyddydd.k.",
+    "..kddddddddddgk.",
+    "...kkkkkkkkkkk..",
+    "................"])
+
+
+# ---------------------------------------------------------------- claymore and C4 block textures (16x16)
+def claymore_front(mark):
+    rgb = MINE_MARKS[mark]
+
+    def fn(x, y):
+        r = random.Random(x * 17 + y * 3 + 1)
+        if y in (0, 15) or x in (0, 15):
+            return jitter((44, 50, 34), 3, r)
+        if y in (2, 3):
+            return rgb + (255,)                      # team stripe
+        # "FRONT TOWARD ENEMY" as a few dark dashes
+        if y in (7, 9, 11) and 3 <= x <= 12 and (x + y) % 3:
+            return jitter((30, 34, 24), 3, r)
+        return jitter((84, 94, 56), 5, r)
+    return fn
+
+
+for _mark in MINE_MARKS:
+    write_png(os.path.join(ROOT, 'block', f'claymore_front_{_mark}.png'), 16, 16,
+              [claymore_front(_mark)(x, y) for y in range(16) for x in range(16)])
+
+
+def claymore_side(x, y):
+    r = random.Random(x * 5 + y * 11 + 2)
+    return jitter((58, 66, 44), 5, r) if y not in (0, 15) else (38, 44, 32, 255)
+
+
+block_tex('claymore_side', claymore_side)
+
+
+def c4_top(mark):
+    rgb = MINE_MARKS[mark]
+
+    def fn(x, y):
+        r = random.Random(x * 31 + y * 7 + 3)
+        if y in (0, 15) or x in (0, 15):
+            return jitter((176, 164, 132), 3, r)
+        if 5 <= y <= 7 and 2 <= x <= 13:
+            return rgb + (255,)                       # team tape
+        if 10 <= y <= 12 and 3 <= x <= 7:
+            return (30, 34, 30, 255) if (x + y) % 2 else (60, 220, 90, 255)   # little display
+        return jitter((206, 194, 160), 5, r)
+    return fn
+
+
+for _mark in MINE_MARKS:
+    write_png(os.path.join(ROOT, 'block', f'c4_top_{_mark}.png'), 16, 16, [c4_top(_mark)(x, y) for y in range(16) for x in range(16)])
+
+
+def c4_side(x, y):
+    r = random.Random(x * 3 + y * 13 + 4)
+    if y in (0, 15):
+        return jitter((170, 158, 126), 3, r)
+    return jitter((196, 184, 150), 5, r)
+
+
+block_tex('c4_side', c4_side)

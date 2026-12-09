@@ -38,6 +38,14 @@ public final class ModComponents {
 			.networkSynchronized(net.minecraft.core.BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(16))).build()
 	);
 
+	/** Charges (C4, claymores) linked to a detonator. */
+	public static final DataComponentType<java.util.List<net.minecraft.core.GlobalPos>> CHARGES = Registry.register(
+		BuiltInRegistries.DATA_COMPONENT_TYPE, MilitaryMod.id("charges"),
+		DataComponentType.<java.util.List<net.minecraft.core.GlobalPos>>builder()
+			.persistent(net.minecraft.core.GlobalPos.CODEC.listOf())
+			.networkSynchronized(net.minecraft.core.GlobalPos.STREAM_CODEC.apply(ByteBufCodecs.list(16))).build()
+	);
+
 	private ModComponents() {}
 
 	public static void init() {}

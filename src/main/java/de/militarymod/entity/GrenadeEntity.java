@@ -3,7 +3,9 @@ package de.militarymod.entity;
 import de.militarymod.item.ModItems;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
@@ -25,6 +27,20 @@ public class GrenadeEntity extends ThrowableItemProjectile {
 		super(ModEntities.GRENADE, owner, level, ModItems.GRENADE.getDefaultInstance());
 	}
 
+	protected GrenadeEntity(EntityType<? extends GrenadeEntity> type, LivingEntity owner, Level level, ItemStack stack) {
+		super(type, owner, level, stack);
+	}
+
+	/** Ticks until the grenade goes off. */
+	protected int fuseTicks() {
+		return FUSE;
+	}
+
+	/** The fuse has burnt down (server side). */
+	protected void detonate(ServerLevel level) {
+		level.explode(this, this.getX(), this.getY() + 0.2, this.getZ(), 2.5F, false, Level.ExplosionInteraction.MOB);
+	}
+
 	@Override
 	protected Item getDefaultItem() {
 		return ModItems.GRENADE;
@@ -42,8 +58,8 @@ public class GrenadeEntity extends ThrowableItemProjectile {
 			if (this.tickCount % 2 == 0) {
 				this.level().addParticle(ParticleTypes.SMOKE, this.getX(), this.getY() + 0.1, this.getZ(), 0, 0.02, 0);
 			}
-		} else if (this.tickCount >= FUSE) {
-			this.level().explode(this, this.getX(), this.getY() + 0.2, this.getZ(), 2.5F, false, Level.ExplosionInteraction.MOB);
+		} else if (this.tickCount >= fuseTicks() && this.level() instanceof ServerLevel server) {
+			detonate(server);
 			this.discard();
 		}
 	}

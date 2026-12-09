@@ -52,6 +52,7 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.ARTILLERY_ROCKET, ctx -> new ThrownItemRenderer<>(ctx, 1.5F, true));
 		EntityRendererRegistry.register(ModEntities.TANK_SHELL, ctx -> new ThrownItemRenderer<>(ctx, 1.0F, true));
 		EntityRendererRegistry.register(ModEntities.GRENADE, ctx -> new ThrownItemRenderer<>(ctx, 0.75F, false));
+		EntityRendererRegistry.register(ModEntities.SMOKE_GRENADE, ctx -> new ThrownItemRenderer<>(ctx, 0.75F, false));
 		ModelLayerRegistry.registerModelLayer(TankModel.LAYER, TankModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.TANK, TankRenderer::new);
 		ModelLayerRegistry.registerModelLayer(MissileModel.LAYER, MissileModel::createLayer);
@@ -79,7 +80,10 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.INCENDIARY_BOMB, ctx -> new ThrownItemRenderer<>(ctx, 1.8F, false));
 		EntityRendererRegistry.register(ModEntities.BUNKER_BUSTER, ctx -> new ThrownItemRenderer<>(ctx, 2.2F, false));
 		ModelLayerRegistry.registerModelLayer(SpyPlaneModel.LAYER, SpyPlaneModel::createLayer);
+		ModelLayerRegistry.registerModelLayer(DroneModel.LAYER, DroneModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.SPY_PLANE, SpyPlaneRenderer::new);
+		EntityRendererRegistry.register(ModEntities.RECON_DRONE, DroneRenderer::new);
+		EntityRendererRegistry.register(ModEntities.KAMIKAZE_DRONE, DroneRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SAM_MISSILE, SamMissileRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SOLDIER, SoldierRenderer::new);
 		ModelLayerRegistry.registerModelLayer(SamLauncherModel.LAYER, SamLauncherModel::createLayer);
@@ -105,6 +109,8 @@ public class MilitaryModClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteStatusPayload.TYPE, (payload, context) -> SatelliteScreen.onStatus(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.StrikeRadarPayload.TYPE, (payload, context) -> StrikeRadar.onRadar(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SamLockPayload.TYPE, (payload, context) -> ThreatWarning.onLock(payload));
+		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.DroneLinkPayload.TYPE, (payload, context) -> DroneClient.onLink(payload));
+		ClientTickEvents.START_CLIENT_TICK.register(DroneClient::tick);
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (reloadKey.consumeClick()) {
@@ -245,9 +251,21 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 		});
 
+		// the drone has its own crosshair
+		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> (graphics, delta) -> {
+			if (!DroneClient.controlling()) {
+				original.extractRenderState(graphics, delta);
+			}
+		});
+
 		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, MilitaryMod.id("ammo_hud"), (graphics, delta) -> {
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.player == null) {
+				return;
+			}
+			de.militarymod.entity.DroneEntity piloted = DroneClient.drone(mc);
+			if (piloted != null) {
+				DroneHud.draw(graphics, mc, piloted);
 				return;
 			}
 			ThreatWarning.draw(graphics, mc);

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "team=none": {
+      "model": "militarymod:block/c4_none"
+    },
+    "team=red": {
+      "model": "militarymod:block/c4_red"
+    },
+    "team=blue": {
+      "model": "militarymod:block/c4_blue"
+    },
+    "team=green": {
+      "model": "militarymod:block/c4_green"
+    },
+    "team=yellow": {
+      "model": "militarymod:block/c4_yellow"
+    }
+  }
+}

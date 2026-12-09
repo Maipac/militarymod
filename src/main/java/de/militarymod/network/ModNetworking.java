@@ -349,6 +349,34 @@ public final class ModNetworking {
 	}
 
 	/** Client -> server: the spy plane's pilot copies a marked target onto the target designator (entity id or -1, last known position; y may be NaN). */
+	/** Server -> client: the player now looks through this drone (-1: back through his own eyes). */
+	public record DroneLinkPayload(int entityId) implements CustomPacketPayload {
+		public static final Type<DroneLinkPayload> TYPE = new Type<>(MilitaryMod.id("drone_link"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, DroneLinkPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, DroneLinkPayload::entityId, DroneLinkPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client -> server: where the drone pilot looks and which keys he holds ({@code DroneEntity.KEY_*}). */
+	public record DroneInputPayload(int entityId, float yaw, float pitch, int keys) implements CustomPacketPayload {
+		public static final Type<DroneInputPayload> TYPE = new Type<>(MilitaryMod.id("drone_input"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, DroneInputPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, DroneInputPayload::entityId,
+			ByteBufCodecs.FLOAT, DroneInputPayload::yaw,
+			ByteBufCodecs.FLOAT, DroneInputPayload::pitch,
+			ByteBufCodecs.VAR_INT, DroneInputPayload::keys,
+			DroneInputPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	public record SpyDesignatePayload(int entityId, Vec3 point) implements CustomPacketPayload {
 		public static final Type<SpyDesignatePayload> TYPE = new Type<>(MilitaryMod.id("spy_designate"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, SpyDesignatePayload> CODEC = StreamCodec.composite(
@@ -397,6 +425,8 @@ public final class ModNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(StrikeFirePayload.TYPE, StrikeFirePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SamLockPayload.TYPE, SamLockPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SpyDesignatePayload.TYPE, SpyDesignatePayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(DroneLinkPayload.TYPE, DroneLinkPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(DroneInputPayload.TYPE, DroneInputPayload.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(RadarRequestPayload.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
@@ -440,6 +470,12 @@ public final class ModNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(StrikeFirePayload.TYPE, (payload, context) -> {
 			if (context.player().getVehicle() instanceof de.militarymod.entity.StrikeJetEntity jet) {
 				jet.queueStrike(context.player(), payload.entityId(), payload.point());
+			}
+		});
+
+		ServerPlayNetworking.registerGlobalReceiver(DroneInputPayload.TYPE, (payload, context) -> {
+			if (context.player().level().getEntity(payload.entityId()) instanceof de.militarymod.entity.DroneEntity drone) {
+				drone.applyInput(context.player(), payload.yaw(), payload.pitch(), payload.keys());
 			}
 		});
 

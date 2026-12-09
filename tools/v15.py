@@ -7,7 +7,8 @@ blocks(write, el, NS)      block models, blockstates, item models, loot tables
 recipes(shaped, shapeless) crafting recipes
 """
 
-ITEMS = ['team_badge', 'command_tablet', 'soldier_rifleman', 'soldier_gunner', 'soldier_sniper', 'soldier_medic', 'spy_plane', 'heavy_bomber', 'giant_bomb', 'incendiary_bomb', 'bunker_buster']
+ITEMS = ['team_badge', 'command_tablet', 'soldier_rifleman', 'soldier_gunner', 'soldier_sniper', 'soldier_medic', 'spy_plane', 'heavy_bomber', 'giant_bomb', 'incendiary_bomb', 'bunker_buster',
+         'recon_drone', 'kamikaze_drone', 'smoke_grenade', 'detonator']
 
 NAMES = {
     'team_badge': ('Team Badge', 'Team-Abzeichen'),
@@ -21,6 +22,10 @@ NAMES = {
     'giant_bomb': ('Giant Bomb', 'Riesenbombe'),
     'incendiary_bomb': ('Incendiary Bomb', 'Brandbombe'),
     'bunker_buster': ('Bunker Buster', 'Bunkerbrecher'),
+    'recon_drone': ('Reconnaissance Drone', 'Aufklärungsdrohne'),
+    'kamikaze_drone': ('Kamikaze Drone', 'Kamikaze-Drohne'),
+    'smoke_grenade': ('Smoke Grenade', 'Rauchgranate'),
+    'detonator': ('Radio Detonator', 'Funkzünder'),
 }
 
 EXTRA = {
@@ -122,6 +127,54 @@ EXTRA = {
     'tooltip.militarymod.heavy_bomber_hint5': ('Bombs aboard explode with the aircraft · iron block repairs · sneak + empty hand packs up', 'Bomben an Bord explodieren mit dem Flugzeug · Eisenblock repariert · Schleichen + leere Hand: einpacken'),
     'tooltip.militarymod.giant_bomb1': ('Dropped by the heavy bomber: one enormous explosion, a crater 20 blocks across', 'Vom schweren Bomber abgeworfen: eine gewaltige Explosion, Krater von 20 Blöcken'),
     'tooltip.militarymod.incendiary_bomb1': ('Dropped by the heavy bomber: sets the ground and everything on it ablaze in a 10 block radius', 'Vom schweren Bomber abgeworfen: setzt Boden und alles darauf im Umkreis von 10 Blöcken in Brand'),
+    # --- claymore, C4, radio detonator, smoke grenade
+    'block.militarymod.claymore': ('Claymore Mine', 'Claymore-Mine'),
+    'block.militarymod.c4': ('C4 Charge', 'C4-Ladung'),
+    'entity.militarymod.smoke_grenade': ('Smoke Grenade', 'Rauchgranate'),
+    'tooltip.militarymod.claymore1': ('Directional mine: sprays shrapnel in a 38 degree cone up to 10 blocks', 'Richtmine: streut Splitter in einem 38-Grad-Kegel bis 10 Blöcke weit'),
+    'tooltip.militarymod.claymore2': ('Fires by itself when a foe walks in front of it, or by radio detonator', 'Zündet von selbst, wenn ein Feind davor läuft, oder per Funkzünder'),
+    'tooltip.militarymod.claymore3': ('Faces away from you when placed · carries your team colour · sneak + empty hand defuses', 'Zeigt beim Platzieren von dir weg · trägt deine Teamfarbe · Schleichen + leere Hand entschärft'),
+    'tooltip.militarymod.c41': ('Powerful explosive charge: set off only by radio detonator', 'Kräftige Sprengladung: wird nur per Funkzünder gezündet'),
+    'tooltip.militarymod.c42': ('A radio detonator must be in your inventory when you place it', 'Beim Platzieren muss ein Funkzünder im Inventar sein'),
+    'tooltip.militarymod.c43': ('Sneak + empty hand picks it up again · it sets off other charges in a chain', 'Schleichen + leere Hand hebt sie wieder auf · sie zündet andere Ladungen in einer Kette'),
+    'tooltip.militarymod.detonator.linked': ('Linked charges: %s / %s', 'Verbundene Ladungen: %s / %s'),
+    'tooltip.militarymod.detonator1': ('Right-click: sets off every linked C4 charge and claymore within 256 blocks', 'Rechtsklick: zündet alle verbundenen C4-Ladungen und Claymores im Umkreis von 256 Blöcken'),
+    'tooltip.militarymod.detonator2': ('Charges placed while it is in your inventory are linked automatically · sneak + right-click forgets all', 'Ladungen, die du mit ihm im Inventar platzierst, werden automatisch verbunden · Schleichen + Rechtsklick vergisst alle'),
+    'tooltip.militarymod.smoke_grenade1': ('Thrown like a hand grenade: after 1.5 seconds it makes a thick cloud of smoke for 30 seconds', 'Wird wie eine Handgranate geworfen: nach 1,5 Sekunden entsteht für 30 Sekunden eine dichte Rauchwolke'),
+    'tooltip.militarymod.smoke_grenade2': ('Soldiers and sentry turrets cannot see through the smoke, so they do not shoot into it', 'Soldaten und Selbstschussanlagen sehen nicht durch den Rauch und schießen deshalb nicht hinein'),
+    'message.militarymod.c4_needs_detonator': ('You need a radio detonator in your inventory to place C4', 'Zum Platzieren von C4 brauchst du einen Funkzünder im Inventar'),
+    'message.militarymod.charge_linked': ('Charge linked to your radio detonator', 'Ladung mit deinem Funkzünder verbunden'),
+    'message.militarymod.c4_removed': ('C4 charge picked up', 'C4-Ladung aufgenommen'),
+    'message.militarymod.detonator_cleared': ('Detonator forgot all charges', 'Funkzünder hat alle Ladungen vergessen'),
+    'message.militarymod.detonator_none': ('No charges linked – place C4 or a claymore with the detonator in your inventory', 'Keine Ladungen verbunden – platziere C4 oder eine Claymore mit dem Funkzünder im Inventar'),
+    'message.militarymod.detonator_fired': ('BOOM! %s charges detonated (%s still linked)', 'BUMM! %s Ladungen gezündet (%s noch verbunden)'),
+    'message.militarymod.detonator_out_of_range': ('Out of radio range – no charge reached (%s linked)', 'Außer Funkreichweite – keine Ladung erreicht (%s verbunden)'),
+
+    # --- drones
+    'entity.militarymod.recon_drone': ('Reconnaissance Drone', 'Aufklärungsdrohne'),
+    'entity.militarymod.kamikaze_drone': ('Kamikaze Drone', 'Kamikaze-Drohne'),
+    'message.militarymod.drone_empty': ('The battery is empty', 'Der Akku ist leer'),
+    'message.militarymod.drone_ground': ('ground', 'Boden'),
+    'message.militarymod.drone_marked': ('Marked: %s at X %s Y %s Z %s (%s m) – copied to your target designator', 'Markiert: %s bei X %s Y %s Z %s (%s m) – auf deinen Zielmarkierer übertragen'),
+    'message.militarymod.drone_marked_free': ('Marked: %s at X %s Y %s Z %s (%s m) – no target designator in your inventory', 'Markiert: %s bei X %s Y %s Z %s (%s m) – kein Zielmarkierer im Inventar'),
+    'message.militarymod.drone_no_target': ('Nothing in the crosshair', 'Nichts im Fadenkreuz'),
+    'message.militarymod.drone_not_yours': ('This drone belongs to someone else', 'Diese Drohne gehört jemand anderem'),
+    'message.militarymod.drone_released': ('Link released – the drone hovers in place (right-click it to take over again)', 'Verbindung getrennt – die Drohne schwebt auf der Stelle (Rechtsklick: wieder übernehmen)'),
+    'message.militarymod.drone_signal_lost': ('Signal lost!', 'Signal verloren!'),
+    'message.militarymod.drone_signal_weak': ('Signal getting weak – fly back', 'Signal wird schwach – flieg zurück'),
+    'hud.militarymod.drone.battery': ('Battery %s%%', 'Akku %s%%'),
+    'hud.militarymod.drone.signal': ('Signal %s%%', 'Signal %s%%'),
+    'hud.militarymod.drone.flight': ('Y %s · %s km/h · %s m from you', 'Y %s · %s km/h · %s m von dir'),
+    'hud.militarymod.drone.range': ('%s m', '%s m'),
+    'hud.militarymod.drone.warhead': ('WARHEAD ARMED', 'SPRENGKOPF SCHARF'),
+    'hud.militarymod.drone.keys_recon': ('WASD fly · Space / Shift up / down · Sprint boost · Left-click: mark target (goes to the target designator) · %s: back to your body', 'WASD fliegen · Leertaste / Shift hoch / runter · Sprint Turbo · Linksklick: Ziel markieren (geht auf den Zielmarkierer) · %s: zurück in deinen Körper'),
+    'hud.militarymod.drone.keys_kamikaze': ('WASD fly where you look · Space / Shift up / down · Sprint dive · Left-click: detonate · %s: back to your body', 'WASD dorthin fliegen, wohin du schaust · Leertaste / Shift hoch / runter · Sprint Sturzflug · Linksklick: zünden · %s: zurück in deinen Körper'),
+    'tooltip.militarymod.recon_drone1': ('Right-click: launch and look through its camera (5 minutes of battery, 300 blocks of range)', 'Rechtsklick: starten und durch die Kamera schauen (5 Minuten Akku, 300 Blöcke Reichweite)'),
+    'tooltip.militarymod.recon_drone2': ('Left-click marks what the camera sees: it glows for everyone and goes onto a target designator in your inventory', 'Linksklick markiert, was die Kamera sieht: es leuchtet für alle und geht auf einen Zielmarkierer im Inventar'),
+    'tooltip.militarymod.kamikaze_drone1': ('Right-click: launch and look through its camera (100 seconds of battery, 220 blocks of range)', 'Rechtsklick: starten und durch die Kamera schauen (100 Sekunden Akku, 220 Blöcke Reichweite)'),
+    'tooltip.militarymod.kamikaze_drone2': ('Fast, with a warhead: goes off on impact, on left-click or when the battery runs out. It does not tell friend from foe!', 'Schnell, mit Sprengkopf: explodiert beim Aufprall, per Linksklick oder wenn der Akku leer ist. Sie unterscheidet nicht zwischen Freund und Feind!'),
+    'tooltip.militarymod.drone_hint': ('Your body stands defenceless meanwhile – if it takes damage, the link breaks · right-click the drone to take over again, sneak + right-click packs it up', 'Dein Körper steht währenddessen schutzlos da – nimmt er Schaden, bricht die Verbindung ab · Rechtsklick auf die Drohne: wieder übernehmen, Schleichen + Rechtsklick: einpacken'),
+
     'tooltip.militarymod.bunker_buster1': ('Dropped by the heavy bomber: digs through up to 16 blocks of rock and goes off deep underground', 'Vom schweren Bomber abgeworfen: gräbt sich durch bis zu 16 Blöcke Gestein und detoniert tief unter der Erde'),
 }
 
@@ -141,6 +194,34 @@ def blocks(write, el, NS):
         "rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:item", "name": f"{NS}:landmine"}],
         "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 
+    # --- claymore (one model per team colour, rotated by facing) and C4
+    marks = ('none', 'red', 'blue', 'green', 'yellow')
+    for mark in marks:
+        write(f'assets/{NS}/models/block/claymore_{mark}.json', {"parent": "minecraft:block/block", "textures": {
+            "particle": f"{NS}:block/claymore_side", "side": f"{NS}:block/claymore_side", "front": f"{NS}:block/claymore_front_{mark}"},
+            "elements": [
+                # curved front plate facing north, casing behind it, two folding legs
+                el([3, 2, 6.5], [13, 6, 7.5], {'n': '#front', 's': '#side', 'e': '#side', 'w': '#side', 'u': '#side', 'd': '#side'}),
+                el([4, 2, 7.5], [12, 5.5, 9.5], {'n': '#side', 's': '#side', 'e': '#side', 'w': '#side', 'u': '#side', 'd': '#side'}),
+                el([4, 0, 7.5], [5, 2, 8.5], {'n': '#side', 's': '#side', 'e': '#side', 'w': '#side', 'u': '#side', 'd': '#side'}),
+                el([11, 0, 7.5], [12, 2, 8.5], {'n': '#side', 's': '#side', 'e': '#side', 'w': '#side', 'u': '#side', 'd': '#side'}),
+            ]})
+        write(f'assets/{NS}/models/block/c4_{mark}.json', {"parent": "minecraft:block/block", "textures": {
+            "particle": f"{NS}:block/c4_side", "side": f"{NS}:block/c4_side", "top": f"{NS}:block/c4_top_{mark}"},
+            "elements": [
+                el([3, 0, 4], [13, 3, 12], {'n': '#side', 's': '#side', 'e': '#side', 'w': '#side', 'u': '#top', 'd': '#side'}),
+                el([10.5, 3, 5], [11.5, 5.5, 6], {'n': '#side', 's': '#side', 'e': '#side', 'w': '#side', 'u': '#side', 'd': '#side'}),
+            ]})
+    rot = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
+    write(f'assets/{NS}/blockstates/claymore.json', {"variants": {
+        f"facing={f},team={mark}": {"model": f"{NS}:block/claymore_{mark}", "y": y} for f, y in rot.items() for mark in marks}})
+    write(f'assets/{NS}/blockstates/c4.json', {"variants": {f"team={mark}": {"model": f"{NS}:block/c4_{mark}"} for mark in marks}})
+    for name in ('claymore', 'c4'):
+        write(f'assets/{NS}/items/{name}.json', {"model": {"type": "minecraft:model", "model": f"{NS}:block/{name}_none"}})
+        write(f'data/{NS}/loot_table/blocks/{name}.json', {"type": "minecraft:block", "random_sequence": f"{NS}:blocks/{name}", "pools": [{
+            "rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:item", "name": f"{NS}:{name}"}],
+            "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+
 
 def recipes(shaped, shapeless):
     S, E = 'steel_ingot', 'electronics'
@@ -157,3 +238,10 @@ def recipes(shaped, shapeless):
     shaped('giant_bomb', ['SIS', 'TNT', 'STS'], {'S': S, 'I': 'minecraft:iron_block', 'T': 'minecraft:tnt', 'N': 'minecraft:netherite_scrap'}, 1)
     shaped('incendiary_bomb', ['SBS', 'FTF', 'SFS'], {'S': S, 'B': 'minecraft:blaze_powder', 'F': 'minecraft:fire_charge', 'T': 'minecraft:tnt'}, 2)
     shaped('bunker_buster', ['SDS', 'STS', 'IGI'], {'S': S, 'D': 'minecraft:diamond', 'T': 'minecraft:tnt', 'I': 'minecraft:iron_block', 'G': 'minecraft:gunpowder'}, 1)
+
+    shaped('smoke_grenade', ['SIS', 'CGC', ' S '], {'S': S, 'I': 'minecraft:iron_ingot', 'C': 'minecraft:charcoal', 'G': 'minecraft:gunpowder'}, 2)
+    shaped('detonator', ['SES', 'SRS', ' B '], {'S': S, 'E': E, 'R': 'minecraft:redstone', 'B': 'minecraft:stone_button'})
+    shaped('claymore', ['ISI', 'GTG', 'I I'], {'I': 'minecraft:iron_ingot', 'S': S, 'G': 'minecraft:gunpowder', 'T': 'minecraft:tnt'}, 1)
+    shaped('c4', ['SGS', 'TET', 'SGS'], {'S': S, 'G': 'minecraft:gunpowder', 'T': 'minecraft:tnt', 'E': E}, 2)
+    shaped('recon_drone', ['IEI', 'SGS', ' R '], {'I': 'minecraft:iron_ingot', 'E': E, 'S': S, 'G': 'minecraft:spyglass', 'R': 'minecraft:redstone_block'})
+    shapeless('kamikaze_drone', ['recon_drone', 'minecraft:tnt'], 1)
