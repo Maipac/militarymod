@@ -94,6 +94,11 @@ public class InterceptorMissile extends Entity {
 		if (kill) {
 			if (target instanceof LongRangeMissile m) {
 				m.intercept(level);
+			} else if (target instanceof DroneEntity) {
+				// the drone is shot to pieces; a warhead goes off where it was
+				level.sendParticles(ParticleTypes.EXPLOSION, true, true, target.getX(), target.getY(), target.getZ(), 3, 0.5, 0.5, 0.5, 0);
+				target.setInvulnerableTime(0);
+				target.hurtServer(level, level.damageSources().explosion(this, null), 100.0F);
 			} else {
 				level.sendParticles(ParticleTypes.EXPLOSION, true, true, target.getX(), target.getY(), target.getZ(), 3, 0.5, 0.5, 0.5, 0);
 				level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 6.0F, 1.0F);

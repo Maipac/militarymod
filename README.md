@@ -104,6 +104,7 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - Mit Abfangraketen beladen (bis 16 Stück). Danach arbeitet sie selbstständig.
 - Fängt anfliegende Langstreckenraketen ab, deren Ziel im Umkreis von 100 Blöcken liegt, außerdem Artillerieraketen in der Nähe. Marschflugkörper vom Jagdbomber nimmt sie schon ab 160 Blöcken Entfernung ins Visier.
 - Trefferchance pro Abfangrakete: Marschflugkörper 85 %, ballistisch 60 %, ICBM 30 %. Gegen schwere Raketen setzt sie mehrere Abfangraketen ein.
+- Schießt auch auf scharfe Kamikaze-Drohnen, die gesteuert auf die Batterie zufliegen (bis 110 Blöcke). Drohnen des Besitzers und seines Teams lässt sie in Ruhe. Batterien ohne Besitzer (Weltgenerierung, ältere Spielstände) schießen auf alle.
 
 **Raketen-LKW (mobiler Werfer)**
 - Fährt wie der Panzer und trägt 2 Marschflugkörper oder ballistische Raketen.
@@ -183,6 +184,7 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - Das Signal wird mit der Entfernung schwächer (Bildrauschen). Außerhalb der Reichweite reißt die Verbindung ab.
 - **Aufklärungsdrohne**: langsam und leise, 5 Minuten Akku, 300 Blöcke Reichweite. Linksklick markiert, was die Kamera sieht: Lebewesen leuchten für alle sichtbar, und der Punkt landet auf dem Zielmarkierer im Inventar.
 - **Kamikaze-Drohne**: schnell, 100 Sekunden Akku, 220 Blöcke Reichweite. Sie fliegt dorthin, wohin du schaust, und explodiert beim Aufprall, bei Linksklick oder wenn der Akku leer ist (Stärke 3,5). Sie unterscheidet nicht zwischen Freund und Feind.
+- **Abschießen**: Beide Drohnen sind normale Ziele mit wenig Leben (Aufklärer 8, Kamikaze 4), Gewehre und Bordwaffen treffen sie. Flugabwehr (SAM-Stellung, Flugabwehr-Fahrzeug, Schiffs-SAM) nimmt sie ab 2 Blöcken über dem Boden aufs Korn, mit denselben Modi wie bei Flugzeugen: Im Standardmodus bleiben Drohnen des Besitzers, der Besatzung und des Teams verschont, „nur fliegende Monster“ ignoriert sie, „alles in der Luft“ schießt auch auf eigene. Raketenabwehr (Batterie, Fahrzeug, Schiff) fängt scharfe Kamikaze-Drohnen ab, die jemand steuert und die auf sie zufliegen (bis 110 Blöcke). Eine abgeschossene Kamikaze-Drohne explodiert dort, wo sie getroffen wird.
 
 **Artillerie (Mörser und Haubitze)**
 - Die Geschütze schießen auf das Ziel, das im **Laser-Zielmarkierer** steckt, auch wenn es ein Satellit, das Spionageflugzeug oder eine Drohne markiert hat: Aufstellen (Item auf den Boden rechtsklicken), mit dem markierten Zielmarkierer **rechtsklicken**, mit Granaten **rechtsklicken** (lädt), mit **leerer Hand rechtsklicken** (Feuer!). Schleichen + leere Hand packt das Geschütz samt Granaten wieder ein, ein Eisenblock repariert es.

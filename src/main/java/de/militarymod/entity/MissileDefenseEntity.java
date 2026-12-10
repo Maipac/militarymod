@@ -101,7 +101,7 @@ public class MissileDefenseEntity extends ConvoyVehicleEntity {
 			Entity e = level.getEntity(id);
 			return e == null || !e.isAlive();
 		});
-		Entity threat = MissileDefenses.pickThreat(level, this.position(), ZONE, SHELL_ZONE, engaged, this::friendlyShot);
+		Entity threat = MissileDefenses.pickThreat(level, this.position(), ZONE, SHELL_ZONE, engaged, this::friendlyShot, this::friendlyDrone);
 		if (threat == null) {
 			return;
 		}
@@ -120,6 +120,11 @@ public class MissileDefenseEntity extends ConvoyVehicleEntity {
 		level.playSound(null, site.x, site.y, site.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.NEUTRAL, 4.0F, 1.2F);
 		level.sendParticles(ParticleTypes.CLOUD, site.x, site.y, site.z, 10, 0.3, 0.1, 0.3, 0.05);
 		level.sendParticles(ParticleTypes.FLAME, site.x, site.y, site.z, 6, 0.1, 0.1, 0.1, 0.05);
+	}
+
+	/** Flown by the crew, the owner or their team. */
+	private boolean friendlyDrone(DroneEntity drone) {
+		return AirTargeting.friendlyDrone((ServerLevel) this.level(), owner, team(), this.getPassengers(), drone);
 	}
 
 	/** Fired by the crew, the owner or their team. */

@@ -1,14 +1,18 @@
 package de.militarymod.block;
 
+import de.militarymod.entity.AirTargeting;
 import de.militarymod.entity.ExplosiveProjectile;
 import de.militarymod.entity.InterceptorMissile;
 import de.militarymod.entity.LongRangeMissile;
+import de.militarymod.entity.MissileDefenses;
 import de.militarymod.entity.ModEntities;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -20,10 +24,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Air defense battery: watches the sky and fires interceptors at incoming long-range missiles whose impact
- * point lies inside the protected zone, and at artillery rockets coming down nearby.
+ * point lies inside the protected zone, at artillery rockets coming down nearby, and at armed drones that are
+ * flown at it (the owner's and the owner's team's own drones are spared).
  */
 public class AirDefenseBlockEntity extends BlockEntity {
 	public static final int CAPACITY = 16;
@@ -37,6 +43,8 @@ public class AirDefenseBlockEntity extends BlockEntity {
 
 	private int ammo;
 	private int cooldown;
+	/** Whoever placed the battery; its drones are not shot at. Null for batteries without an owner (world generation, old saves). */
+	private @Nullable UUID owner;
 	/** Interceptors already sent at each threat (entity id). */
 	private final Map<Integer, Integer> engaged = new HashMap<>();
 
@@ -46,6 +54,11 @@ public class AirDefenseBlockEntity extends BlockEntity {
 
 	public int ammo() {
 		return ammo;
+	}
+
+	public void setOwner(@Nullable UUID owner) {
+		this.owner = owner;
+		this.setChanged();
 	}
 
 	/** Adds up to {@code count} interceptors, returns how many were taken. */
@@ -99,6 +112,10 @@ public class AirDefenseBlockEntity extends BlockEntity {
 			threat = rockets.stream().min(Comparator.comparingDouble(Entity::getY)).orElse(null);
 		}
 		if (threat == null) {
+			// nothing is coming down: an armed drone that is flown at the battery
+			threat = MissileDefenses.pickDrone(server, center, be.engaged, d -> AirTargeting.friendlyDrone(server, be.owner, null, List.of(), d));
+		}
+		if (threat == null) {
 			return;
 		}
 		be.fire(server, pos, threat);
@@ -137,11 +154,15 @@ public class AirDefenseBlockEntity extends BlockEntity {
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
 		output.putInt("Interceptors", ammo);
+		if (owner != null) {
+			output.store("Owner", UUIDUtil.CODEC, owner);
+		}
 	}
 
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
 		ammo = input.getIntOr("Interceptors", 0);
+		owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
 	}
 }
