@@ -1,6 +1,8 @@
 package de.militarymod.block;
 
 import de.militarymod.ModDamageTypes;
+import de.militarymod.team.Team;
+import de.militarymod.team.Teams;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -49,6 +51,8 @@ public class SentryTurretBlockEntity extends BlockEntity {
 	private int ammo;
 	private int mode = MODE_MONSTERS;
 	private @Nullable UUID owner;
+	/** Side of a turret without a player owner (the guns of world-generated outposts): spares that team. */
+	private @Nullable Team team;
 	private int targetId = -1;
 	private int cooldown;
 	private int searchTimer;
@@ -83,6 +87,28 @@ public class SentryTurretBlockEntity extends BlockEntity {
 	public void setOwner(UUID owner) {
 		this.owner = owner;
 		this.setChanged();
+	}
+
+	public @Nullable Team team() {
+		return team;
+	}
+
+	public void setTeam(@Nullable Team team) {
+		this.team = team;
+		this.setChanged();
+	}
+
+	/** Sets up the gun of a world-generated outpost: it fights for {@code team}, shoots at everyone foreign and comes loaded. */
+	public void setupOutpost(Team team, int rounds) {
+		this.team = team;
+		this.mode = MODE_ALL;
+		this.ammo = Math.min(rounds, CAPACITY);
+		this.setChanged();
+	}
+
+	/** The side this gun fights for: its own team if it has one, otherwise the team of its owner. */
+	private @Nullable Team side(ServerLevel level) {
+		return team != null ? team : Teams.ofPlayer(level.getServer(), owner);
 	}
 
 	public boolean isOwner(Player player) {
@@ -182,13 +208,13 @@ public class SentryTurretBlockEntity extends BlockEntity {
 			if (mode != MODE_ALL) {
 				return false;
 			}
-			de.militarymod.team.Team ownerTeam = de.militarymod.team.Teams.ofPlayer(level.getServer(), owner);
+			Team ownerTeam = side(level);
 			if (e instanceof de.militarymod.entity.SoldierEntity soldier) {
 				if (soldier.team() == null || soldier.team() == ownerTeam) {
 					return false;
 				}
 			} else if (!(e instanceof Player p) || p.isCreative() || p.isSpectator() || p.getUUID().equals(owner)
-				|| de.militarymod.team.Teams.isFriend(ownerTeam, p)) {
+				|| Teams.isFriend(ownerTeam, p)) {
 				return false;
 			}
 		}
@@ -219,7 +245,8 @@ public class SentryTurretBlockEntity extends BlockEntity {
 		boolean hit = hitBox.clip(from, end).isPresent();
 		if (hit) {
 			Player shooter = owner == null ? null : level.getPlayerByUUID(owner);
-			DamageSource source = shooter != null ? ModDamageTypes.bullet(level, shooter) : level.damageSources().generic();
+			// the guns of an outpost have a team but no owner: their shots still count as bullets
+			DamageSource source = shooter != null || team != null ? ModDamageTypes.bullet(level, shooter) : level.damageSources().generic();
 			target.setInvulnerableTime(0);
 			target.hurtServer(level, source, DAMAGE);
 			level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, target.getX(), target.getY(0.6), target.getZ(), 1, 0.1, 0.1, 0.1, 0.1);
@@ -275,6 +302,9 @@ public class SentryTurretBlockEntity extends BlockEntity {
 		if (owner != null) {
 			output.store("Owner", UUIDUtil.CODEC, owner);
 		}
+		if (team != null) {
+			output.putString("Team", team.getSerializedName());
+		}
 	}
 
 	@Override
@@ -284,6 +314,7 @@ public class SentryTurretBlockEntity extends BlockEntity {
 		mode = input.getIntOr("Mode", MODE_MONSTERS);
 		targetId = input.getIntOr("Target", -1);
 		owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
+		team = Team.byName(input.getStringOr("Team", ""));
 	}
 
 	@Override

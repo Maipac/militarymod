@@ -12,6 +12,11 @@ public final class ModStructures {
 	public static final StructurePieceType CARRIER_PIECE = Registry.register(
 		BuiltInRegistries.STRUCTURE_PIECE, MilitaryMod.id("aircraft_carrier"), (StructurePieceType.ContextlessType) CarrierPiece::new);
 
+	public static final StructureType<EnemyOutpostStructure> ENEMY_OUTPOST = Registry.register(
+		BuiltInRegistries.STRUCTURE_TYPE, MilitaryMod.id("enemy_outpost"), () -> EnemyOutpostStructure.CODEC);
+	public static final StructurePieceType OUTPOST_PIECE = Registry.register(
+		BuiltInRegistries.STRUCTURE_PIECE, MilitaryMod.id("enemy_outpost"), (StructurePieceType.ContextlessType) OutpostPiece::new);
+
 	private ModStructures() {}
 
 	public static void init() {}
