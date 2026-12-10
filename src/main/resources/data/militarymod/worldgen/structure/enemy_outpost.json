@@ -1,0 +1,7 @@
+{
+  "type": "militarymod:enemy_outpost",
+  "biomes": "#militarymod:has_structure/enemy_outpost",
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}

@@ -49,6 +49,14 @@ Die Waffen werden über Magazine nachgeladen (Pistole, MP, STANAG, Scharfschütz
 - Liegt als Struktur in Ozeanen vor Anker: etwa 96 Blöcke lang, mit Flugdeck, zwei Katapulten, Hangar, Brücke, Radar, einem geparkten Kampfjet und einer Kiste voller Nachschub.
 - Mit dem Item **Flugzeugträger** kannst du selbst einen auf offenes Meer setzen.
 
+**Feindliche Außenposten**
+- Liegen als Struktur an Land (Ebenen, Wälder, Taiga, Savanne, Wüste, Hügel), nur auf trockenem, ziemlich ebenem Gelände, selten und nie in der Nähe von Dörfern.
+- Jeder Außenposten gehört einem zufälligen Team, dessen Farbe an Fahne und Torpfeilern zu sehen ist: Mauerring mit Zinnen und Tor, Wachturm, Geschützturm-Nest, Hütte mit Vorratskiste, Lagerfeuer, Munitionslager und rundherum ein Minenfeld. Die Gasse vor dem Tor ist frei von Minen.
+- Die Besatzung (Scharfschütze auf dem Turm, zwei bis drei Schützen, ein MG-Schütze, manchmal ein Sanitäter) greift jeden Spieler an, der nicht im selben Team ist, auch Spieler ohne Team. Wer im Team des Außenpostens ist, wird von Soldaten, Geschützturm und Minen in Ruhe gelassen.
+- Der **Geschützturm** ist mit 192 Schuss geladen und schießt auf alle Fremden. Er gehört keinem Spieler: Jeder darf ihn bedienen, also umschalten (Rechtsklick), entladen (Schleichen + Rechtsklick) oder abbauen.
+- Die Minen tragen die Farbe des Außenpostens und lassen sich wie alle Minen entschärfen (Schleichen + leere Hand, mit 20 % Risiko für Fremde).
+- Die **Kiste** in der Hütte enthält Munition, Magazine, Granaten, Minen, Sprengstoff, Waffen, Soldaten und Verpflegung.
+
 **Verteidigung und Aufklärung**
 - **Automatischer Geschützturm**: Mit 5,56-mm-Patronen beladen (bis 512). Er schießt auf Monster in 28 Blöcken Umkreis, auf Wunsch auch auf fremde Spieler. Rechtsklick schaltet den Modus um, Schleichen + Rechtsklick entlädt. Nur der Besitzer darf ihn bedienen.
 - **SAM-Stellung** (Flugabwehr): Mit Flugabwehrraketen beladen (bis 8). Das Suchradar dreht sich, erfasst Flugzeuge bis 160 Blöcke und feuert ab 144 Blöcken. Die Rakete lenkt mit Vorhalt, hat einen Annäherungszünder und beschädigt keine Blöcke. Rechtsklick (Besitzer) schaltet den Modus um, Schleichen + Rechtsklick entlädt.

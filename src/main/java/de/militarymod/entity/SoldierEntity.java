@@ -167,6 +167,8 @@ public class SoldierEntity extends PathfinderMob {
 	private @Nullable BlockPos anchor;
 	private int radius = DEFAULT_GUARD_RADIUS;
 	private @Nullable UUID focus;
+	/** Garrison of a world-generated outpost: also fights players without a team (only its own team is spared). */
+	private boolean garrison;
 
 	private int targetTimer;
 	private int shootCooldown;
@@ -248,6 +250,14 @@ public class SoldierEntity extends PathfinderMob {
 		return route;
 	}
 
+	public boolean isGarrison() {
+		return garrison;
+	}
+
+	public void setGarrison(boolean garrison) {
+		this.garrison = garrison;
+	}
+
 	/** Sets team and role, equips the weapon and renames the soldier after them. */
 	public void setup(Team team, Role role) {
 		this.entityData.set(DATA_TEAM, team.ordinal());
@@ -318,7 +328,8 @@ public class SoldierEntity extends PathfinderMob {
 		if (isFriend(e)) {
 			return false;
 		}
-		if (!Teams.isFoe(team(), e) && !(e.getId() == revengeId && this.level().getGameTime() < revengeUntil)) {
+		if (!Teams.isFoe(team(), e) && !(garrison && e instanceof Player)
+			&& !(e.getId() == revengeId && this.level().getGameTime() < revengeUntil)) {
 			return false;
 		}
 		return withinLeash(e);
@@ -701,6 +712,7 @@ public class SoldierEntity extends PathfinderMob {
 			output.store("Anchor", BlockPos.CODEC, anchor);
 		}
 		output.putInt("Radius", radius);
+		output.putBoolean("Garrison", garrison);
 		output.store("Route", BlockPos.CODEC.listOf(), List.copyOf(route));
 		output.putInt("RouteIndex", routeIndex);
 	}
@@ -717,6 +729,7 @@ public class SoldierEntity extends PathfinderMob {
 		focus = input.read("Focus", UUIDUtil.CODEC).orElse(null);
 		anchor = input.read("Anchor", BlockPos.CODEC).orElse(null);
 		radius = input.getIntOr("Radius", DEFAULT_GUARD_RADIUS);
+		garrison = input.getBooleanOr("Garrison", false);
 		route.clear();
 		input.read("Route", BlockPos.CODEC.listOf()).ifPresent(route::addAll);
 		routeIndex = input.getIntOr("RouteIndex", 0);
