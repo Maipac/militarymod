@@ -98,6 +98,8 @@ public class DroneEntity extends Mob {
 
 	private static final EntityDataAccessor<Integer> DATA_BATTERY = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> DATA_PILOTED = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BOOLEAN);
+	/** Falcon: radio range chosen at launch (0 = default), so it never flies out of the ticking area. */
+	private static final EntityDataAccessor<Integer> DATA_RANGE = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.INT);
 
 	/** Set by the client: the player who looks through a drone, and the drone's id; the camera then follows his view. */
 	public static @Nullable Player clientPilot;
@@ -162,7 +164,11 @@ public class DroneEntity extends Mob {
 	}
 
 	public double range() {
-		return falcon() ? FALCON_RANGE : kamikaze() ? KAMIKAZE_RANGE : RECON_RANGE;
+		if (falcon()) {
+			int r = this.entityData.get(DATA_RANGE);
+			return r > 0 ? r : FALCON_RANGE;
+		}
+		return kamikaze() ? KAMIKAZE_RANGE : RECON_RANGE;
 	}
 
 	public int maxBattery() {
@@ -177,6 +183,12 @@ public class DroneEntity extends Mob {
 	public void launchFrom(Vec3 direction) {
 		this.launchTicks = FALCON_LAUNCH_TICKS;
 		this.flightSpeed = 1.2;
+		if (this.level() instanceof ServerLevel sl) {
+			// the server only simulates the chunks around the players: stay clearly inside that area
+			var players = sl.getServer().getPlayerList();
+			int chunks = Math.min(players.getSimulationDistance(), players.getViewDistance());
+			this.entityData.set(DATA_RANGE, (int) Mth.clamp(chunks * 16 - 48, 80, (int) FALCON_RANGE));
+		}
 		this.setYRot((float) (Mth.atan2(-direction.x, direction.z) * Mth.RAD_TO_DEG));
 		this.setXRot((float) (-Math.asin(Mth.clamp(direction.y, -1.0, 1.0)) * Mth.RAD_TO_DEG));
 		this.yRotO = this.getYRot();
@@ -211,6 +223,7 @@ public class DroneEntity extends Mob {
 		super.defineSynchedData(builder);
 		builder.define(DATA_BATTERY, RECON_BATTERY);
 		builder.define(DATA_PILOTED, false);
+		builder.define(DATA_RANGE, 0);
 	}
 
 	public void initBattery() {
@@ -414,7 +427,8 @@ public class DroneEntity extends Mob {
 			wantYaw = yaw + 4.0F;
 			wantPitch = loiterPitch();
 		}
-		flightSpeed += Mth.clamp(target - flightSpeed, -0.1, accel);
+		// a falcon that lost its pilot sheds speed quickly, so it does not drift far beyond the radio range
+		flightSpeed += Mth.clamp(target - flightSpeed, loiter ? -0.25 : -0.1, accel);
 		if (!locked) {
 			double fast = Mth.clamp((flightSpeed - FALCON_BRAKE) / (FALCON_BOOST - FALCON_BRAKE), 0.0, 1.0);
 			float yawRate = loiter ? 4.0F : (float) Mth.lerp(fast, 9.5, 5.5);
