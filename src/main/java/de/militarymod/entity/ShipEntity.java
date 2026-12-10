@@ -1,6 +1,7 @@
 package de.militarymod.entity;
 
 import de.militarymod.ModComponents;
+import de.militarymod.block.SamSiteBlockEntity;
 import de.militarymod.item.AmmoHelper;
 import de.militarymod.item.ModItems;
 import de.militarymod.missile.MissileType;
@@ -46,6 +47,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -68,7 +70,7 @@ import org.jspecify.annotations.Nullable;
 public class ShipEntity extends Mob {
 	public enum Type {
 		DESTROYER(260.0F, 8.0F, 7.0F, 0.50, 0.9F, 1.7F, 30.0, 5.0, 8,
-			new Vec3[] {new Vec3(0, 3.5, 1.3), new Vec3(1.7, 1.75, -11.0), new Vec3(1.4, 1.75, 4.5), new Vec3(-1.4, 1.75, 4.5)},
+			new Vec3[] {new Vec3(0, 3.5, 1.3), new Vec3(0, 3.4, 4.6), new Vec3(0, 3.2, -11.0), new Vec3(1.4, 1.75, 4.5)},
 			new Vec3(0, 3.0, -13.6), 1.75),
 		CRUISER(340.0F, 10.0F, 8.0F, 0.42, 0.7F, 1.3F, 34.0, 6.0, 8,
 			new Vec3[] {new Vec3(0, 4.0, 0.6), new Vec3(0, 1.75, 2.0), new Vec3(2.1, 1.75, -7.0), new Vec3(-2.1, 1.75, -7.0)},
@@ -146,8 +148,14 @@ public class ShipEntity extends Mob {
 	/** Client -> server actions (see {@link #control}). */
 	public static final int ACTION_PRIMARY = 0;
 	public static final int ACTION_SECONDARY = 1;
-	/** Right-click: the destroyer's flak gun, also for the captain. */
-	public static final int ACTION_TERTIARY = 2;
+	/** Destroyer: move to the next free station. */
+	public static final int ACTION_SEAT = 3;
+	/** Cycle the air-defence mode (same options as the SAM site). */
+	public static final int ACTION_AA_MODE = 4;
+	/** Destroyer stations: the helm on the bridge, the bow gun, the flak mount at the stern and a passenger seat. */
+	public static final int STATION_BRIDGE = 0;
+	public static final int STATION_GUN = 1;
+	public static final int STATION_FLAK = 2;
 
 	/** The hull sits this deep in the water. */
 	public static final double DRAFT = 1.2;
@@ -193,7 +201,15 @@ public class ShipEntity extends Mob {
 	private static final EntityDataAccessor<Integer> DATA_SPIES = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 	/** Cruiser: the marked target (synched for the HUD). */
 	private static final EntityDataAccessor<java.util.Optional<BlockPos>> DATA_TARGET = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
-	private static final EntityDataAccessor<Boolean> DATA_AA_AUTO = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
+	/** Air-defence mode, the same four as the SAM site ({@link SamSiteBlockEntity#MODE_FOREIGN} ... {@link SamSiteBlockEntity#MODE_OFF}). */
+	private static final EntityDataAccessor<Integer> DATA_AA_MODE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+	/** Destroyer: the entity id of whoever mans each station, or -1. */
+	private static final EntityDataAccessor<Integer> DATA_STATION_0 = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_STATION_1 = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_STATION_2 = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_STATION_3 = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+	@SuppressWarnings("unchecked")
+	private static final EntityDataAccessor<Integer>[] DATA_STATION = new EntityDataAccessor[] {DATA_STATION_0, DATA_STATION_1, DATA_STATION_2, DATA_STATION_3};
 	/** Whether the AA gun of the destroyer / the sensor turret of the others is manned (for the renderer). */
 	private static final EntityDataAccessor<Float> DATA_TURRET_YAW = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> DATA_TURRET_PITCH = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
@@ -259,7 +275,10 @@ public class ShipEntity extends Mob {
 		builder.define(DATA_STRIKERS, 0);
 		builder.define(DATA_SPIES, 0);
 		builder.define(DATA_TARGET, java.util.Optional.empty());
-		builder.define(DATA_AA_AUTO, true);
+		builder.define(DATA_AA_MODE, SamSiteBlockEntity.MODE_FOREIGN);
+		for (EntityDataAccessor<Integer> station : DATA_STATION) {
+			builder.define(station, -1);
+		}
 		builder.define(DATA_TURRET_YAW, 0.0F);
 		builder.define(DATA_TURRET_PITCH, 0.0F);
 		builder.define(DATA_AA_YAW, 0.0F);
@@ -321,8 +340,12 @@ public class ShipEntity extends Mob {
 		return s % 3;
 	}
 
+	public int aaMode() {
+		return this.entityData.get(DATA_AA_MODE);
+	}
+
 	public boolean airDefenseAuto() {
-		return this.entityData.get(DATA_AA_AUTO);
+		return aaMode() != SamSiteBlockEntity.MODE_OFF;
 	}
 
 	public @Nullable BlockPos target() {
@@ -356,9 +379,40 @@ public class ShipEntity extends Mob {
 		return this.entityData.get(DATA_AA_PITCH);
 	}
 
-	/** The seat (0 = captain) of a passenger, or -1. */
+	/** The seat of a passenger, or -1: the boarding order, on the destroyer the station that is manned. */
 	public int seatOf(Entity passenger) {
+		if (type() == Type.DESTROYER) {
+			int id = passenger.getId();
+			for (int i = 0; i < DATA_STATION.length; i++) {
+				if (this.entityData.get(DATA_STATION[i]) == id) {
+					return i;
+				}
+			}
+			return -1;
+		}
 		return this.getPassengers().indexOf(passenger);
+	}
+
+	/** Whoever is at a station of the destroyer (the seats of the other ships are in boarding order). */
+	public @Nullable Entity occupant(int seat) {
+		if (type() != Type.DESTROYER) {
+			return seat >= 0 && seat < this.getPassengers().size() ? this.getPassengers().get(seat) : null;
+		}
+		int id = this.entityData.get(DATA_STATION[seat]);
+		if (id < 0) {
+			return null;
+		}
+		for (Entity e : this.getPassengers()) {
+			if (e.getId() == id) {
+				return e;
+			}
+		}
+		return null;
+	}
+
+	/** The captain steers from wherever they sit. */
+	public boolean isCaptain(Entity passenger) {
+		return this.getFirstPassenger() == passenger;
 	}
 
 	/** The team of the crew, or of whoever set the ship up when nobody is aboard. */
@@ -573,8 +627,25 @@ public class ShipEntity extends Mob {
 	}
 
 	@Override
+	protected void addPassenger(Entity passenger) {
+		super.addPassenger(passenger);
+		if (type() == Type.DESTROYER && !this.level().isClientSide()) {
+			for (int i = 0; i < DATA_STATION.length; i++) {
+				if (occupant(i) == null) {
+					this.entityData.set(DATA_STATION[i], passenger.getId());
+					break;
+				}
+			}
+		}
+	}
+
+	@Override
 	protected void removePassenger(Entity passenger) {
+		int station = type() == Type.DESTROYER ? seatOf(passenger) : -1;
 		super.removePassenger(passenger);
+		if (station >= 0 && !this.level().isClientSide()) {
+			this.entityData.set(DATA_STATION[station], -1);
+		}
 		if (this.getPassengers().isEmpty()) {
 			// nobody at the helm: the ship coasts to a halt
 			throttle = 0.0F;
@@ -710,18 +781,21 @@ public class ShipEntity extends Mob {
 			return;
 		}
 		Type type = type();
-		if (action == ACTION_TERTIARY) {
-			if (type == Type.DESTROYER && seat <= 1) {
-				fireAaGun(level, player);
-			}
+		if (action == ACTION_SEAT) {
+			switchStation(player);
+			return;
+		}
+		if (action == ACTION_AA_MODE) {
+			this.entityData.set(DATA_AA_MODE, (aaMode() + 1) % 4);
+			player.sendOverlayMessage(Component.translatable("message.militarymod.ship_aa_mode",
+				Component.translatable("message.militarymod.sam_mode." + aaMode())).withStyle(aaMode() == SamSiteBlockEntity.MODE_OFF ? ChatFormatting.GOLD : ChatFormatting.GREEN));
+			this.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.8F, 1.2F);
 			return;
 		}
 		if (action == ACTION_SECONDARY) {
 			switch (type) {
 				case DESTROYER -> {
-					this.entityData.set(DATA_AA_AUTO, !airDefenseAuto());
-					player.sendOverlayMessage(Component.translatable(airDefenseAuto() ? "message.militarymod.ship_aa_on" : "message.militarymod.ship_aa_off")
-						.withStyle(airDefenseAuto() ? ChatFormatting.GREEN : ChatFormatting.GOLD));
+					// the destroyer has nothing to select: its guns are on their own stations
 				}
 				case CRUISER -> {
 					this.entityData.set(DATA_SELECTED, 1 - this.entityData.get(DATA_SELECTED));
@@ -738,9 +812,9 @@ public class ShipEntity extends Mob {
 		}
 		switch (type) {
 			case DESTROYER -> {
-				if (seat == 0) {
+				if (seat == STATION_GUN) {
 					fireGun(level, player);
-				} else if (seat == 1) {
+				} else if (seat == STATION_FLAK) {
 					fireAaGun(level, player);
 				}
 			}
@@ -755,6 +829,29 @@ public class ShipEntity extends Mob {
 				}
 			}
 		}
+	}
+
+	/** Server: move a crew member of the destroyer to the next free station. */
+	private void switchStation(ServerPlayer player) {
+		if (type() != Type.DESTROYER) {
+			return;
+		}
+		int current = seatOf(player);
+		if (current < 0) {
+			return;
+		}
+		for (int k = 1; k < DATA_STATION.length; k++) {
+			int next = (current + k) % DATA_STATION.length;
+			if (occupant(next) == null) {
+				this.entityData.set(DATA_STATION[current], -1);
+				this.entityData.set(DATA_STATION[next], player.getId());
+				player.sendOverlayMessage(Component.translatable("message.militarymod.ship_station",
+					Component.translatable("message.militarymod.ship_seat.destroyer." + next)).withStyle(ChatFormatting.YELLOW));
+				this.playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 0.6F, 1.0F);
+				return;
+			}
+		}
+		player.sendOverlayMessage(Component.translatable("message.militarymod.ship_no_station").withStyle(ChatFormatting.RED));
 	}
 
 	/** Where the bow turret of the destroyer sits, in the ship's frame. */
@@ -955,8 +1052,9 @@ public class ShipEntity extends Mob {
 		}
 		if (current == null) {
 			AABB box = new AABB(site.x - SAM_RANGE, site.y, site.z - SAM_RANGE, site.x + SAM_RANGE, site.y + 400.0, site.z + SAM_RANGE);
+			// aircraft and flying players first, then monsters; nearest first
 			current = level.getEntities((Entity) null, box, e -> validAirTarget(level, site, e)).stream()
-				.min(Comparator.comparingDouble(e -> e.distanceToSqr(site))).orElse(null);
+				.min(Comparator.<Entity>comparingInt(e -> SamSiteBlockEntity.isFlyingMonster(e) ? 1 : 0).thenComparingDouble(e -> e.distanceToSqr(site))).orElse(null);
 		}
 		samTarget = current == null ? -1 : current.getId();
 		if (current == null) {
@@ -989,15 +1087,15 @@ public class ShipEntity extends Mob {
 		ModEntities.ARTILLERY_ROCKET, ModEntities.HOWITZER_SHELL, ModEntities.MORTAR_SHELL);
 
 	/**
-	 * Anti-missile defence: with the automatic air defence switched on, interceptors are fired at hostile missiles,
-	 * rockets and shells that would come down on the hull.
+	 * Anti-missile defence: interceptors are fired at hostile missiles, rockets and shells that would come down on the
+	 * hull, whatever the air-defence mode is.
 	 */
 	private void tickMissileDefense(ServerLevel level) {
 		if (interceptCooldown > 0) {
 			interceptCooldown--;
 			return;
 		}
-		if (interceptors() <= 0 || !airDefenseAuto() || this.tickCount % 2 != 0) {
+		if (interceptors() <= 0 || this.tickCount % 2 != 0) {
 			return;
 		}
 		engaged.keySet().removeIf(id -> {
@@ -1086,25 +1184,45 @@ public class ShipEntity extends Mob {
 		return this.getFirstPassenger() != null ? this.getFirstPassenger().getUUID() : null;
 	}
 
+	/** The same rules as the SAM site: aircraft, flying players and flying monsters, depending on the mode. */
 	private boolean validAirTarget(ServerLevel level, Vec3 site, Entity e) {
-		if (!e.isAlive() || e.isRemoved() || !de.militarymod.block.SamSiteBlockEntity.isAircraft(e) || !(e.getFirstPassenger() instanceof Player)) {
+		int mode = aaMode();
+		if (mode == SamSiteBlockEntity.MODE_OFF || !e.isAlive() || e.isRemoved()) {
 			return false;
 		}
 		Vec3 c = Guidance.center(e);
 		double dx = c.x - site.x;
 		double dz = c.z - site.z;
 		double range = Stealth.detectionRange(e, SAM_RANGE);
-		if (dx * dx + dz * dz > range * range || c.y < site.y + 4.0 || friendly(level, e)) {
+		if (dx * dx + dz * dz > range * range || c.y < site.y + 4.0) {
+			return false;
+		}
+		double height = e.getY() - level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(e.getX()), Mth.floor(e.getZ()));
+		if (SamSiteBlockEntity.isAircraft(e)) {
+			// only flown aircraft that are really in the air
+			if (!(e.getFirstPassenger() instanceof Player) || height < 3.0 || mode == SamSiteBlockEntity.MODE_MONSTERS
+				|| mode == SamSiteBlockEntity.MODE_FOREIGN && friendly(level, e)) {
+				return false;
+			}
+		} else if (e instanceof Player p) {
+			if (mode == SamSiteBlockEntity.MODE_MONSTERS || !p.isFallFlying() || p.isCreative() || p.isSpectator() || p.getVehicle() != null
+				|| mode == SamSiteBlockEntity.MODE_FOREIGN && friendly(level, p)) {
+				return false;
+			}
+		} else if (!SamSiteBlockEntity.isFlyingMonster(e) || height < 4.0) {
 			return false;
 		}
 		return level.clip(new ClipContext(site, c, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()))
 			.getType() == HitResult.Type.MISS;
 	}
 
-	/** The crew or the owner (or their team) is flying it. */
+	/** The crew or the owner (or their team) is flying it, or is it. */
 	private boolean friendly(ServerLevel level, Entity aircraft) {
 		Team mine = team();
-		for (Entity p : aircraft.getIndirectPassengers()) {
+		List<Entity> people = new java.util.ArrayList<>();
+		people.add(aircraft);
+		aircraft.getIndirectPassengers().forEach(people::add);
+		for (Entity p : people) {
 			if (p instanceof Player player && (player.getUUID().equals(owner) || this.getPassengers().contains(player) || Teams.isFriend(mine, player))) {
 				return true;
 			}
@@ -1139,17 +1257,29 @@ public class ShipEntity extends Mob {
 			this.entityData.set(DATA_RELOAD, shown);
 		}
 		// the turrets follow the view of their gunner; the sensors sweep by themselves
-		Entity captain = this.getPassengers().isEmpty() ? null : this.getPassengers().get(0);
-		Entity gunner = this.getPassengers().size() > 1 ? this.getPassengers().get(1) : null;
-		if (captain != null) {
-			setIfChanged(DATA_TURRET_YAW, Mth.wrapDegrees(captain.getYRot() - this.getYRot()));
-			setIfChanged(DATA_TURRET_PITCH, Mth.clamp(captain.getXRot(), -45.0F, 8.0F));
-		}
-		// the flak mount follows the gunner, or the captain when there is none
-		Entity aimer = gunner != null ? gunner : captain;
-		if (aimer != null) {
-			setIfChanged(DATA_AA_YAW, Mth.wrapDegrees(aimer.getYRot() - this.getYRot()));
-			setIfChanged(DATA_AA_PITCH, Mth.clamp(aimer.getXRot(), -85.0F, 20.0F));
+		if (type() == Type.DESTROYER) {
+			// each gun follows the view of whoever stands at it, and stays put when its station is empty
+			Entity gunner = occupant(STATION_GUN);
+			if (gunner != null) {
+				setIfChanged(DATA_TURRET_YAW, Mth.wrapDegrees(gunner.getYRot() - this.getYRot()));
+				setIfChanged(DATA_TURRET_PITCH, Mth.clamp(gunner.getXRot(), -45.0F, 8.0F));
+			}
+			Entity flak = occupant(STATION_FLAK);
+			if (flak != null) {
+				setIfChanged(DATA_AA_YAW, Mth.wrapDegrees(flak.getYRot() - this.getYRot()));
+				setIfChanged(DATA_AA_PITCH, Mth.clamp(flak.getXRot(), -85.0F, 20.0F));
+			}
+		} else {
+			Entity captain = this.getPassengers().isEmpty() ? null : this.getPassengers().get(0);
+			if (captain != null) {
+				setIfChanged(DATA_TURRET_YAW, Mth.wrapDegrees(captain.getYRot() - this.getYRot()));
+				setIfChanged(DATA_TURRET_PITCH, Mth.clamp(captain.getXRot(), -45.0F, 8.0F));
+			}
+			Entity gunner = this.getPassengers().size() > 1 ? this.getPassengers().get(1) : captain;
+			if (gunner != null) {
+				setIfChanged(DATA_AA_YAW, Mth.wrapDegrees(gunner.getYRot() - this.getYRot()));
+				setIfChanged(DATA_AA_PITCH, Mth.clamp(gunner.getXRot(), -85.0F, 20.0F));
+			}
 		}
 		tickAirDefense(level);
 		tickMissileDefense(level);
@@ -1289,7 +1419,7 @@ public class ShipEntity extends Mob {
 		output.putInt("Fighters", hangar(0));
 		output.putInt("Strikers", hangar(1));
 		output.putInt("Spies", hangar(2));
-		output.putBoolean("AaAuto", airDefenseAuto());
+		output.putInt("AaMode", aaMode());
 	}
 
 	@Override
@@ -1304,6 +1434,8 @@ public class ShipEntity extends Mob {
 		this.entityData.set(DATA_FIGHTERS, Mth.clamp(input.getIntOr("Fighters", 0), 0, HANGAR));
 		this.entityData.set(DATA_STRIKERS, Mth.clamp(input.getIntOr("Strikers", 0), 0, HANGAR - hangar(0)));
 		this.entityData.set(DATA_SPIES, Mth.clamp(input.getIntOr("Spies", 0), 0, HANGAR - hangar(0) - hangar(1)));
-		this.entityData.set(DATA_AA_AUTO, input.getBooleanOr("AaAuto", true));
+		// older saves only knew on / off
+		int mode = input.getIntOr("AaMode", input.getBooleanOr("AaAuto", true) ? SamSiteBlockEntity.MODE_FOREIGN : SamSiteBlockEntity.MODE_OFF);
+		this.entityData.set(DATA_AA_MODE, Mth.clamp(mode, 0, 3));
 	}
 }

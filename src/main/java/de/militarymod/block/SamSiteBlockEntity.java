@@ -256,7 +256,7 @@ public class SamSiteBlockEntity extends BlockEntity {
 		return e instanceof FighterJetEntity || e instanceof GunshipEntity;
 	}
 
-	private static boolean isFlyingMonster(Entity e) {
+	public static boolean isFlyingMonster(Entity e) {
 		return e instanceof Phantom || e instanceof Ghast || e instanceof Blaze || e instanceof Vex || e instanceof WitherBoss || e instanceof EnderDragon;
 	}
 

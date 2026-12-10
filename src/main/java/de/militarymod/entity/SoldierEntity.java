@@ -258,6 +258,14 @@ public class SoldierEntity extends PathfinderMob {
 		this.setCustomName(Component.translatable("entity.militarymod.soldier." + role.getSerializedName()).withStyle(team.formatting()));
 	}
 
+	/** Changes the side of a soldier that is already in the field: keeps role, health and weapon, renames it in the new colour. */
+	public void changeTeam(Team team) {
+		this.entityData.set(DATA_TEAM, team.ordinal());
+		this.setCustomName(Component.translatable("entity.militarymod.soldier." + role().getSerializedName()).withStyle(team.formatting()));
+		// whoever it was fighting is no longer a foe
+		this.setTarget(null);
+	}
+
 	// ------------------------------------------------------------------ orders
 
 	public void orderIdle() {
