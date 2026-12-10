@@ -172,6 +172,8 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 
 ## Rezepte der Großwaffen
 
+Alle Rezepte des Mods schalten sich wie in Vanilla im Rezeptbuch der Werkbank frei, sobald du eine passende Zutat im Inventar hast: Mit Stahl siehst du Waffenlauf, Waffenmechanismus und Magazine, mit dem Waffenlauf die Waffen und den Kampfjet, und die Endgame-Rezepte tauchen erst auf, wenn du Netherstern, Netheritschrott, Enderauge oder Phantommembran hast. Alles auf einmal bekommst du mit `/recipe give @s *`. Die Freischaltungen liegen unter `data/militarymod/advancement/recipes` und werden mit `tools/gen_recipe_advancements.py` aus den Rezepten erzeugt.
+
 - **Abfangrakete** (×4): Stahl, Elektronik, Schwarzpulver
 - **Raketenabwehr-Batterie**: Stahl, Beobachter, Elektronik, Komparator, 3 Eisenblöcke
 - **Raketen-LKW**: Stahl, Startrampe, Elektronik, Schmelzofen, 3 Eisenblöcke

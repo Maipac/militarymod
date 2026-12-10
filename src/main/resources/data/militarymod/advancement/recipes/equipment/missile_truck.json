@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_launch_pad": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "militarymod:launch_pad"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "militarymod:missile_truck"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_launch_pad"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "militarymod:missile_truck"
+    ]
+  }
+}
