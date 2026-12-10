@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "G": "minecraft:gunpowder",
+    "T": "minecraft:tnt",
+    "C": "minecraft:copper_ingot"
+  },
+  "pattern": [
+    " S ",
+    "GTG",
+    " C "
+  ],
+  "result": {
+    "id": "militarymod:mortar_shell",
+    "count": 3
+  }
+}

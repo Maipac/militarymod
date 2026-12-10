@@ -72,6 +72,12 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.GUNSHIP, GunshipRenderer::new);
 		EntityRendererRegistry.register(ModEntities.BOFORS_SHELL, ctx -> new ThrownItemRenderer<>(ctx, 1.0F, true));
 		EntityRendererRegistry.register(ModEntities.HOWITZER_SHELL, ctx -> new ThrownItemRenderer<>(ctx, 1.6F, true));
+		EntityRendererRegistry.register(ModEntities.MORTAR_SHELL, ctx -> new ThrownItemRenderer<>(ctx, 1.2F, true));
+		EntityRendererRegistry.register(ModEntities.SMOKE_MORTAR_SHELL, ctx -> new ThrownItemRenderer<>(ctx, 1.2F, true));
+		ModelLayerRegistry.registerModelLayer(ArtilleryModel.MORTAR_LAYER, ArtilleryModel::createMortarLayer);
+		ModelLayerRegistry.registerModelLayer(ArtilleryModel.HOWITZER_LAYER, ArtilleryModel::createHowitzerLayer);
+		EntityRendererRegistry.register(ModEntities.MORTAR, ctx -> new ArtilleryRenderer(ctx, ArtilleryModel.MORTAR_LAYER, false, 0.7F));
+		EntityRendererRegistry.register(ModEntities.HOWITZER, ctx -> new ArtilleryRenderer(ctx, ArtilleryModel.HOWITZER_LAYER, true, 1.4F));
 		ModelLayerRegistry.registerModelLayer(StrikeJetModel.LAYER, StrikeJetModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.STRIKE_JET, StrikeJetRenderer::new);
 		ModelLayerRegistry.registerModelLayer(HeavyBomberModel.LAYER, HeavyBomberModel::createLayer);

@@ -41,6 +41,9 @@ public final class Teams {
 		if (entity instanceof SoldierEntity soldier) {
 			return soldier.team();
 		}
+		if (entity instanceof de.militarymod.entity.ArtilleryPieceEntity gun) {
+			return gun.team();
+		}
 		for (Entity passenger : entity.getPassengers()) {
 			Team t = of(passenger);
 			if (t != null) {

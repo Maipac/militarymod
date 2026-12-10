@@ -584,3 +584,131 @@ def c4_side(x, y):
 
 
 block_tex('c4_side', c4_side)
+
+
+# ---------------------------------------------------------------- artillery (regions match ArtilleryModel)
+def paint_box(img, W, u, v, w, h, d, base, rng, edge=None, mark=None):
+    """Paints the six faces of a box laid out like ModelPart does (see box_faces)."""
+    for name, (x0, y0, x1, y1) in box_faces(u, v, w, h, d).items():
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                c = base
+                if edge and (x == x0 or x == x1 - 1 or y == y0 or y == y1 - 1):
+                    c = edge
+                elif mark and (x + y) % 7 == 0:
+                    c = mark
+                put(img, W, x, y, jitter(c, 4, rng))
+
+
+OLIVE, OLIVE_DARK, STEEL, STEEL_DARK, TYRE = (86, 98, 62), (62, 72, 44), (92, 96, 104), (48, 51, 57), (30, 30, 32)
+
+
+def mortar_texture():
+    W = 64
+    img = canvas(W, W, (0, 0, 0, 0))
+    rng = random.Random(311)
+    paint_box(img, W, 0, 0, 14, 2, 14, STEEL, rng, STEEL_DARK)          # base plate
+    paint_box(img, W, 0, 16, 2, 12, 2, STEEL_DARK, rng)                 # bipod legs
+    paint_box(img, W, 8, 16, 2, 12, 2, STEEL_DARK, rng)
+    paint_box(img, W, 16, 16, 6, 4, 6, OLIVE_DARK, rng, STEEL_DARK)     # mount
+    paint_box(img, W, 0, 26, 3, 3, 24, OLIVE, rng, OLIVE_DARK, STEEL)   # tube
+    paint_box(img, W, 0, 54, 5, 5, 3, STEEL_DARK, rng)                  # muzzle ring
+    paint_box(img, W, 20, 54, 4, 4, 3, STEEL_DARK, rng)                 # breech cap
+    write_png(os.path.join(ROOT, 'entity', 'mortar.png'), W, W, img)
+
+
+def howitzer_texture():
+    W = 128
+    img = canvas(W, W, (0, 0, 0, 0))
+    rng = random.Random(312)
+
+    def tyre(x, y):
+        return jitter(TYRE if (x + y) % 4 else (44, 44, 46), 3, rng)
+
+    for name, (x0, y0, x1, y1) in box_faces(0, 0, 3, 20, 20).items():
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                hub = name in ('right', 'left') and 5 <= x - x0 <= 14 and 5 <= y - y0 <= 14
+                put(img, W, x, y, jitter(STEEL, 4, rng) if hub else tyre(x, y))
+    paint_box(img, W, 0, 42, 22, 6, 20, OLIVE, rng, OLIVE_DARK, STEEL)  # carriage
+    paint_box(img, W, 0, 70, 4, 3, 26, OLIVE_DARK, rng, STEEL_DARK)     # trails
+    paint_box(img, W, 64, 70, 22, 12, 2, OLIVE, rng, OLIVE_DARK, STEEL) # gun shield
+    paint_box(img, W, 64, 86, 12, 5, 12, OLIVE_DARK, rng, STEEL_DARK)   # mount
+    paint_box(img, W, 48, 0, 5, 5, 34, STEEL, rng, STEEL_DARK)          # barrel
+    paint_box(img, W, 88, 42, 8, 8, 6, STEEL_DARK, rng)                 # muzzle brake
+    paint_box(img, W, 0, 100, 8, 8, 20, OLIVE, rng, OLIVE_DARK)         # recoil cradle
+    paint_box(img, W, 60, 100, 7, 7, 8, STEEL_DARK, rng)                # breech
+    write_png(os.path.join(ROOT, 'entity', 'howitzer.png'), W, W, img)
+
+
+mortar_texture()
+howitzer_texture()
+
+sprite('mortar', [
+    "................",
+    "..........kkk...",
+    ".........kLLlk..",
+    "........kLllgk..",
+    ".......kLllgk...",
+    "......kLllgk....",
+    ".....kLllgk.....",
+    "....kLlgdk......",
+    "...kolgdk.......",
+    "...kPoOk.k......",
+    "..kk.kOk.dk.....",
+    "..kd.k.k..dk....",
+    ".kd..k.k...dk...",
+    "kkkkkkkkkkkkkkk.",
+    "kddddddddddddgk.",
+    "kkkkkkkkkkkkkkk."])
+sprite('howitzer', [
+    "................",
+    "............kkk.",
+    "...........kLLk.",
+    "..........kLlgk.",
+    ".........kLlgk..",
+    "........kLlgk...",
+    "...kkk.kLlgk....",
+    "..kooPkLlgk.....",
+    "..kooOkkgk......",
+    ".kkoookkOk......",
+    "kddkkkkkkkk.....",
+    "kdgdkOooPOk.....",
+    "kdgdkkkkkkkk....",
+    "kddkdkk.....kk..",
+    ".kkk.kdk...kddk.",
+    "......kkkkkkkkk."])
+sprite('mortar_shell', [
+    "................",
+    "......kkk.......",
+    ".....kLlgk......",
+    ".....klggk......",
+    "....koPooOk.....",
+    "....kPooooOk....",
+    "....kPooooOk....",
+    "....kyyyyYk.....",
+    "....kPooooOk....",
+    "....kPooooOk....",
+    ".....kPooOk.....",
+    ".....kooOOk.....",
+    "....kdkkkkdk....",
+    "...kdgk..kgdk...",
+    "...kkk....kkk...",
+    "................"])
+sprite('smoke_mortar_shell', [
+    "................",
+    "......kkk.......",
+    ".....kLlgk......",
+    ".....klggk......",
+    "....kgLlllgk....",
+    "....kLsssslk....",
+    "....kLsssslk....",
+    "....kssssssk....",
+    "....kLsssslk....",
+    "....kLlllllk....",
+    ".....kgllgk.....",
+    ".....kgggdk.....",
+    "....kdkkkkdk....",
+    "...kdgk..kgdk...",
+    "...kkk....kkk...",
+    "................"])

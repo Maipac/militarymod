@@ -8,7 +8,7 @@ recipes(shaped, shapeless) crafting recipes
 """
 
 ITEMS = ['team_badge', 'command_tablet', 'soldier_rifleman', 'soldier_gunner', 'soldier_sniper', 'soldier_medic', 'spy_plane', 'heavy_bomber', 'giant_bomb', 'incendiary_bomb', 'bunker_buster',
-         'recon_drone', 'kamikaze_drone', 'smoke_grenade', 'detonator']
+         'recon_drone', 'kamikaze_drone', 'smoke_grenade', 'detonator', 'mortar', 'howitzer', 'mortar_shell', 'smoke_mortar_shell']
 
 NAMES = {
     'team_badge': ('Team Badge', 'Team-Abzeichen'),
@@ -26,6 +26,10 @@ NAMES = {
     'kamikaze_drone': ('Kamikaze Drone', 'Kamikaze-Drohne'),
     'smoke_grenade': ('Smoke Grenade', 'Rauchgranate'),
     'detonator': ('Radio Detonator', 'Funkzünder'),
+    'mortar': ('Mortar', 'Mörser'),
+    'howitzer': ('Howitzer', 'Haubitze'),
+    'mortar_shell': ('Mortar Shell', 'Mörsergranate'),
+    'smoke_mortar_shell': ('Smoke Mortar Shell', 'Mörser-Rauchgranate'),
 }
 
 EXTRA = {
@@ -177,6 +181,34 @@ EXTRA = {
     'tooltip.militarymod.drone_hint': ('Your body stands defenceless meanwhile – if it takes damage, the link breaks · right-click the drone to take over again, sneak + right-click packs it up', 'Dein Körper steht währenddessen schutzlos da – nimmt er Schaden, bricht die Verbindung ab · Rechtsklick auf die Drohne: wieder übernehmen, Schleichen + Rechtsklick: einpacken'),
 
     'tooltip.militarymod.bunker_buster1': ('Dropped by the heavy bomber: digs through up to 16 blocks of rock and goes off deep underground', 'Vom schweren Bomber abgeworfen: gräbt sich durch bis zu 16 Blöcke Gestein und detoniert tief unter der Erde'),
+    # --- artillery: mortar and howitzer
+    'entity.militarymod.mortar': ('Mortar', 'Mörser'),
+    'entity.militarymod.howitzer': ('Howitzer', 'Haubitze'),
+    'entity.militarymod.mortar_shell': ('Mortar Shell', 'Mörsergranate'),
+    'entity.militarymod.smoke_mortar_shell': ('Smoke Mortar Shell', 'Mörser-Rauchgranate'),
+    'message.militarymod.artillery_not_yours': ('This gun belongs to another team', 'Dieses Geschütz gehört einem anderen Team'),
+    'message.militarymod.artillery_designator_empty': ('Your target designator has no target yet – mark one first', 'Dein Zielmarkierer hat noch kein Ziel – markiere erst eins'),
+    'message.militarymod.artillery_too_close': ('Target too close: %s m (minimum %s m)', 'Ziel zu nah: %s m (mindestens %s m)'),
+    'message.militarymod.artillery_too_far': ('Target out of range: %s m (maximum %s m)', 'Ziel außer Reichweite: %s m (höchstens %s m)'),
+    'message.militarymod.artillery_target_set': ('%s aimed at X %s Y %s Z %s – %s m, flight time about %s s', '%s auf X %s Y %s Z %s ausgerichtet – %s m, Flugzeit etwa %s s'),
+    'message.militarymod.artillery_wrong_shell': ('%s cannot fire %s', '%s kann %s nicht verschießen'),
+    'message.militarymod.artillery_full': ('%s is fully loaded', '%s ist voll geladen'),
+    'message.militarymod.artillery_too_damaged': ('Too badly damaged to be packed up – repair it with an iron block first', 'Zu stark beschädigt zum Einpacken – erst mit einem Eisenblock reparieren'),
+    'message.militarymod.artillery_no_target': ('%s has no target – right-click it with a marked target designator', '%s hat kein Ziel – mit einem markierten Zielmarkierer rechtsklicken'),
+    'message.militarymod.artillery_no_target_short': ('none', 'keins'),
+    'message.militarymod.artillery_empty': ('%s is empty – load shells first', '%s ist leer – erst Granaten laden'),
+    'message.militarymod.artillery_laying': ('%s is laying on the target…', '%s richtet sich auf das Ziel aus…'),
+    'message.militarymod.artillery_fired': ('%s: Fire! %s shells left', '%s: Feuer! Noch %s Granaten'),
+    'message.militarymod.artillery_ready': ('ready', 'bereit'),
+    'message.militarymod.artillery_reloading': ('reloading %s s', 'lädt nach %s s'),
+    'message.militarymod.artillery_status': ('%s: %s/%s shells · target %s · %s', '%s: %s/%s Granaten · Ziel %s · %s'),
+    'tooltip.militarymod.mortar1': ('Light mortar: shoots %s to %s blocks, lobs shells high over walls and hills', 'Leichter Mörser: schießt %s bis %s Blöcke weit und wirft Granaten hoch über Mauern und Hügel'),
+    'tooltip.militarymod.mortar2': ('Holds %s shells, reloads in 3 seconds · takes high explosive and smoke shells', 'Fasst %s Granaten, lädt in 3 Sekunden nach · nimmt Spreng- und Rauchgranaten'),
+    'tooltip.militarymod.howitzer1': ('Heavy howitzer: shoots %s to %s blocks, a big explosion for every shell', 'Schwere Haubitze: schießt %s bis %s Blöcke weit, jede Granate bringt eine große Explosion'),
+    'tooltip.militarymod.howitzer2': ('Holds %s shells, reloads in 7 seconds · fires 105 mm howitzer shells', 'Fasst %s Granaten, lädt in 7 Sekunden nach · verschießt 105-mm-Granaten'),
+    'tooltip.militarymod.artillery_hint': ('Right-click with a marked target designator: set the target (from satellite, spy plane or drone) · right-click with shells: load · empty hand: fire · sneak + empty hand: pack up', 'Rechtsklick mit markiertem Zielmarkierer: Ziel setzen (von Satellit, Spionageflugzeug oder Drohne) · Rechtsklick mit Granaten: laden · leere Hand: feuern · Schleichen + leere Hand: einpacken'),
+    'tooltip.militarymod.mortar_shell1': ('For the mortar: high explosive. The longer the shot, the wider it scatters', 'Für den Mörser: Sprenggranate. Je weiter der Schuss, desto größer die Streuung'),
+    'tooltip.militarymod.smoke_mortar_shell1': ('For the mortar: lays a wide smoke screen where it lands. Soldiers and sentry turrets cannot see through it', 'Für den Mörser: legt eine breite Nebelwand, wo sie landet. Soldaten und Selbstschussanlagen sehen nicht hindurch'),
 }
 
 def blocks(write, el, NS):
@@ -246,3 +278,8 @@ def recipes(shaped, shapeless):
     shaped('c4', ['SGS', 'TET', 'SGS'], {'S': S, 'G': 'minecraft:gunpowder', 'T': 'minecraft:tnt', 'E': E}, 2)
     shaped('recon_drone', ['IEI', 'SGS', ' R '], {'I': 'minecraft:iron_ingot', 'E': E, 'S': S, 'G': 'minecraft:spyglass', 'R': 'minecraft:redstone_block'})
     shapeless('kamikaze_drone', ['recon_drone', 'minecraft:tnt'], 1)
+    # artillery
+    shaped('mortar', [' B ', 'SMS', 'SSS'], {'B': 'gun_barrel', 'M': 'gun_mechanism', 'S': S})
+    shaped('howitzer', ['SBB', 'SMS', 'IEI'], {'S': S, 'B': 'gun_barrel', 'M': 'gun_mechanism', 'I': 'minecraft:iron_block', 'E': E})
+    shaped('mortar_shell', [' S ', 'GTG', ' C '], {'S': S, 'G': 'minecraft:gunpowder', 'T': 'minecraft:tnt', 'C': 'minecraft:copper_ingot'}, 3)
+    shapeless('smoke_mortar_shell', ['mortar_shell', 'smoke_grenade'], 1)

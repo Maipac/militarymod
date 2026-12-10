@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "militarymod:mortar_shell",
+    "militarymod:smoke_grenade"
+  ],
+  "result": {
+    "id": "militarymod:smoke_mortar_shell",
+    "count": 1
+  }
+}

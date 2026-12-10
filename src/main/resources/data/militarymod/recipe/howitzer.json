@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "B": "militarymod:gun_barrel",
+    "M": "militarymod:gun_mechanism",
+    "I": "minecraft:iron_block",
+    "E": "militarymod:electronics"
+  },
+  "pattern": [
+    "SBB",
+    "SMS",
+    "IEI"
+  ],
+  "result": {
+    "id": "militarymod:howitzer",
+    "count": 1
+  }
+}
