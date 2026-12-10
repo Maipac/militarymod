@@ -1,5 +1,6 @@
 package de.militarymod.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import de.militarymod.block.RadarStationBlockEntity;
 import de.militarymod.entity.FighterJetEntity;
 import de.militarymod.entity.SpyPlaneEntity;
@@ -127,7 +128,7 @@ public class StrikeRadarScreen extends Screen {
 		}
 		ModNetworking.StrikeRadarPayload data = StrikeRadar.data;
 		Minecraft mc = Minecraft.getInstance();
-		if (event.button() == 1) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
 			// right click: remove the mark under the cursor
 			for (int i = 0; i < StrikeRadar.marks.size(); i++) {
 				Vec3 p = StrikeRadar.marks.get(i).pos;
@@ -138,7 +139,7 @@ public class StrikeRadarScreen extends Screen {
 			}
 			return true;
 		}
-		if (event.button() != 0) {
+		if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
 			return true;
 		}
 		// an existing mark: select it

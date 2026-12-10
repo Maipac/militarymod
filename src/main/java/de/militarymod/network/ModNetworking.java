@@ -414,6 +414,27 @@ public final class ModNetworking {
 		}
 	}
 
+	/**
+	 * Server -> client: landing guidance from a carrier to a pilot who is approaching it. {@code deck} is the middle of the
+	 * flight deck, {@code state} one of {@code ShipEntity.LAND_*}, {@code relSpeed} the speed relative to the ship in blocks per
+	 * tick and {@code above} the height over the deck.
+	 */
+	public record CarrierApproachPayload(int shipId, Vec3 deck, int state, float relSpeed, float above) implements CustomPacketPayload {
+		public static final Type<CarrierApproachPayload> TYPE = new Type<>(MilitaryMod.id("carrier_approach"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, CarrierApproachPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, CarrierApproachPayload::shipId,
+			Vec3.STREAM_CODEC, CarrierApproachPayload::deck,
+			ByteBufCodecs.VAR_INT, CarrierApproachPayload::state,
+			ByteBufCodecs.FLOAT, CarrierApproachPayload::relSpeed,
+			ByteBufCodecs.FLOAT, CarrierApproachPayload::above,
+			CarrierApproachPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	private ModNetworking() {}
 
 	public static void init() {
@@ -437,6 +458,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(StrikeRadarPayload.TYPE, StrikeRadarPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(StrikeFirePayload.TYPE, StrikeFirePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SamLockPayload.TYPE, SamLockPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(CarrierApproachPayload.TYPE, CarrierApproachPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SpyDesignatePayload.TYPE, SpyDesignatePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(DroneLinkPayload.TYPE, DroneLinkPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(DroneInputPayload.TYPE, DroneInputPayload.CODEC);

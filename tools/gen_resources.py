@@ -326,6 +326,7 @@ extra = {
     'entity.militarymod.sam_missile': ('SAM Missile', 'Flugabwehrrakete'),
     'entity.militarymod.strike_jet': ('Strike Fighter', 'Jagdbomber'),
     'key.militarymod.flares': ('Release flares', 'Täuschkörper ausstoßen'),
+    'key.militarymod.bomb_sight': ('Bomb-sight camera (heavy bomber)', 'Bombenvisier-Kamera (schwerer Bomber)'),
     'message.militarymod.sam_status': ('SAM site: %s / %s missiles · %s · engages up to %s blocks', 'SAM-Stellung: %s / %s Raketen · %s · bekämpft bis %s Blöcke'),
     'message.militarymod.sam_mode.0': ('foreign aircraft + flying monsters', 'fremde Flugzeuge + fliegende Monster'),
     'message.militarymod.sam_mode.1': ('flying monsters only', 'nur fliegende Monster'),

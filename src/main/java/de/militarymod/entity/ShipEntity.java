@@ -150,6 +150,21 @@ public class ShipEntity extends Mob {
 	private static final double SAM_RANGE = 150.0;
 	/** Jets that left the deck are not caught again for this long. */
 	private static final int RECOVERY_GRACE = 140;
+	/** The arresting gear catches a jet that is no faster than this (blocks per tick) relative to the ship ... */
+	public static final double RECOVERY_SPEED = 1.2;
+	/** ... and between these heights above the deck. */
+	public static final double RECOVERY_LOW = -1.5;
+	public static final double RECOVERY_HIGH = 9.0;
+	/** Pilots this close to a carrier get landing guidance. */
+	public static final double GUIDE_RANGE = 320.0;
+	/** Landing guidance states ({@link ModNetworking.CarrierApproachPayload#state()}). */
+	public static final int LAND_APPROACH = 0;
+	public static final int LAND_CLEAR = 1;
+	public static final int LAND_FAST = 2;
+	public static final int LAND_HIGH = 3;
+	public static final int LAND_LOW = 4;
+	public static final int LAND_FULL = 5;
+	public static final int LAND_FOREIGN = 6;
 
 	private static final EntityDataAccessor<Integer> DATA_SAM = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_RELOAD = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
@@ -826,13 +841,14 @@ public class ShipEntity extends Mob {
 			hangarTotal()).withStyle(ChatFormatting.GOLD));
 	}
 
-	/** A jet that comes in low and slow over the deck is caught by the arresting gear and lowered into the hangar. */
+	/**
+	 * Landing guidance for pilots who approach, and the arresting gear: a jet that comes in low and slow over the deck is
+	 * caught and lowered into the hangar. Speed is measured relative to the moving ship.
+	 */
 	private void recoverAircraft(ServerLevel level) {
 		Type type = type();
-		double reach = type.length / 2.0 + 10.0;
-		AABB box = new AABB(this.getX() - reach, this.getY(), this.getZ() - reach, this.getX() + reach, this.getY() + 30.0, this.getZ() + reach);
-		for (FighterJetEntity jet : level.getEntitiesOfClass(FighterJetEntity.class, box)) {
-			if (jet instanceof HeavyBomberEntity || !(jet.getFirstPassenger() instanceof ServerPlayer pilot)) {
+		for (ServerPlayer pilot : level.players()) {
+			if (!(pilot.getVehicle() instanceof FighterJetEntity jet) || jet instanceof HeavyBomberEntity || jet.getControllingPassenger() != pilot) {
 				continue;
 			}
 			int kind = jet.getType() == ModEntities.FIGHTER_JET ? 0 : jet.getType() == ModEntities.STRIKE_JET ? 1 : jet.getType() == ModEntities.SPY_PLANE ? 2 : -1;
@@ -840,15 +856,35 @@ public class ShipEntity extends Mob {
 			if (kind < 0 || since != null && level.getGameTime() - since < RECOVERY_GRACE) {
 				continue;
 			}
+			double dx = jet.getX() - this.getX();
+			double dz = jet.getZ() - this.getZ();
+			if (dx * dx + dz * dz > GUIDE_RANGE * GUIDE_RANGE) {
+				continue;
+			}
 			// position of the jet in the ship's frame
 			Vec3 rel = jet.position().subtract(this.position()).yRot(this.getYRot() * Mth.DEG_TO_RAD);
 			double above = rel.y - DRAFT - type.deck;
-			boolean overDeck = Math.abs(rel.z) < type.length / 2.0 + 4.0 && Math.abs(rel.x) < type.beam / 2.0 + 1.0;
-			if (!overDeck || above < -1.0 || above > 7.0 || jet.serverSpeed() > 1.15) {
-				continue;
+			Vec3 shipVelocity = new Vec3(this.getX() - this.xo, 0.0, this.getZ() - this.zo);
+			double relSpeed = jet.serverVelocity().subtract(shipVelocity).length();
+			boolean overDeck = Math.abs(rel.z) < type.length / 2.0 + 6.0 && Math.abs(rel.x) < type.beam / 2.0 + 3.0;
+			int state;
+			if (!overDeck) {
+				state = LAND_APPROACH;
+			} else if (!canUse(pilot)) {
+				state = LAND_FOREIGN;
+			} else if (hangarTotal() >= HANGAR) {
+				state = LAND_FULL;
+			} else if (relSpeed > RECOVERY_SPEED) {
+				state = LAND_FAST;
+			} else if (above > RECOVERY_HIGH) {
+				state = LAND_HIGH;
+			} else if (above < RECOVERY_LOW) {
+				state = LAND_LOW;
+			} else {
+				state = LAND_CLEAR;
 			}
-			if (hangarTotal() >= HANGAR) {
-				pilot.sendOverlayMessage(Component.translatable("message.militarymod.ship_hangar_full").withStyle(ChatFormatting.RED));
+			ServerPlayNetworking.send(pilot, new ModNetworking.CarrierApproachPayload(this.getId(), toWorld(0.0, type.deck, 0.0), state, (float) relSpeed, (float) above));
+			if (state != LAND_CLEAR) {
 				continue;
 			}
 			setHangar(kind, hangar(kind) + 1);
