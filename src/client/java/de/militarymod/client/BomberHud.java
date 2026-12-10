@@ -43,6 +43,9 @@ final class BomberHud {
 		Component keys = Component.translatable("hud.militarymod.bomber.keys", MilitaryModClient.jetWeaponKey.getTranslatedKeyMessage(),
 			MilitaryModClient.flareKey.getTranslatedKeyMessage());
 		box(g, mc, keys, 6, 6, 0xFF90A0B0);
+		Component camera = Component.translatable(BomberCamera.sightOn() ? "hud.militarymod.bomber.cam_sight" : "hud.militarymod.bomber.cam_chase",
+			MilitaryModClient.bombSightKey.getTranslatedKeyMessage(), BomberCamera.distance());
+		box(g, mc, camera, 6, 20, BomberCamera.sightOn() ? 0xFFFFE040 : 0xFF90A0B0);
 		if (stall && mc.player.tickCount / 5 % 2 == 0) {
 			g.centeredText(mc.font, Component.translatable("hud.militarymod.jet_stall"), w / 2, h / 2 + 20, 0xFFFF4040);
 		}

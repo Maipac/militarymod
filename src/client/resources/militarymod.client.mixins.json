@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "de.militarymod.mixin.client",
 	"compatibilityLevel": "JAVA_25",
-	"client": ["SniperFovMixin", "SniperScopeOverlayMixin", "SniperScrollMixin", "DroneClickMixin", "DroneHandMixin"],
+	"client": ["SniperFovMixin", "SniperScopeOverlayMixin", "SniperScrollMixin", "DroneClickMixin", "DroneHandMixin", "BomberCameraMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

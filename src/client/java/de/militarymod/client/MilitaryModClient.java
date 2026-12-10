@@ -33,6 +33,7 @@ public class MilitaryModClient implements ClientModInitializer {
 	public static KeyMapping gunshipSeatKey;
 	public static KeyMapping gunshipAutopilotKey;
 	public static KeyMapping flareKey;
+	public static KeyMapping bombSightKey;
 
 	@Override
 	public void onInitializeClient() {
@@ -46,6 +47,8 @@ public class MilitaryModClient implements ClientModInitializer {
 			new KeyMapping("key.militarymod.gunship_autopilot", InputConstants.Type.KEYBOARD, InputConstants.KEY_H, CATEGORY));
 		flareKey = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.militarymod.flares", InputConstants.Type.KEYBOARD, InputConstants.KEY_B, CATEGORY));
+		bombSightKey = KeyMappingHelper.registerKeyMapping(
+			new KeyMapping("key.militarymod.bomb_sight", InputConstants.Type.KEYBOARD, InputConstants.KEY_Z, CATEGORY));
 
 		EntityRendererRegistry.register(ModEntities.ROCKET, ctx -> new ThrownItemRenderer<>(ctx, 1.25F, true));
 		EntityRendererRegistry.register(ModEntities.GUIDED_MISSILE, ctx -> new ThrownItemRenderer<>(ctx, 1.25F, true));
@@ -119,6 +122,7 @@ public class MilitaryModClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteStatusPayload.TYPE, (payload, context) -> SatelliteScreen.onStatus(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.StrikeRadarPayload.TYPE, (payload, context) -> StrikeRadar.onRadar(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SamLockPayload.TYPE, (payload, context) -> ThreatWarning.onLock(payload));
+		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.CarrierApproachPayload.TYPE, (payload, context) -> CarrierApproach.onApproach(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.DroneLinkPayload.TYPE, (payload, context) -> DroneClient.onLink(payload));
 		ClientTickEvents.START_CLIENT_TICK.register(DroneClient::tick);
 
@@ -190,6 +194,16 @@ public class MilitaryModClient implements ClientModInitializer {
 				}
 			}
 			client.options.keyUse.setDown(false);
+		});
+
+		// Heavy bomber: the bomb-sight camera (key) and the chase camera distance.
+		ClientTickEvents.START_CLIENT_TICK.register(client -> {
+			while (bombSightKey.consumeClick()) {
+				if (client.gui.screen() == null && BomberCamera.piloting(client.player)) {
+					BomberCamera.toggle();
+				}
+			}
+			BomberCamera.tick(client);
 		});
 
 		// Flares (jets, gunship pilot and fire control) and the radar warning receiver.
@@ -306,6 +320,9 @@ public class MilitaryModClient implements ClientModInitializer {
 				return;
 			}
 			ThreatWarning.draw(graphics, mc);
+			if (mc.player.getVehicle() instanceof FighterJetEntity lander && !(lander instanceof de.militarymod.entity.HeavyBomberEntity)) {
+				CarrierApproach.draw(graphics, mc, delta.getGameTimeDeltaPartialTick(true));
+			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.ShipEntity warship) {
 				ShipHud.draw(graphics, mc, warship);
 				return;

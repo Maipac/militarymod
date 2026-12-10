@@ -75,6 +75,15 @@ EXTRA = {
     'hud.militarymod.ship.off': ('off', 'aus'),
     'hud.militarymod.ship.no_target': ('none', 'keins'),
     'hud.militarymod.ship.keys': ('W/S throttle · A/D rudder · left-click fire/launch · %s switch · sneak: leave', 'W/S Fahrt · A/D Ruder · Linksklick Feuer/Start · %s wechseln · Schleichen: aussteigen'),
+    'hud.militarymod.land': ('Carrier %s m · height over deck %s m · %s km/h relative (max %s) · %s', 'Träger %s m · Höhe über Deck %s m · %s km/h relativ (max. %s) · %s'),
+    'hud.militarymod.land.deck': ('Deck %s m', 'Deck %s m'),
+    'hud.militarymod.land.state.0': ('approach', 'Anflug'),
+    'hud.militarymod.land.state.1': ('CLEARED – arresting gear', 'FREI – Fangseil'),
+    'hud.militarymod.land.state.2': ('TOO FAST', 'ZU SCHNELL'),
+    'hud.militarymod.land.state.3': ('TOO HIGH', 'ZU HOCH'),
+    'hud.militarymod.land.state.4': ('TOO LOW', 'ZU TIEF'),
+    'hud.militarymod.land.state.5': ('HANGAR FULL', 'HANGAR VOLL'),
+    'hud.militarymod.land.state.6': ('NOT YOUR CARRIER', 'NICHT DEIN TRÄGER'),
 }
 
 
