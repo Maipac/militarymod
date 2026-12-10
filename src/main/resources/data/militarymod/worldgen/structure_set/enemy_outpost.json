@@ -3,6 +3,10 @@
     {
       "structure": "militarymod:enemy_outpost",
       "weight": 1
+    },
+    {
+      "structure": "militarymod:military_base",
+      "weight": 1
     }
   ],
   "placement": {
@@ -12,7 +16,7 @@
     "salt": 482910377,
     "exclusion_zone": {
       "other_set": "minecraft:villages",
-      "chunk_count": 6
+      "chunk_count": 8
     }
   }
 }

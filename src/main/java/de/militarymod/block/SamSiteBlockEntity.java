@@ -6,6 +6,8 @@ import de.militarymod.entity.Guidance;
 import de.militarymod.entity.SamMissile;
 import de.militarymod.entity.Stealth;
 import de.militarymod.network.ModNetworking;
+import de.militarymod.team.Team;
+import de.militarymod.team.Teams;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -69,6 +71,8 @@ public class SamSiteBlockEntity extends BlockEntity {
 	private int ammo;
 	private int mode = MODE_FOREIGN;
 	private @Nullable UUID owner;
+	/** Side of a site without a player owner (the batteries of world-generated bases): spares that team. */
+	private @Nullable Team team;
 	private int targetId = -1;
 	private int lockTicks;
 	private int cooldown;
@@ -102,6 +106,13 @@ public class SamSiteBlockEntity extends BlockEntity {
 
 	public void setOwner(UUID owner) {
 		this.owner = owner;
+		this.setChanged();
+	}
+
+	/** Sets up the battery of a world-generated base: it fights for {@code team} and comes loaded. */
+	public void setupBase(Team team, int missiles) {
+		this.team = team;
+		this.ammo = Math.min(missiles, CAPACITY);
 		this.setChanged();
 	}
 
@@ -266,17 +277,17 @@ public class SamSiteBlockEntity extends BlockEntity {
 
 	/** The owner or a team mate is flying it (or is it). */
 	private boolean friendly(ServerLevel level, Entity e) {
-		if (owner == null) {
+		if (owner == null && team == null) {
 			return false;
 		}
-		Player ownerPlayer = level.getPlayerByUUID(owner);
-		de.militarymod.team.Team ownerTeam = de.militarymod.team.Teams.ofPlayer(level.getServer(), owner);
+		Player ownerPlayer = owner == null ? null : level.getPlayerByUUID(owner);
+		Team ownerTeam = team != null ? team : Teams.ofPlayer(level.getServer(), owner);
 		List<Entity> people = new ArrayList<>();
 		people.add(e);
 		e.getIndirectPassengers().forEach(people::add);
 		for (Entity p : people) {
 			if (p instanceof Player player && (player.getUUID().equals(owner) || ownerPlayer != null && player.isAlliedTo(ownerPlayer)
-				|| de.militarymod.team.Teams.isFriend(ownerTeam, player))) {
+				|| Teams.isFriend(ownerTeam, player))) {
 				return true;
 			}
 		}
@@ -343,6 +354,9 @@ public class SamSiteBlockEntity extends BlockEntity {
 		if (owner != null) {
 			output.store("Owner", UUIDUtil.CODEC, owner);
 		}
+		if (team != null) {
+			output.putString("Team", team.getSerializedName());
+		}
 	}
 
 	@Override
@@ -352,6 +366,7 @@ public class SamSiteBlockEntity extends BlockEntity {
 		mode = input.getIntOr("Mode", MODE_FOREIGN);
 		targetId = input.getIntOr("Target", -1);
 		owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
+		team = Team.byName(input.getStringOr("Team", ""));
 	}
 
 	@Override

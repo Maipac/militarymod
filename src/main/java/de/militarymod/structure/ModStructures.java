@@ -17,6 +17,11 @@ public final class ModStructures {
 	public static final StructurePieceType OUTPOST_PIECE = Registry.register(
 		BuiltInRegistries.STRUCTURE_PIECE, MilitaryMod.id("enemy_outpost"), (StructurePieceType.ContextlessType) OutpostPiece::new);
 
+	public static final StructureType<MilitaryBaseStructure> MILITARY_BASE = Registry.register(
+		BuiltInRegistries.STRUCTURE_TYPE, MilitaryMod.id("military_base"), () -> MilitaryBaseStructure.CODEC);
+	public static final StructurePieceType BASE_PIECE = Registry.register(
+		BuiltInRegistries.STRUCTURE_PIECE, MilitaryMod.id("military_base"), (StructurePieceType.ContextlessType) BasePiece::new);
+
 	private ModStructures() {}
 
 	public static void init() {}

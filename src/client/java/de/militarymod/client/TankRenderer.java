@@ -32,6 +32,10 @@ public class TankRenderer extends MobRenderer<TankEntity, TankRenderState, TankM
 		if (gunner != null) {
 			state.turretYaw = Mth.wrapDegrees(gunner.getViewYRot(partialTicks) - state.bodyRot);
 			state.barrelPitch = Mth.clamp(gunner.getViewXRot(partialTicks), -25.0F, 10.0F);
+		} else if (entity.aiTurret()) {
+			// the gunnery of a garrison tank aims the turret
+			state.turretYaw = Mth.wrapDegrees(entity.aiTurretYaw() - state.bodyRot);
+			state.barrelPitch = entity.aiTurretPitch();
 		} else {
 			state.turretYaw = 0.0F;
 			state.barrelPitch = 0.0F;

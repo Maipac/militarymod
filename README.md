@@ -57,6 +57,14 @@ Die Waffen werden über Magazine nachgeladen (Pistole, MP, STANAG, Scharfschütz
 - Die Minen tragen die Farbe des Außenpostens und lassen sich wie alle Minen entschärfen (Schleichen + leere Hand, mit 20 % Risiko für Fremde).
 - Die **Kiste** in der Hütte enthält Munition, Magazine, Granaten, Minen, Sprengstoff, Waffen, Soldaten und Verpflegung.
 
+**Riesige Militärbasis**
+- Eine sehr seltene, riesige Struktur an Land, die sich die Plätze mit den Außenposten teilt (sie erscheint also nie auf einem Außenposten). Nur in Ebenen, Wäldern, Taiga, Savanne, Wüste und Mesa, nie am Wasser und nie nahe Dörfern. Das Gelände darf etwas hügelig sein, die Basis planiert den Boden selbst. Finden mit `/locate structure militarymod:military_base`.
+- Etwa 114 × 66 Blöcke, gehört einem zufälligen Team (Farbe an Tor, Bannern und Betten). Sie hat einen Zaun mit Mauer und vier Wachtürmen, ein **Rollfeld** mit Mittellinie und Randlichtern, ein Vorfeld, einen großen **Hangar**, einen **Kontrollturm** mit Radar und Ausblick, zwei Kasernen, ein Hauptquartier, ein Depot, einen Fuhrpark, Geschützturm-Nester, drei SAM-Stellungen und eine Raketenabwehr-Batterie. Außen herum liegt ein Minenfeld, nur die Gasse vor dem Tor und das Rollfeld sind frei.
+- **Flugzeuge**: Im Hangar stehen drei Kampfjets, auf dem Vorfeld ein Kampfjet, ein Jagdbomber und ein schwerer Bomber. Sie sind bewaffnet, fliegen aber nicht von selbst: Wer einsteigt, kann sie klauen und vom Rollfeld starten.
+- **Panzer**: Drei Panzer im Fuhrpark bewachen die Basis. Sie drehen den Turm selbst, zielen mit Vorhalt auf alle Fremden (auch Spieler ohne Team) und feuern alle fünf Sekunden. Sobald ein Spieler einsteigt, ist der Panzer übernommen und gehört dir.
+- Die Besatzung besteht aus etwa 20 Soldaten (Scharfschützen auf den Türmen, Schützen, MG-Schützen, Sanitäter). Wer im Team der Basis ist, wird von Soldaten, Panzern, SAM-Stellungen, Geschützturm-Nestern und Minen in Ruhe gelassen.
+- Drei Kisten (Hangar, Hauptquartier) enthalten Munition für alles von der Pistole bis zum Panzer, Bomben, Raketen, Flugabwehrraketen, Sprengstoff, Waffen, Soldaten und Verpflegung.
+
 **Verteidigung und Aufklärung**
 - **Automatischer Geschützturm**: Mit 5,56-mm-Patronen beladen (bis 512). Er schießt auf Monster in 28 Blöcken Umkreis, auf Wunsch auch auf fremde Spieler. Rechtsklick schaltet den Modus um, Schleichen + Rechtsklick entlädt. Nur der Besitzer darf ihn bedienen.
 - **SAM-Stellung** (Flugabwehr): Mit Flugabwehrraketen beladen (bis 8). Das Suchradar dreht sich, erfasst Flugzeuge bis 160 Blöcke und feuert ab 144 Blöcken. Die Rakete lenkt mit Vorhalt, hat einen Annäherungszünder und beschädigt keine Blöcke. Rechtsklick (Besitzer) schaltet den Modus um, Schleichen + Rechtsklick entlädt.
