@@ -1,0 +1,7 @@
+{
+  "type": "militarymod:military_base",
+  "biomes": "#militarymod:has_structure/military_base",
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}

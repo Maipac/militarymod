@@ -143,6 +143,12 @@ public class FighterJetEntity extends Mob {
 		return throttle;
 	}
 
+	/** Loads rockets and bombs without a player: for aircraft that stand parked in the world (bases). */
+	public void setStores(int rockets, int bombs) {
+		this.entityData.set(DATA_ROCKETS, Mth.clamp(rockets, 0, MAX_ROCKETS));
+		this.entityData.set(DATA_BOMBS, Mth.clamp(bombs, 0, MAX_BOMBS));
+	}
+
 	// Flight characteristics: subclasses (spy plane, bomber) fly differently.
 
 	protected double maxSpeed() {

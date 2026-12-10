@@ -2,9 +2,15 @@ package de.militarymod.entity;
 
 import de.militarymod.item.AmmoHelper;
 import de.militarymod.item.ModItems;
+import de.militarymod.team.Team;
+import de.militarymod.team.Teams;
+import java.util.Comparator;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -21,7 +27,12 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -30,8 +41,21 @@ public class TankEntity extends Mob {
 	public static final int FIRE_COOLDOWN = 60;
 	private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_COOLDOWN =
 		net.minecraft.network.syncher.SynchedEntityData.defineId(TankEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+	/** Tanks of world-generated bases fight for a team while nobody sits in them: range, reload and shell speed. */
+	public static final double GARRISON_RANGE = 56.0;
+	private static final double GARRISON_MIN_RANGE = 10.0;
+	private static final int GARRISON_RELOAD = 100;
+	private static final double SHELL_SPEED = 4.0;
+	private static final EntityDataAccessor<Boolean> DATA_AI = SynchedEntityData.defineId(TankEntity.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Float> DATA_AI_YAW = SynchedEntityData.defineId(TankEntity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> DATA_AI_PITCH = SynchedEntityData.defineId(TankEntity.class, EntityDataSerializers.FLOAT);
 	private int fireCooldown;
 	private int engineSoundTimer;
+	private @Nullable Team garrison;
+	private float aiYaw;
+	private float aiPitch;
+	private int aiTimer;
+	private int aiTargetId = -1;
 
 	public TankEntity(EntityType<? extends TankEntity> type, Level level) {
 		super(type, level);
@@ -42,6 +66,9 @@ public class TankEntity extends Mob {
 	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_COOLDOWN, 0);
+		builder.define(DATA_AI, false);
+		builder.define(DATA_AI_YAW, 0.0F);
+		builder.define(DATA_AI_PITCH, 0.0F);
 	}
 
 	public static AttributeSupplier.Builder createAttributes() {
@@ -150,19 +177,133 @@ public class TankEntity extends Mob {
 			return;
 		}
 		fireCooldown = FIRE_COOLDOWN;
-		float yaw = gunner.getYRot();
-		float pitch = Mth.clamp(gunner.getXRot(), -25.0F, 10.0F);
+		launchShell(server, gunner, gunner.getYRot(), Mth.clamp(gunner.getXRot(), -25.0F, 10.0F), SoundSource.PLAYERS);
+	}
+
+	/** Fires one shell from the turret in the given direction. */
+	private void launchShell(ServerLevel server, LivingEntity shooter, float yaw, float pitch, SoundSource sound) {
 		Vec3 dir = Vec3.directionFromRotation(pitch, yaw);
 		Vec3 turretPivot = this.position().add(0, 1.55, 0);
 		Vec3 muzzle = turretPivot.add(dir.scale(3.4));
 
-		ExplosiveProjectile shell = ExplosiveProjectile.create(ModEntities.TANK_SHELL, server, ExplosiveProjectile.Kind.TANK_SHELL, gunner, muzzle);
-		shell.setDeltaMovement(dir.scale(4.0));
+		ExplosiveProjectile shell = ExplosiveProjectile.create(ModEntities.TANK_SHELL, server, ExplosiveProjectile.Kind.TANK_SHELL, shooter, muzzle);
+		shell.setDeltaMovement(dir.scale(SHELL_SPEED));
 		server.addFreshEntity(shell);
 
-		server.playSound(null, muzzle.x, muzzle.y, muzzle.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.5F, 0.6F);
+		server.playSound(null, muzzle.x, muzzle.y, muzzle.z, SoundEvents.GENERIC_EXPLODE, sound, 2.5F, 0.6F);
 		server.sendParticles(ParticleTypes.EXPLOSION, muzzle.x, muzzle.y, muzzle.z, 1, 0, 0, 0, 0);
 		server.sendParticles(ParticleTypes.LARGE_SMOKE, muzzle.x, muzzle.y, muzzle.z, 12, 0.3, 0.3, 0.3, 0.05);
+	}
+
+	// ------------------------------------------------------------------ garrison
+
+	public @Nullable Team garrison() {
+		return garrison;
+	}
+
+	/** Puts the tank on guard for {@code team} (null ends it): while nobody sits in it, it turns on foes and shells them. */
+	public void setGarrison(@Nullable Team team) {
+		this.garrison = team;
+		this.aiYaw = this.getYRot();
+		this.aiPitch = 0.0F;
+		this.aiTargetId = -1;
+		this.entityData.set(DATA_AI, team != null);
+		this.entityData.set(DATA_AI_YAW, aiYaw);
+		this.entityData.set(DATA_AI_PITCH, aiPitch);
+	}
+
+	/** Client: whether the turret is aimed by the garrison's gunnery instead of a driver. */
+	public boolean aiTurret() {
+		return this.entityData.get(DATA_AI);
+	}
+
+	/** Client: absolute yaw of the garrison's turret. */
+	public float aiTurretYaw() {
+		return this.entityData.get(DATA_AI_YAW);
+	}
+
+	public float aiTurretPitch() {
+		return this.entityData.get(DATA_AI_PITCH);
+	}
+
+	@Override
+	protected void addPassenger(Entity passenger) {
+		super.addPassenger(passenger);
+		if (passenger instanceof Player && garrison != null && !this.level().isClientSide()) {
+			setGarrison(null); // whoever climbs in takes the tank over
+		}
+	}
+
+	private void garrisonTick(ServerLevel level) {
+		Vec3 pivot = this.position().add(0, 1.55, 0);
+		if (--aiTimer <= 0) {
+			aiTimer = 8 + this.random.nextInt(5);
+			LivingEntity found = findFoe(level, pivot);
+			aiTargetId = found == null ? -1 : found.getId();
+		}
+		Entity t = aiTargetId >= 0 ? level.getEntity(aiTargetId) : null;
+		if (!(t instanceof LivingEntity target) || !target.isAlive() || target.distanceToSqr(this) > Mth.square(GARRISON_RANGE * 1.2)) {
+			aiTargetId = -1;
+			return;
+		}
+		Vec3 aim = aimPoint(target).subtract(pivot);
+		double flight = aim.length() / SHELL_SPEED;
+		double drop = 0.5 * 0.01 * flight * flight;
+		float wantYaw = (float) (Mth.atan2(-aim.x, aim.z) * Mth.RAD_TO_DEG);
+		float wantPitch = Mth.clamp((float) (-Mth.atan2(aim.y + drop, aim.horizontalDistance()) * Mth.RAD_TO_DEG), -25.0F, 10.0F);
+		float turn = Mth.wrapDegrees(wantYaw - aiYaw);
+		aiYaw += Mth.clamp(turn, -6.0F, 6.0F);
+		aiPitch += Mth.clamp(wantPitch - aiPitch, -3.0F, 3.0F);
+		this.entityData.set(DATA_AI_YAW, aiYaw);
+		this.entityData.set(DATA_AI_PITCH, aiPitch);
+		if (fireCooldown <= 0 && Math.abs(turn) < 4.0F && Math.abs(wantPitch - aiPitch) < 4.0F) {
+			fireCooldown = GARRISON_RELOAD;
+			launchShell(level, this, aiYaw, aiPitch, SoundSource.HOSTILE);
+		}
+	}
+
+	private static Vec3 aimPoint(LivingEntity e) {
+		return e.position().add(0, e.getBbHeight() * 0.6, 0);
+	}
+
+	private @Nullable LivingEntity findFoe(ServerLevel level, Vec3 pivot) {
+		AABB box = this.getBoundingBox().inflate(GARRISON_RANGE, 16.0, GARRISON_RANGE);
+		return level.getEntitiesOfClass(LivingEntity.class, box, e -> e != this && isFoe(level, pivot, e)).stream()
+			.min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+	}
+
+	private boolean isFoe(ServerLevel level, Vec3 pivot, LivingEntity e) {
+		if (!e.isAlive() || e.isInvisible() || e.isSpectator() || e.getVehicle() == this) {
+			return false;
+		}
+		boolean foe = e instanceof Player p ? !p.isCreative() && !Teams.isFriend(garrison, p) : Teams.isFoe(garrison, e);
+		if (!foe) {
+			return false;
+		}
+		double d = e.distanceToSqr(pivot);
+		if (d > Mth.square(GARRISON_RANGE) || d < Mth.square(GARRISON_MIN_RANGE)) {
+			return false;
+		}
+		Vec3 aim = aimPoint(e);
+		return level.clip(new ClipContext(pivot, aim, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS
+			&& !SmokeScreens.obscures(level, pivot, aim);
+	}
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		if (garrison != null) {
+			output.putString("Garrison", garrison.getSerializedName());
+		}
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		Team saved = Team.byName(input.getStringOr("Garrison", ""));
+		if (saved != null) {
+			setGarrison(saved);
+		}
 	}
 
 	/** Remaining reload ticks (synced to clients for the HUD). */
@@ -178,6 +319,9 @@ public class TankEntity extends Mob {
 		}
 		if (!this.level().isClientSide() && this.entityData.get(DATA_COOLDOWN) != fireCooldown) {
 			this.entityData.set(DATA_COOLDOWN, fireCooldown);
+		}
+		if (garrison != null && this.level() instanceof ServerLevel server && !this.isVehicle()) {
+			garrisonTick(server);
 		}
 		if (!this.level().isClientSide()) {
 			double speed = this.getDeltaMovement().horizontalDistance();
