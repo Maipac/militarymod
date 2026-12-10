@@ -76,6 +76,16 @@ public class StrikeJetEntity extends FighterJetEntity {
 	// ------------------------------------------------------------------ stores
 
 	@Override
+	public Loadout loadout() {
+		return new Loadout(0, 0, missiles(), weapon());
+	}
+
+	@Override
+	public void setLoadout(Loadout loadout) {
+		this.entityData.set(DATA_MISSILES, Mth.clamp(loadout.missiles(), 0, MAX_MISSILES));
+	}
+
+	@Override
 	protected boolean loadStores(Player player, ItemStack held) {
 		if (held.is(ModItems.ROCKET) || held.is(ModItems.AIRCRAFT_BOMB)) {
 			if (!this.level().isClientSide()) {
