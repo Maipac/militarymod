@@ -24,6 +24,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -33,11 +34,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Mobile missile launcher (transporter erector launcher): carries two cruise or ballistic missiles,
  * drives like the tank, stops, raises its launch rail and fires at the target entered in its fire control.
+ * Each of the two rails can carry a falcon loitering drone instead of a missile: right-click as the driver raises the
+ * rail to a shallow angle and a rocket booster pushes the drone off it; the driver flies it from there.
  */
 public class MissileTruckEntity extends Mob {
 	public static final int ERECT_TICKS = 40;
@@ -47,6 +51,8 @@ public class MissileTruckEntity extends Mob {
 	public static final double PIVOT_Z = 2.125;
 	public static final double SLOT_X = 0.55;
 	private static final int LAUNCH_INTERVAL = 15;
+	/** Rail angle for a drone launch: 14 of {@link #ERECT_TICKS} is about 31 degrees. */
+	public static final int DRONE_ERECT = 14;
 
 	@SuppressWarnings("unchecked")
 	private static final EntityDataAccessor<Integer>[] DATA_SLOTS = new EntityDataAccessor[] {
@@ -54,6 +60,8 @@ public class MissileTruckEntity extends Mob {
 		SynchedEntityData.defineId(MissileTruckEntity.class, EntityDataSerializers.INT)
 	};
 	private static final EntityDataAccessor<Integer> DATA_ERECT = SynchedEntityData.defineId(MissileTruckEntity.class, EntityDataSerializers.INT);
+	/** Bit i is set when rail i carries a falcon drone instead of a missile. */
+	private static final EntityDataAccessor<Integer> DATA_DRONES = SynchedEntityData.defineId(MissileTruckEntity.class, EntityDataSerializers.INT);
 
 	private final @Nullable Vec3[] pendingAims = new Vec3[SLOTS];
 	private int launchTimer;
@@ -62,6 +70,11 @@ public class MissileTruckEntity extends Mob {
 	private int targetX;
 	private int targetZ;
 	private int engineSoundTimer;
+	/** Rail whose drone is about to be launched (-1: none) and the driver who flies it. */
+	private int pendingDrone = -1;
+	private @Nullable UUID pendingPilot;
+	/** The drone that was launched last: while its pilot flies it, the truck ignores his driving keys. */
+	private @Nullable UUID flownDrone;
 
 	public MissileTruckEntity(EntityType<? extends MissileTruckEntity> type, Level level) {
 		super(type, level);
@@ -87,6 +100,7 @@ public class MissileTruckEntity extends Mob {
 			builder.define(slot, MissileType.NONE.ordinal());
 		}
 		builder.define(DATA_ERECT, 0);
+		builder.define(DATA_DRONES, 0);
 	}
 
 	public MissileType slot(int i) {
@@ -103,7 +117,31 @@ public class MissileTruckEntity extends Mob {
 	}
 
 	private boolean busy() {
-		return erect() > 0 || pendingAims[0] != null || pendingAims[1] != null;
+		return erect() > 0 || pendingAims[0] != null || pendingAims[1] != null || pendingDrone >= 0;
+	}
+
+	/** Does rail {@code i} carry a falcon drone? */
+	public boolean hasDrone(int i) {
+		return (this.entityData.get(DATA_DRONES) >> i & 1) != 0;
+	}
+
+	private void setDrone(int i, boolean on) {
+		int mask = this.entityData.get(DATA_DRONES);
+		this.entityData.set(DATA_DRONES, on ? mask | 1 << i : mask & ~(1 << i));
+	}
+
+	private boolean slotFree(int i) {
+		return slot(i) == MissileType.NONE && !hasDrone(i);
+	}
+
+	/** The first rail that carries a drone, or -1. */
+	public int firstDrone() {
+		for (int i = 0; i < SLOTS; i++) {
+			if (hasDrone(i)) {
+				return i;
+			}
+		}
+		return -1;
 	}
 
 	// ------------------------------------------------------------------ interaction
@@ -120,6 +158,12 @@ public class MissileTruckEntity extends Mob {
 			}
 			return InteractionResult.SUCCESS;
 		}
+		if (held.is(ModItems.FALCON_DRONE)) {
+			if (!client) {
+				loadDrone(player, held);
+			}
+			return InteractionResult.SUCCESS;
+		}
 		MissileType type = MissileType.fromStack(held);
 		if (type != MissileType.NONE) {
 			if (!client) {
@@ -129,7 +173,7 @@ public class MissileTruckEntity extends Mob {
 					player.sendOverlayMessage(Component.translatable("message.militarymod.truck_busy").withStyle(ChatFormatting.RED));
 				} else {
 					for (int i = 0; i < SLOTS; i++) {
-						if (slot(i) == MissileType.NONE) {
+						if (slotFree(i)) {
 							setSlot(i, type);
 							held.consume(1, player);
 							this.playSound(SoundEvents.PISTON_EXTEND, 1.0F, 0.7F);
@@ -181,6 +225,10 @@ public class MissileTruckEntity extends Mob {
 				give(player, new ItemStack(slot(i).item()));
 				setSlot(i, MissileType.NONE);
 			}
+			if (hasDrone(i)) {
+				give(player, new ItemStack(ModItems.FALCON_DRONE));
+				setDrone(i, false);
+			}
 		}
 		this.discard();
 	}
@@ -188,6 +236,96 @@ public class MissileTruckEntity extends Mob {
 	private void give(Player player, ItemStack stack) {
 		if (!player.getInventory().add(stack)) {
 			player.spawnAtLocation((ServerLevel) this.level(), stack);
+		}
+	}
+
+	private void loadDrone(Player player, ItemStack held) {
+		if (busy()) {
+			player.sendOverlayMessage(Component.translatable("message.militarymod.truck_busy").withStyle(ChatFormatting.RED));
+			return;
+		}
+		for (int i = 0; i < SLOTS; i++) {
+			if (slotFree(i)) {
+				setDrone(i, true);
+				held.consume(1, player);
+				this.playSound(SoundEvents.PISTON_EXTEND, 1.0F, 1.1F);
+				this.playSound(SoundEvents.IRON_DOOR_CLOSE, 1.0F, 1.0F);
+				player.sendOverlayMessage(Component.translatable("message.militarymod.falcon_loaded").withStyle(ChatFormatting.GREEN));
+				return;
+			}
+		}
+		player.sendOverlayMessage(Component.translatable("message.militarymod.truck_full").withStyle(ChatFormatting.RED));
+	}
+
+	/**
+	 * The driver launches a loaded falcon: the rail swings up to the launch angle and the drone leaves it. Only from
+	 * a standing truck, one at a time.
+	 */
+	public void launchDrone(ServerPlayer player) {
+		if (this.getControllingPassenger() != player) {
+			return;
+		}
+		if (firstDrone() < 0) {
+			player.sendOverlayMessage(Component.translatable("message.militarymod.falcon_none").withStyle(ChatFormatting.RED));
+			return;
+		}
+		if (flyingDrone(player)) {
+			return;
+		}
+		if (busy()) {
+			player.sendOverlayMessage(Component.translatable("message.militarymod.truck_busy").withStyle(ChatFormatting.RED));
+			return;
+		}
+		if (this.getDeltaMovement().horizontalDistanceSqr() > 0.003) {
+			player.sendOverlayMessage(Component.translatable("message.militarymod.truck_moving").withStyle(ChatFormatting.RED));
+			return;
+		}
+		pendingDrone = firstDrone();
+		pendingPilot = player.getUUID();
+		this.playSound(SoundEvents.BEACON_ACTIVATE, 1.0F, 1.6F);
+	}
+
+	/** Is this player right now flying a drone that came off this truck? */
+	private boolean flyingDrone(Player controller) {
+		return flownDrone != null && this.level() instanceof ServerLevel level
+			&& level.getEntity(flownDrone) instanceof DroneEntity d && d.piloted() && controller.getUUID().equals(d.pilotId());
+	}
+
+	private void launchFalcon(ServerLevel level) {
+		int i = pendingDrone;
+		pendingDrone = -1;
+		ServerPlayer pilot = pendingPilot == null ? null : level.getServer().getPlayerList().getPlayer(pendingPilot);
+		pendingPilot = null;
+		if (i < 0 || !hasDrone(i)) {
+			return;
+		}
+		DroneEntity drone = ModEntities.FALCON_DRONE.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
+		if (drone == null) {
+			return;
+		}
+		double rail = Math.toRadians(DRONE_ERECT * 90.0 / ERECT_TICKS);
+		Vec3 dir = Vec3.directionFromRotation((float) -Math.toDegrees(rail), this.yBodyRot);
+		Vec3 pivot = toWorld(i == 0 ? -SLOT_X : SLOT_X, PIVOT_Y, PIVOT_Z);
+		Vec3 pos = pivot.add(dir.scale(2.2)).add(0.0, 0.35, 0.0);
+		drone.snapTo(pos.x, pos.y, pos.z, this.yBodyRot, (float) -Math.toDegrees(rail));
+		if (!level.noCollision(drone, drone.getBoundingBox())) {
+			if (pilot != null) {
+				pilot.sendOverlayMessage(Component.translatable("message.militarymod.no_space").withStyle(ChatFormatting.RED));
+			}
+			return;
+		}
+		setDrone(i, false);
+		drone.setOwner(pilot != null ? pilot.getUUID() : null);
+		drone.initBattery();
+		drone.launchFrom(dir);
+		level.addFreshEntity(drone);
+		flownDrone = drone.getUUID();
+		level.playSound(null, pivot.x, pivot.y, pivot.z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.NEUTRAL, 5.0F, 0.6F);
+		level.playSound(null, pivot.x, pivot.y, pivot.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 2.0F, 0.9F);
+		level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, pivot.x, pivot.y + 0.4, pivot.z, 25, 0.8, 0.3, 0.8, 0.04);
+		level.sendParticles(ParticleTypes.FLAME, pivot.x, pivot.y + 0.4, pivot.z, 20, 0.4, 0.2, 0.4, 0.1);
+		if (pilot != null && pilot.getVehicle() == this) {
+			drone.takeControl(pilot);
 		}
 	}
 
@@ -308,7 +446,7 @@ public class MissileTruckEntity extends Mob {
 	@Override
 	protected void tickRidden(Player controller, Vec3 riddenInput) {
 		super.tickRidden(controller, riddenInput);
-		if (erect() == 0) {
+		if (erect() == 0 && !flyingDrone(controller)) {
 			float turn = -controller.xxa * 2.5F;
 			if (controller.zza < 0) {
 				turn = -turn;
@@ -321,7 +459,7 @@ public class MissileTruckEntity extends Mob {
 
 	@Override
 	protected Vec3 getRiddenInput(Player controller, Vec3 selfInput) {
-		if (erect() > 0) {
+		if (erect() > 0 || flyingDrone(controller)) {
 			return Vec3.ZERO;
 		}
 		float forward = controller.zza;
@@ -375,6 +513,16 @@ public class MissileTruckEntity extends Mob {
 					}
 				}
 			}
+		} else if (pendingDrone >= 0) {
+			lowerDelay = 30;
+			if (e < DRONE_ERECT) {
+				this.entityData.set(DATA_ERECT, e + 1);
+				if (e % 8 == 0) {
+					this.playSound(SoundEvents.PISTON_EXTEND, 0.8F, 0.7F);
+				}
+			} else {
+				launchFalcon(level);
+			}
 		} else if (e > 0 && --lowerDelay <= 0) {
 			this.entityData.set(DATA_ERECT, e - 1);
 			if (e % 8 == 0) {
@@ -410,6 +558,10 @@ public class MissileTruckEntity extends Mob {
 					// the warheads cook off
 					MissileStrikes.scheduleBlast(level, this.position().add(0, 1.5, 0), t.power * 0.6F, 6 + i * 8);
 					setSlot(i, MissileType.NONE);
+				}
+				if (hasDrone(i)) {
+					MissileStrikes.scheduleBlast(level, this.position().add(0, 1.5, 0), DroneEntity.FALCON_WARHEAD_POWER * 0.6F, 10 + i * 8);
+					setDrone(i, false);
 				}
 			}
 		}
@@ -455,6 +607,7 @@ public class MissileTruckEntity extends Mob {
 		super.addAdditionalSaveData(output);
 		output.putInt("Slot0", slot(0).ordinal());
 		output.putInt("Slot1", slot(1).ordinal());
+		output.putInt("Drones", this.entityData.get(DATA_DRONES));
 		output.putBoolean("HasTarget", hasTarget);
 		output.putInt("TargetX", targetX);
 		output.putInt("TargetZ", targetZ);
@@ -465,6 +618,7 @@ public class MissileTruckEntity extends Mob {
 		super.readAdditionalSaveData(input);
 		setSlot(0, MissileType.byId(input.getIntOr("Slot0", 0)));
 		setSlot(1, MissileType.byId(input.getIntOr("Slot1", 0)));
+		this.entityData.set(DATA_DRONES, input.getIntOr("Drones", 0) & 3);
 		hasTarget = input.getBooleanOr("HasTarget", false);
 		targetX = input.getIntOr("TargetX", 0);
 		targetZ = input.getIntOr("TargetZ", 0);

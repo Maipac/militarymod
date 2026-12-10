@@ -107,6 +107,8 @@ public final class ModItems {
 		p -> new GrenadeItem(p, de.militarymod.entity.SmokeGrenadeEntity::new), new Item.Properties().rarity(Rarity.UNCOMMON));
 	public static final Item RECON_DRONE = register("recon_drone", p -> new DroneItem(false, p), new Item.Properties().rarity(Rarity.UNCOMMON));
 	public static final Item KAMIKAZE_DRONE = register("kamikaze_drone", p -> new DroneItem(true, p), new Item.Properties().rarity(Rarity.RARE));
+	/** Fixed-wing loitering munition for the missile truck. */
+	public static final Item FALCON_DRONE = register("falcon_drone", p -> new TooltipItem(p, "falcon_drone", 4), new Item.Properties().stacksTo(2).rarity(Rarity.EPIC));
 	public static final Item DETONATOR = register("detonator", DetonatorItem::new, new Item.Properties().rarity(Rarity.RARE));
 
 	public static final Item MORTAR = register("mortar", p -> new ArtilleryPieceItem(de.militarymod.entity.ArtilleryPieceEntity.Type.MORTAR, p), new Item.Properties().rarity(Rarity.RARE));

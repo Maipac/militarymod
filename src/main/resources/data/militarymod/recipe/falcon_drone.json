@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "E": "militarymod:electronics",
+    "R": "militarymod:rocket",
+    "K": "militarymod:kamikaze_drone"
+  },
+  "pattern": [
+    "SES",
+    "RKR",
+    "SES"
+  ],
+  "result": {
+    "id": "militarymod:falcon_drone",
+    "count": 1
+  }
+}
