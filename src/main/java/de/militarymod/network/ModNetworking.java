@@ -285,6 +285,39 @@ public final class ModNetworking {
 		}
 	}
 
+	/** Client -> server: a crew action in the attack helicopter (change seat, switch weapon, flares). */
+	public record HelicopterControlPayload(int action) implements CustomPacketPayload {
+		public static final Type<HelicopterControlPayload> TYPE = new Type<>(MilitaryMod.id("helicopter_control"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, HelicopterControlPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, HelicopterControlPayload::action, HelicopterControlPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * Client -> server: a trigger of the attack helicopter ({@link de.militarymod.entity.AttackHelicopterEntity#FIRE_GUN} or
+	 * {@link de.militarymod.entity.AttackHelicopterEntity#FIRE_SECONDARY}). Carries the view and the point under the crosshair,
+	 * like {@link GunshipFirePayload}.
+	 */
+	public record HelicopterFirePayload(int action, float yaw, float pitch, boolean hasTarget, Vec3 target) implements CustomPacketPayload {
+		public static final Type<HelicopterFirePayload> TYPE = new Type<>(MilitaryMod.id("helicopter_fire"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, HelicopterFirePayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, HelicopterFirePayload::action,
+			ByteBufCodecs.FLOAT, HelicopterFirePayload::yaw,
+			ByteBufCodecs.FLOAT, HelicopterFirePayload::pitch,
+			ByteBufCodecs.BOOL, HelicopterFirePayload::hasTarget,
+			Vec3.STREAM_CODEC, HelicopterFirePayload::target,
+			HelicopterFirePayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Client -> server: weapon controls of the fighter jet the player is flying. */
 	public record JetControlPayload(int action) implements CustomPacketPayload {
 		public static final Type<JetControlPayload> TYPE = new Type<>(MilitaryMod.id("jet_control"));
@@ -459,6 +492,8 @@ public final class ModNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(GunshipControlPayload.TYPE, GunshipControlPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(GunshipOrbitPayload.TYPE, GunshipOrbitPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(GunshipFirePayload.TYPE, GunshipFirePayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(HelicopterControlPayload.TYPE, HelicopterControlPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(HelicopterFirePayload.TYPE, HelicopterFirePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(RadarDataPayload.TYPE, RadarDataPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenSatellitePayload.TYPE, OpenSatellitePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SatelliteActionPayload.TYPE, SatelliteActionPayload.CODEC);
@@ -503,6 +538,17 @@ public final class ModNetworking {
 			if (context.player().getVehicle() instanceof de.militarymod.entity.GunshipEntity ship
 				&& Float.isFinite(payload.yaw()) && Float.isFinite(payload.pitch())) {
 				ship.fire(context.player(), payload.yaw(), payload.pitch(), payload.hasTarget() ? payload.target() : null);
+			}
+		});
+		ServerPlayNetworking.registerGlobalReceiver(HelicopterControlPayload.TYPE, (payload, context) -> {
+			if (context.player().getVehicle() instanceof de.militarymod.entity.AttackHelicopterEntity heli) {
+				heli.control(context.player(), payload.action());
+			}
+		});
+		ServerPlayNetworking.registerGlobalReceiver(HelicopterFirePayload.TYPE, (payload, context) -> {
+			if (context.player().getVehicle() instanceof de.militarymod.entity.AttackHelicopterEntity heli
+				&& Float.isFinite(payload.yaw()) && Float.isFinite(payload.pitch())) {
+				heli.fire(context.player(), payload.action(), payload.yaw(), payload.pitch(), payload.hasTarget() ? payload.target() : null);
 			}
 		});
 		ServerPlayNetworking.registerGlobalReceiver(GunshipOrbitPayload.TYPE, (payload, context) -> {

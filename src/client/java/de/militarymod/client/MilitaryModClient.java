@@ -88,6 +88,8 @@ public class MilitaryModClient implements ClientModInitializer {
 		}
 		ModelLayerRegistry.registerModelLayer(GunshipModel.LAYER, GunshipModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.GUNSHIP, GunshipRenderer::new);
+		ModelLayerRegistry.registerModelLayer(HelicopterModel.LAYER, HelicopterModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.ATTACK_HELICOPTER, HelicopterRenderer::new);
 		EntityRendererRegistry.register(ModEntities.BOFORS_SHELL, ctx -> new ThrownItemRenderer<>(ctx, 1.0F, true));
 		EntityRendererRegistry.register(ModEntities.HOWITZER_SHELL, ctx -> new ThrownItemRenderer<>(ctx, 1.6F, true));
 		EntityRendererRegistry.register(ModEntities.MORTAR_SHELL, ctx -> new ThrownItemRenderer<>(ctx, 1.2F, true));
@@ -116,6 +118,7 @@ public class MilitaryModClient implements ClientModInitializer {
 		FighterJetEntity.clientCrashReporter = () -> ClientPlayNetworking.send(new ModNetworking.JetControlPayload(ModNetworking.JET_CRASH));
 		FighterJetEntity.clientSoundStarter = jet -> Minecraft.getInstance().getSoundManager().play(new JetSoundInstance(jet));
 		de.militarymod.entity.GunshipEntity.clientSoundStarter = ship -> Minecraft.getInstance().getSoundManager().play(new GunshipSoundInstance(ship));
+		de.militarymod.entity.AttackHelicopterEntity.clientSoundStarter = heli -> Minecraft.getInstance().getSoundManager().play(new HelicopterSoundInstance(heli));
 
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.OpenConsolePayload.TYPE, (payload, context) ->
 			context.client().gui.setScreen(new CommandCenterScreen(payload)));
@@ -228,6 +231,8 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 			if (client.player.getRootVehicle() instanceof de.militarymod.entity.GunshipEntity) {
 				ClientPlayNetworking.send(new ModNetworking.GunshipControlPayload(ModNetworking.GUNSHIP_FLARES));
+			} else if (client.player.getRootVehicle() instanceof de.militarymod.entity.AttackHelicopterEntity) {
+				ClientPlayNetworking.send(new ModNetworking.HelicopterControlPayload(de.militarymod.entity.AttackHelicopterEntity.ACTION_FLARES));
 			} else {
 				ClientPlayNetworking.send(new ModNetworking.JetControlPayload(ModNetworking.JET_FLARES));
 			}
@@ -335,6 +340,40 @@ public class MilitaryModClient implements ClientModInitializer {
 		// Gunship stations: keep the crosshair on the same spot on the ground while the gunship circles.
 		ClientTickEvents.END_CLIENT_TICK.register(GunshipAim::tick);
 
+		// Attack helicopter: left click = cannon (hold), right click = rockets / guided missile, V = switch, G = seat.
+		ClientTickEvents.START_CLIENT_TICK.register(client -> {
+			if (client.player == null || !(client.player.getVehicle() instanceof de.militarymod.entity.AttackHelicopterEntity heli)) {
+				HelicopterHud.reset();
+				return;
+			}
+			if (client.gui.screen() != null) {
+				return;
+			}
+			int seat = heli.seatOf(client.player);
+			HelicopterHud.stationChanged(client, heli, seat);
+			boolean click = false;
+			while (client.options.keyAttack.consumeClick()) {
+				click = true;
+			}
+			boolean secondary = false;
+			while (client.options.keyUse.consumeClick()) {
+				secondary = true;
+			}
+			client.options.keyUse.setDown(false);
+			if (click || client.options.keyAttack.isDown()) {
+				sendHelicopterFire(client, heli, de.militarymod.entity.AttackHelicopterEntity.FIRE_GUN);
+			}
+			if (secondary) {
+				sendHelicopterFire(client, heli, de.militarymod.entity.AttackHelicopterEntity.FIRE_SECONDARY);
+			}
+			while (jetWeaponKey.consumeClick()) {
+				ClientPlayNetworking.send(new ModNetworking.HelicopterControlPayload(de.militarymod.entity.AttackHelicopterEntity.ACTION_SWITCH));
+			}
+			while (gunshipSeatKey.consumeClick()) {
+				ClientPlayNetworking.send(new ModNetworking.HelicopterControlPayload(de.militarymod.entity.AttackHelicopterEntity.ACTION_SEAT));
+			}
+		});
+
 		// Tank cannon: read the attack key at the START of the tick, before vanilla consumes the click.
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
 			if (client.player == null || client.gui.screen() != null || !(client.player.getVehicle() instanceof TankEntity)) {
@@ -367,7 +406,8 @@ public class MilitaryModClient implements ClientModInitializer {
 				return;
 			}
 			ThreatWarning.draw(graphics, mc);
-			if (mc.player.getVehicle() instanceof FighterJetEntity lander && !(lander instanceof de.militarymod.entity.HeavyBomberEntity)) {
+			if (mc.player.getVehicle() instanceof FighterJetEntity lander && !(lander instanceof de.militarymod.entity.HeavyBomberEntity)
+				|| mc.player.getVehicle() instanceof de.militarymod.entity.AttackHelicopterEntity) {
 				CarrierApproach.draw(graphics, mc, delta.getGameTimeDeltaPartialTick(true));
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.ShipEntity warship) {
@@ -376,6 +416,10 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.GunshipEntity ship) {
 				GunshipHud.draw(graphics, mc, ship, ship.seatOf(mc.player), delta.getGameTimeDeltaPartialTick(true));
+				return;
+			}
+			if (mc.player.getVehicle() instanceof de.militarymod.entity.AttackHelicopterEntity heli) {
+				HelicopterHud.draw(graphics, mc, heli, heli.seatOf(mc.player), delta.getGameTimeDeltaPartialTick(true));
 				return;
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.HeavyBomberEntity bomber) {
@@ -456,6 +500,13 @@ public class MilitaryModClient implements ClientModInitializer {
 	}
 
 	/** Model layer and renderer of one convoy vehicle. */
+	/** Sends the fire request of the attack helicopter together with the point the crosshair rests on. */
+	private static void sendHelicopterFire(Minecraft client, de.militarymod.entity.AttackHelicopterEntity heli, int action) {
+		net.minecraft.world.phys.Vec3 target = HelicopterAim.target(client.player, heli);
+		ClientPlayNetworking.send(new ModNetworking.HelicopterFirePayload(action, client.player.getYRot(), client.player.getXRot(),
+			target != null, target != null ? target : net.minecraft.world.phys.Vec3.ZERO));
+	}
+
 	private static <T extends ConvoyVehicleEntity> void convoy(EntityType<T> type, ConvoyModel.Kind kind) {
 		ModelLayerRegistry.registerModelLayer(ConvoyModel.layer(kind), () -> ConvoyModel.createLayer(kind));
 		EntityRendererRegistry.register(type, ctx -> new ConvoyRenderer<T>(ctx, kind));

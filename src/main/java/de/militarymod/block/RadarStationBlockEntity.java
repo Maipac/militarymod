@@ -130,7 +130,7 @@ public class RadarStationBlockEntity extends BlockEntity {
 		if (e instanceof InterceptorMissile || e instanceof ExplosiveProjectile || e instanceof de.militarymod.entity.SamMissile) {
 			return TYPE_ROCKET;
 		}
-		if (e instanceof FighterJetEntity || e instanceof de.militarymod.entity.GunshipEntity) {
+		if (e instanceof FighterJetEntity || e instanceof de.militarymod.entity.GunshipEntity || e instanceof de.militarymod.entity.AttackHelicopterEntity) {
 			return TYPE_AIRCRAFT;
 		}
 		if (e instanceof TankEntity || e instanceof MissileTruckEntity || e instanceof de.militarymod.entity.ConvoyVehicleEntity) {

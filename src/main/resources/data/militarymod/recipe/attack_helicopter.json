@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "minecraft:iron_block",
+    "S": "militarymod:steel_ingot",
+    "E": "militarymod:electronics",
+    "F": "minecraft:blast_furnace",
+    "R": "militarymod:rocket",
+    "B": "militarymod:gun_barrel"
+  },
+  "pattern": [
+    "ISI",
+    "EFE",
+    "RBR"
+  ],
+  "result": {
+    "id": "militarymod:attack_helicopter",
+    "count": 1
+  }
+}

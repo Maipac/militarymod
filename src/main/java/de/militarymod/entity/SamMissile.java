@@ -174,7 +174,7 @@ public class SamMissile extends Entity {
 
 	/** Proximity fuze went off next to the target: the closer, the harder the hit. */
 	private void detonate(ServerLevel level, Entity target, double miss) {
-		boolean aircraft = target instanceof FighterJetEntity || target instanceof GunshipEntity;
+		boolean aircraft = target instanceof FighterJetEntity || target instanceof GunshipEntity || target instanceof AttackHelicopterEntity;
 		float damage = aircraft ? AIRCRAFT_DAMAGE * (float) Mth.clamp(1.25 - miss / FUZE * 0.75, 0.5, 1.0) : CREATURE_DAMAGE;
 		Player shooter = owner != null ? level.getPlayerByUUID(owner) : null;
 		DamageSource source = level.damageSources().explosion(this, shooter);

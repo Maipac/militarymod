@@ -237,7 +237,7 @@ public class SamSiteBlockEntity extends BlockEntity {
 	}
 
 	public static boolean isAircraft(Entity e) {
-		return e instanceof FighterJetEntity || e instanceof GunshipEntity;
+		return e instanceof FighterJetEntity || e instanceof GunshipEntity || e instanceof de.militarymod.entity.AttackHelicopterEntity;
 	}
 
 	public static boolean isFlyingMonster(Entity e) {
