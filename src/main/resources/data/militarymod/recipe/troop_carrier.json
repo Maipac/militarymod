@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "B": "militarymod:gun_barrel",
+    "I": "minecraft:iron_block",
+    "F": "minecraft:blast_furnace"
+  },
+  "pattern": [
+    "SBS",
+    "IFI",
+    "SSS"
+  ],
+  "result": {
+    "id": "militarymod:troop_carrier",
+    "count": 1
+  }
+}

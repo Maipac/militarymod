@@ -44,6 +44,7 @@ public class MilitaryMod implements ModInitializer {
 		// Crew inside a tank is protected: damage is passed on to the (armoured) tank instead.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
 			if ((entity.getVehicle() instanceof TankEntity || entity.getVehicle() instanceof de.militarymod.entity.MissileTruckEntity
+				|| entity.getVehicle() instanceof de.militarymod.entity.ConvoyVehicleEntity
 				|| entity.getVehicle() instanceof de.militarymod.entity.FighterJetEntity
 				|| entity.getVehicle() instanceof de.militarymod.entity.GunshipEntity)
 				&& entity.getVehicle() instanceof net.minecraft.world.entity.Mob vehicle

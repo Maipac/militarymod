@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_howitzer": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "militarymod:howitzer"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "militarymod:self_propelled_howitzer"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_howitzer"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "militarymod:self_propelled_howitzer"
+    ]
+  }
+}

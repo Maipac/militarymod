@@ -1,5 +1,6 @@
 package de.militarymod.block;
 
+import de.militarymod.entity.AirTargeting;
 import de.militarymod.entity.FighterJetEntity;
 import de.militarymod.entity.GunshipEntity;
 import de.militarymod.entity.Guidance;
@@ -228,39 +229,11 @@ public class SamSiteBlockEntity extends BlockEntity {
 	}
 
 	private @Nullable Entity findTarget(ServerLevel level) {
-		Vec3 c = launcher();
-		AABB box = new AABB(c.x - SEARCH_RANGE, c.y + 3, c.z - SEARCH_RANGE, c.x + SEARCH_RANGE, c.y + 420, c.z + SEARCH_RANGE);
-		List<Entity> found = level.getEntities((Entity) null, box, e -> valid(level, e));
-		// aircraft and flying players first, then monsters; nearest first
-		return found.stream().min(Comparator.<Entity>comparingInt(e -> isFlyingMonster(e) ? 1 : 0)
-			.thenComparingDouble(e -> e.distanceToSqr(c))).orElse(null);
+		return AirTargeting.find(level, launcher(), mode, SEARCH_RANGE, owner, team);
 	}
 
 	private boolean valid(ServerLevel level, Entity e) {
-		if (!e.isAlive() || e.isRemoved()) {
-			return false;
-		}
-		Vec3 site = launcher();
-		Vec3 c = Guidance.center(e);
-		double dx = c.x - site.x;
-		double dz = c.z - site.z;
-		double search = Stealth.detectionRange(e, SEARCH_RANGE);
-		if (dx * dx + dz * dz > search * search || c.y < site.y + 4) {
-			return false;
-		}
-		if (isAircraft(e)) {
-			if (mode == MODE_MONSTERS || heightAboveGround(level, e) < 3.0 || mode == MODE_FOREIGN && friendly(level, e)) {
-				return false;
-			}
-		} else if (e instanceof Player p) {
-			if (mode == MODE_MONSTERS || !p.isFallFlying() || p.isCreative() || p.isSpectator() || p.getVehicle() != null
-				|| mode == MODE_FOREIGN && friendly(level, p)) {
-				return false;
-			}
-		} else if (!isFlyingMonster(e) || heightAboveGround(level, e) < 4.0) {
-			return false;
-		}
-		return level.clip(new ClipContext(site, c, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS;
+		return AirTargeting.valid(level, launcher(), mode, SEARCH_RANGE, owner, team, e);
 	}
 
 	public static boolean isAircraft(Entity e) {
@@ -269,29 +242,6 @@ public class SamSiteBlockEntity extends BlockEntity {
 
 	public static boolean isFlyingMonster(Entity e) {
 		return e instanceof Phantom || e instanceof Ghast || e instanceof Blaze || e instanceof Vex || e instanceof WitherBoss || e instanceof EnderDragon;
-	}
-
-	private static double heightAboveGround(ServerLevel level, Entity e) {
-		return e.getY() - level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(e.getX()), Mth.floor(e.getZ()));
-	}
-
-	/** The owner or a team mate is flying it (or is it). */
-	private boolean friendly(ServerLevel level, Entity e) {
-		if (owner == null && team == null) {
-			return false;
-		}
-		Player ownerPlayer = owner == null ? null : level.getPlayerByUUID(owner);
-		Team ownerTeam = team != null ? team : Teams.ofPlayer(level.getServer(), owner);
-		List<Entity> people = new ArrayList<>();
-		people.add(e);
-		e.getIndirectPassengers().forEach(people::add);
-		for (Entity p : people) {
-			if (p instanceof Player player && (player.getUUID().equals(owner) || ownerPlayer != null && player.isAlliedTo(ownerPlayer)
-				|| Teams.isFriend(ownerTeam, player))) {
-				return true;
-			}
-		}
-		return false;
 	}
 
 	private void fire(ServerLevel level, Entity target) {

@@ -113,6 +113,20 @@ public final class ModItems {
 	public static final Item MORTAR_SHELL = register("mortar_shell", p -> new TooltipItem(p, "mortar_shell", 1), new Item.Properties().stacksTo(16));
 	public static final Item SMOKE_MORTAR_SHELL = register("smoke_mortar_shell", p -> new TooltipItem(p, "smoke_mortar_shell", 1), new Item.Properties().stacksTo(16));
 
+	// --- convoy vehicles
+	public static final Item MISSILE_DEFENSE_VEHICLE = register("missile_defense_vehicle",
+		p -> new ConvoyItem(p, () -> de.militarymod.entity.ModEntities.MISSILE_DEFENSE_VEHICLE, "missile_defense"), new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item ANTI_AIR_VEHICLE = register("anti_air_vehicle",
+		p -> new ConvoyItem(p, () -> de.militarymod.entity.ModEntities.ANTI_AIR_VEHICLE, "anti_air"), new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item SELF_PROPELLED_HOWITZER = register("self_propelled_howitzer",
+		p -> new ConvoyItem(p, () -> de.militarymod.entity.ModEntities.SELF_PROPELLED_HOWITZER, "howitzer"), new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item TROOP_CARRIER = register("troop_carrier",
+		p -> new ConvoyItem(p, () -> de.militarymod.entity.ModEntities.TROOP_CARRIER, "troop_carrier"), new Item.Properties().rarity(Rarity.RARE));
+	public static final Item COMMAND_VEHICLE = register("command_vehicle",
+		p -> new ConvoyItem(p, () -> de.militarymod.entity.ModEntities.COMMAND_VEHICLE, "command_vehicle"), new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item RECON_JEEP = register("recon_jeep",
+		p -> new ConvoyItem(p, () -> de.militarymod.entity.ModEntities.RECON_JEEP, "recon_jeep"), new Item.Properties().rarity(Rarity.RARE));
+
 	public static final ResourceKey<CreativeModeTab> TAB_KEY = ResourceKey.create(Registries.CREATIVE_MODE_TAB, MilitaryMod.id("arsenal"));
 
 	private ModItems() {}

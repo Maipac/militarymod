@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "D": "militarymod:air_defense",
+    "E": "militarymod:electronics",
+    "F": "minecraft:blast_furnace",
+    "I": "minecraft:iron_block"
+  },
+  "pattern": [
+    "SDS",
+    "EFE",
+    "III"
+  ],
+  "result": {
+    "id": "militarymod:missile_defense_vehicle",
+    "count": 1
+  }
+}

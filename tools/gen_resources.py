@@ -23,7 +23,8 @@ OTHER = ['steel_ingot', 'gun_barrel', 'gun_mechanism', 'electronics', 'bullet_9m
 
 import v15  # teams, soldiers, mines, spy plane, bomber, drones
 import v16  # warships
-OTHER += v15.ITEMS + v16.ITEMS
+import v17  # convoy vehicles
+OTHER += v15.ITEMS + v16.ITEMS + v17.ITEMS
 
 # --- models
 write(f'assets/{NS}/models/item/gun.json', {
@@ -206,7 +207,7 @@ extra = {
     'entity.militarymod.bofors_shell': ('40 mm Shell', '40-mm-Granate'),
     'entity.militarymod.howitzer_shell': ('105 mm Shell', '105-mm-Granate'),
     'key.militarymod.gunship_seat': ('Gunship / destroyer: change seat', 'Gunship / Zerstörer: Platz wechseln'),
-    'key.militarymod.ship_air_defense': ('Warship: air-defence mode', 'Kriegsschiff: Luftabwehr-Modus'),
+    'key.militarymod.ship_air_defense': ('Warship / anti-air vehicle: air-defence mode', 'Kriegsschiff / Flugabwehr-Fahrzeug: Luftabwehr-Modus'),
     'key.militarymod.gunship_autopilot': ('Gunship: autopilot', 'Gunship: Autopilot'),
     'gunship.militarymod.seat.0': ('Pilot', 'Pilot'),
     'gunship.militarymod.seat.1': ('25 mm Gatling', '25-mm-Gatling'),
@@ -380,6 +381,8 @@ names.update(v15.NAMES)
 extra.update(v15.EXTRA)
 names.update(v16.NAMES)
 extra.update(v16.EXTRA)
+names.update(v17.NAMES)
+extra.update(v17.EXTRA)
 en, de = {}, {}
 for k, (e, d) in names.items():
     en[f'item.{NS}.{k}'] = e
@@ -644,4 +647,5 @@ shaped('strike_jet', ['ERE', 'SJS', ' E '], {'E': E, 'R': 'radar_station', 'S': 
 # --- v1.5 recipes
 v15.recipes(shaped, shapeless)
 v16.recipes(shaped, shapeless)
+v17.recipes(shaped, shapeless)
 print('ok')

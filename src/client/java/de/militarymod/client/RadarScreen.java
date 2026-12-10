@@ -43,8 +43,9 @@ public class RadarScreen extends Screen {
 		this.orbitRadius = data.orbitRadius();
 	}
 
+	/** The gunship's scope (orbit marker and click to set the orbit); the command vehicle shows a plain radar picture. */
 	private boolean gunship() {
-		return entityId >= 0;
+		return entityId >= 0 && orbitRadius > 0.0F;
 	}
 
 	@Override

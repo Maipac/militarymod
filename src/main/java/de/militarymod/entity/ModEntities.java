@@ -69,6 +69,20 @@ public final class ModEntities {
 	public static final EntityType<ArtilleryPieceEntity> HOWITZER = register("howitzer",
 		EntityType.Builder.of(ArtilleryPieceEntity::new, MobCategory.MISC).sized(2.6F, 1.8F).eyeHeight(1.4F).clientTrackingRange(12).updateInterval(2));
 
+	// --- convoy vehicles
+	public static final EntityType<MissileDefenseEntity> MISSILE_DEFENSE_VEHICLE = register("missile_defense_vehicle",
+		EntityType.Builder.of(MissileDefenseEntity::new, MobCategory.MISC).sized(3.0F, 2.4F).eyeHeight(1.9F).clientTrackingRange(10).updateInterval(1));
+	public static final EntityType<AntiAirEntity> ANTI_AIR_VEHICLE = register("anti_air_vehicle",
+		EntityType.Builder.of(AntiAirEntity::new, MobCategory.MISC).sized(2.8F, 2.2F).eyeHeight(1.7F).clientTrackingRange(10).updateInterval(1));
+	public static final EntityType<SelfPropelledHowitzerEntity> SELF_PROPELLED_HOWITZER = register("self_propelled_howitzer",
+		EntityType.Builder.of(SelfPropelledHowitzerEntity::new, MobCategory.MISC).sized(3.0F, 2.3F).eyeHeight(1.8F).clientTrackingRange(12).updateInterval(1));
+	public static final EntityType<TroopCarrierEntity> TROOP_CARRIER = register("troop_carrier",
+		EntityType.Builder.of(TroopCarrierEntity::new, MobCategory.MISC).sized(2.5F, 2.2F).eyeHeight(1.8F).clientTrackingRange(10).updateInterval(1));
+	public static final EntityType<CommandVehicleEntity> COMMAND_VEHICLE = register("command_vehicle",
+		EntityType.Builder.of(CommandVehicleEntity::new, MobCategory.MISC).sized(3.0F, 2.4F).eyeHeight(1.9F).clientTrackingRange(10).updateInterval(1));
+	public static final EntityType<ReconJeepEntity> RECON_JEEP = register("recon_jeep",
+		EntityType.Builder.of(ReconJeepEntity::new, MobCategory.MISC).sized(1.7F, 1.5F).eyeHeight(1.2F).clientTrackingRange(10).updateInterval(1));
+
 	public static final EntityType<SoldierEntity> SOLDIER = register("soldier",
 		EntityType.Builder.of(SoldierEntity::new, MobCategory.MISC).sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8).updateInterval(2));
 
@@ -94,6 +108,12 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(MORTAR, ArtilleryPieceEntity.createAttributes(ArtilleryPieceEntity.Type.MORTAR));
 		FabricDefaultAttributeRegistry.register(HOWITZER, ArtilleryPieceEntity.createAttributes(ArtilleryPieceEntity.Type.HOWITZER));
 		FabricDefaultAttributeRegistry.register(MISSILE_TRUCK, MissileTruckEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(MISSILE_DEFENSE_VEHICLE, MissileDefenseEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(ANTI_AIR_VEHICLE, AntiAirEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(SELF_PROPELLED_HOWITZER, SelfPropelledHowitzerEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(TROOP_CARRIER, TroopCarrierEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(COMMAND_VEHICLE, CommandVehicleEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(RECON_JEEP, ReconJeepEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(FIGHTER_JET, FighterJetEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(GUNSHIP, GunshipEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(STRIKE_JET, StrikeJetEntity.createAttributes());

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "A": "militarymod:sam_site",
+    "E": "militarymod:electronics",
+    "F": "minecraft:blast_furnace",
+    "I": "minecraft:iron_block"
+  },
+  "pattern": [
+    "SAS",
+    "EFE",
+    "III"
+  ],
+  "result": {
+    "id": "militarymod:anti_air_vehicle",
+    "count": 1
+  }
+}
