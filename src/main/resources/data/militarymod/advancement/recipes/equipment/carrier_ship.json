@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_fighter_jet": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "militarymod:fighter_jet"
+          }
+        ]
+      }
+    },
+    "has_aircraft_carrier": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "militarymod:aircraft_carrier"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "militarymod:carrier_ship"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_fighter_jet",
+      "has_aircraft_carrier"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "militarymod:carrier_ship"
+    ]
+  }
+}

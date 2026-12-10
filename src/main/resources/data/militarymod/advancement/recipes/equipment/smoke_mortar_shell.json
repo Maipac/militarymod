@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_mortar_shell": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "militarymod:mortar_shell"
+          }
+        ]
+      }
+    },
+    "has_smoke_grenade": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "militarymod:smoke_grenade"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "militarymod:smoke_mortar_shell"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_mortar_shell",
+      "has_smoke_grenade"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "militarymod:smoke_mortar_shell"
+    ]
+  }
+}

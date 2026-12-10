@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_howitzer_shell": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "militarymod:howitzer_shell"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "militarymod:destroyer"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_howitzer_shell"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "militarymod:destroyer"
+    ]
+  }
+}
