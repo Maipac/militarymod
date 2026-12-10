@@ -164,6 +164,9 @@ public class ShipEntity extends Mob {
 	public static final double DRAFT = 1.2;
 	public static final int VLS_CELLS = 8;
 	public static final int HANGAR = 6;
+	/** Kinds of aircraft the hangar takes: fighter, strike jet, spy plane, attack helicopter. */
+	public static final int AIRCRAFT_KINDS = 4;
+	public static final int KIND_HELICOPTER = 3;
 	public static final int GUN_RELOAD = 50;
 	public static final int AA_RELOAD = 5;
 	private static final int SAM_RELOAD = 50;
@@ -180,6 +183,9 @@ public class ShipEntity extends Mob {
 	/** ... and between these heights above the deck. */
 	public static final double RECOVERY_LOW = -1.5;
 	public static final double RECOVERY_HIGH = 9.0;
+	/** Helicopters are caught when they hover low over the deck and are hardly faster than the ship: relative speed and height. */
+	public static final double RECOVERY_SPEED_HELI = 0.5;
+	public static final double RECOVERY_HIGH_HELI = 3.0;
 	/** Pilots this close to a carrier get landing guidance. */
 	public static final double GUIDE_RANGE = 320.0;
 	/** Landing guidance states ({@link ModNetworking.CarrierApproachPayload#state()}). */
@@ -202,6 +208,7 @@ public class ShipEntity extends Mob {
 	private static final EntityDataAccessor<Integer> DATA_FIGHTERS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_STRIKERS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_SPIES = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_HELIS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 	/** Cruiser: the marked target (synched for the HUD). */
 	private static final EntityDataAccessor<java.util.Optional<BlockPos>> DATA_TARGET = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
 	/** Air-defence mode, the same four as the SAM site ({@link SamSiteBlockEntity#MODE_FOREIGN} ... {@link SamSiteBlockEntity#MODE_OFF}). */
@@ -237,12 +244,12 @@ public class ShipEntity extends Mob {
 	private int engineSound;
 	private final Map<UUID, Long> launched = new HashMap<>();
 	/**
-	 * Carrier: every aircraft in the hangar with what it carries. The three counts in the synched data are only a copy of this
+	 * Carrier: every aircraft in the hangar with what it carries. The four counts in the synched data are only a copy of this
 	 * for the HUD ({@link #syncHangar()}).
 	 */
 	private final List<Aircraft> bay = new ArrayList<>();
 
-	/** An aircraft below deck: its kind (0 fighter, 1 strike jet, 2 spy plane) and its loadout. */
+	/** An aircraft below deck: its kind (0 fighter, 1 strike jet, 2 spy plane, 3 attack helicopter) and its loadout. */
 	private record Aircraft(int kind, FighterJetEntity.Loadout loadout) {
 		static final Codec<Aircraft> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.optionalFieldOf("Kind", 0).forGetter(Aircraft::kind),
@@ -289,6 +296,7 @@ public class ShipEntity extends Mob {
 		builder.define(DATA_FIGHTERS, 0);
 		builder.define(DATA_STRIKERS, 0);
 		builder.define(DATA_SPIES, 0);
+		builder.define(DATA_HELIS, 0);
 		builder.define(DATA_TARGET, java.util.Optional.empty());
 		builder.define(DATA_AA_MODE, SamSiteBlockEntity.MODE_FOREIGN);
 		for (EntityDataAccessor<Integer> station : DATA_STATION) {
@@ -334,25 +342,25 @@ public class ShipEntity extends Mob {
 		return this.entityData.get(DATA_SELECTED) == 0 ? MissileType.CRUISE : MissileType.BALLISTIC;
 	}
 
-	/** Aircraft in the hangar: 0 fighters, 1 strike jets, 2 spy planes. */
+	/** Aircraft in the hangar: 0 fighters, 1 strike jets, 2 spy planes, 3 attack helicopters. */
 	public int hangar(int kind) {
-		return this.entityData.get(kind == 0 ? DATA_FIGHTERS : kind == 1 ? DATA_STRIKERS : DATA_SPIES);
+		return this.entityData.get(kind == 0 ? DATA_FIGHTERS : kind == 1 ? DATA_STRIKERS : kind == 2 ? DATA_SPIES : DATA_HELIS);
 	}
 
 	public int hangarTotal() {
-		return hangar(0) + hangar(1) + hangar(2);
+		return hangar(0) + hangar(1) + hangar(2) + hangar(3);
 	}
 
 	/** The kind of aircraft the next launch takes (carrier): the selected one, or the next that is there. */
 	public int selectedAircraft() {
 		int s = this.entityData.get(DATA_SELECTED);
-		for (int i = 0; i < 3; i++) {
-			int k = (s + i) % 3;
+		for (int i = 0; i < AIRCRAFT_KINDS; i++) {
+			int k = (s + i) % AIRCRAFT_KINDS;
 			if (hangar(k) > 0) {
 				return k;
 			}
 		}
-		return s % 3;
+		return s % AIRCRAFT_KINDS;
 	}
 
 	public int aaMode() {
@@ -540,7 +548,7 @@ public class ShipEntity extends Mob {
 		player.sendOverlayMessage(Component.translatable("message.militarymod.ship_cells", cruise(), ballistic(), VLS_CELLS).withStyle(ChatFormatting.GREEN));
 	}
 
-	/** Which kind of aircraft an item is: 0 fighter, 1 strike jet, 2 spy plane, -1 something else. */
+	/** Which kind of aircraft an item is: 0 fighter, 1 strike jet, 2 spy plane, 3 attack helicopter, -1 something else. */
 	public static int hangarKind(ItemStack stack) {
 		if (stack.is(ModItems.FIGHTER_JET)) {
 			return 0;
@@ -548,15 +556,24 @@ public class ShipEntity extends Mob {
 		if (stack.is(ModItems.STRIKE_JET)) {
 			return 1;
 		}
+		if (stack.is(ModItems.ATTACK_HELICOPTER)) {
+			return KIND_HELICOPTER;
+		}
 		return stack.is(ModItems.SPY_PLANE) ? 2 : -1;
 	}
 
+	/** The jet of a kind 0 to 2 (the helicopter is no {@link FighterJetEntity}, see {@link #launchHelicopter}). */
 	public static EntityType<? extends FighterJetEntity> aircraftType(int kind) {
 		return kind == 0 ? ModEntities.FIGHTER_JET : kind == 1 ? ModEntities.STRIKE_JET : ModEntities.SPY_PLANE;
 	}
 
 	private static Item aircraftItem(int kind) {
-		return kind == 0 ? ModItems.FIGHTER_JET : kind == 1 ? ModItems.STRIKE_JET : ModItems.SPY_PLANE;
+		return kind == 0 ? ModItems.FIGHTER_JET : kind == 1 ? ModItems.STRIKE_JET : kind == 2 ? ModItems.SPY_PLANE : ModItems.ATTACK_HELICOPTER;
+	}
+
+	/** What the {@code missiles} of a loadout are: cruise missiles on the strike jet, guided missiles on the helicopter. */
+	private static Item missileItem(int kind) {
+		return kind == KIND_HELICOPTER ? ModItems.GUIDED_MISSILE : ModItems.CRUISE_MISSILE;
 	}
 
 	/** Lowers an aircraft into the hangar together with the rockets, bombs or missiles it still carries. */
@@ -579,13 +596,14 @@ public class ShipEntity extends Mob {
 
 	/** Copies the counts of {@link #bay} into the synched data the HUD reads. */
 	private void syncHangar() {
-		int[] counts = new int[3];
+		int[] counts = new int[AIRCRAFT_KINDS];
 		for (Aircraft aircraft : bay) {
 			counts[aircraft.kind()]++;
 		}
 		this.entityData.set(DATA_FIGHTERS, counts[0]);
 		this.entityData.set(DATA_STRIKERS, counts[1]);
 		this.entityData.set(DATA_SPIES, counts[2]);
+		this.entityData.set(DATA_HELIS, counts[KIND_HELICOPTER]);
 	}
 
 	private void loadAircraft(Player player, ItemStack held, int kind) {
@@ -625,7 +643,7 @@ public class ShipEntity extends Mob {
 			give(player, new ItemStack(aircraftItem(aircraft.kind())));
 			give(player, new ItemStack(ModItems.ROCKET, load.rockets()));
 			give(player, new ItemStack(ModItems.AIRCRAFT_BOMB, load.bombs()));
-			give(player, new ItemStack(ModItems.CRUISE_MISSILE, load.missiles()));
+			give(player, new ItemStack(missileItem(aircraft.kind()), load.missiles()));
 		}
 		this.discard();
 	}
@@ -845,7 +863,7 @@ public class ShipEntity extends Mob {
 						Component.translatable("hud.militarymod.slot." + selectedMissile().getSerializedName())).withStyle(ChatFormatting.GOLD));
 				}
 				case CARRIER -> {
-					this.entityData.set(DATA_SELECTED, (selectedAircraft() + 1) % 3);
+					this.entityData.set(DATA_SELECTED, (selectedAircraft() + 1) % AIRCRAFT_KINDS);
 					player.sendOverlayMessage(Component.translatable("message.militarymod.ship_aircraft_selected",
 						Component.translatable("hud.militarymod.ship.aircraft." + selectedAircraft()), hangar(selectedAircraft())).withStyle(ChatFormatting.GOLD));
 				}
@@ -996,6 +1014,10 @@ public class ShipEntity extends Mob {
 			return;
 		}
 		int kind = selectedAircraft();
+		if (kind == KIND_HELICOPTER) {
+			launchHelicopter(level, player);
+			return;
+		}
 		FighterJetEntity jet = aircraftType(kind).create(level, EntitySpawnReason.SPAWN_ITEM_USE);
 		if (jet == null) {
 			return;
@@ -1015,6 +1037,28 @@ public class ShipEntity extends Mob {
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.NEUTRAL, 4.0F, 0.6F);
 		level.sendParticles(ParticleTypes.CLOUD, at.x, at.y - 1.0, at.z, 30, 1.5, 0.2, 1.5, 0.1);
 		player.sendOverlayMessage(Component.translatable("message.militarymod.ship_launched", Component.translatable("hud.militarymod.ship.aircraft." + kind),
+			hangarTotal()).withStyle(ChatFormatting.GOLD));
+	}
+
+	/** The helicopter lifts off the deck aft of the catapults with its engine running and takes its loadout along. */
+	private void launchHelicopter(ServerLevel level, ServerPlayer player) {
+		AttackHelicopterEntity heli = ModEntities.ATTACK_HELICOPTER.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
+		if (heli == null) {
+			return;
+		}
+		Vec3 at = toWorld(0.0, type().deck + 0.4, -12.0);
+		heli.snapTo(at.x, at.y, at.z, this.getYRot(), 0.0F);
+		heli.setYBodyRot(this.getYRot());
+		heli.setYHeadRot(this.getYRot());
+		heli.startEngine();
+		heli.setDeltaMovement(this.getX() - this.xo, 0.0, this.getZ() - this.zo);
+		heli.setLoadout(takeOut(KIND_HELICOPTER));
+		level.addFreshEntity(heli);
+		launched.put(heli.getUUID(), level.getGameTime());
+		player.startRiding(heli, true, false);
+		level.playSound(null, at.x, at.y, at.z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.NEUTRAL, 3.0F, 0.7F);
+		level.sendParticles(ParticleTypes.CLOUD, at.x, at.y - 0.5, at.z, 30, 3.0, 0.2, 3.0, 0.1);
+		player.sendOverlayMessage(Component.translatable("message.militarymod.ship_launched", Component.translatable("hud.militarymod.ship.aircraft." + KIND_HELICOPTER),
 			hangarTotal()).withStyle(ChatFormatting.GOLD));
 	}
 
@@ -1076,7 +1120,69 @@ public class ShipEntity extends Mob {
 			level.playSound(null, seat.x, seat.y, seat.z, SoundEvents.ANVIL_LAND, SoundSource.NEUTRAL, 2.0F, 0.6F);
 			pilot.sendOverlayMessage(Component.translatable("message.militarymod.ship_recovered", hangarTotal(), HANGAR).withStyle(ChatFormatting.GREEN));
 		}
+		recoverHelicopters(level);
 		launched.values().removeIf(t -> level.getGameTime() - t > 600);
+	}
+
+	/**
+	 * A helicopter that hovers low over the deck, hardly faster than the ship, is set down and lowered into the hangar.
+	 * Its crew goes with it: both come aboard as passengers of the carrier where there are seats left.
+	 */
+	private void recoverHelicopters(ServerLevel level) {
+		Type type = type();
+		for (ServerPlayer pilot : level.players()) {
+			if (!(pilot.getVehicle() instanceof AttackHelicopterEntity heli) || heli.pilot() != pilot) {
+				continue;
+			}
+			Long since = launched.get(heli.getUUID());
+			if (since != null && level.getGameTime() - since < RECOVERY_GRACE) {
+				continue;
+			}
+			double dx = heli.getX() - this.getX();
+			double dz = heli.getZ() - this.getZ();
+			if (dx * dx + dz * dz > GUIDE_RANGE * GUIDE_RANGE) {
+				continue;
+			}
+			Vec3 rel = heli.position().subtract(this.position()).yRot(this.getYRot() * Mth.DEG_TO_RAD);
+			double above = rel.y - DRAFT - type.deck;
+			Vec3 shipVelocity = new Vec3(this.getX() - this.xo, 0.0, this.getZ() - this.zo);
+			double relSpeed = heli.velocity().subtract(shipVelocity).length();
+			boolean overDeck = Math.abs(rel.z) < type.length / 2.0 + 6.0 && Math.abs(rel.x) < type.beam / 2.0 + 3.0;
+			int state;
+			if (!overDeck) {
+				state = LAND_APPROACH;
+			} else if (!canUse(pilot)) {
+				state = LAND_FOREIGN;
+			} else if (hangarTotal() >= HANGAR) {
+				state = LAND_FULL;
+			} else if (relSpeed > RECOVERY_SPEED_HELI) {
+				state = LAND_FAST;
+			} else if (above > RECOVERY_HIGH_HELI) {
+				state = LAND_HIGH;
+			} else if (above < RECOVERY_LOW) {
+				state = LAND_LOW;
+			} else {
+				state = LAND_CLEAR;
+			}
+			ServerPlayNetworking.send(pilot, new ModNetworking.CarrierApproachPayload(this.getId(), toWorld(0.0, type.deck, 0.0), state, (float) relSpeed, (float) above));
+			if (state != LAND_CLEAR) {
+				continue;
+			}
+			stow(KIND_HELICOPTER, heli.loadout());
+			List<Entity> crew = new ArrayList<>(heli.getPassengers());
+			Vec3 seat = toWorld(type.seats[1].x, type.seats[1].y, type.seats[1].z);
+			for (Entity member : crew) {
+				member.stopRiding();
+				member.teleportTo(seat.x, seat.y, seat.z);
+				if (this.getPassengers().size() < type.seatCount()) {
+					member.startRiding(this);
+				}
+			}
+			heli.discard();
+			launched.remove(heli.getUUID());
+			level.playSound(null, seat.x, seat.y, seat.z, SoundEvents.ANVIL_LAND, SoundSource.NEUTRAL, 2.0F, 0.8F);
+			pilot.sendOverlayMessage(Component.translatable("message.militarymod.ship_recovered", hangarTotal(), HANGAR).withStyle(ChatFormatting.GREEN));
+		}
 	}
 
 	// ------------------------------------------------------------------ air defence
@@ -1477,7 +1583,7 @@ public class ShipEntity extends Mob {
 		if (saved.isPresent()) {
 			for (Aircraft aircraft : saved.get()) {
 				if (bay.size() < HANGAR) {
-					bay.add(new Aircraft(Mth.clamp(aircraft.kind(), 0, 2), aircraft.loadout()));
+					bay.add(new Aircraft(Mth.clamp(aircraft.kind(), 0, AIRCRAFT_KINDS - 1), aircraft.loadout()));
 				}
 			}
 		} else {

@@ -43,6 +43,8 @@ public final class ModEntities {
 
 	public static final EntityType<GunshipEntity> GUNSHIP = register("gunship",
 		EntityType.Builder.of(GunshipEntity::new, MobCategory.MISC).sized(5.0F, 4.0F).eyeHeight(2.5F).clientTrackingRange(16).updateInterval(1).fireImmune());
+	public static final EntityType<AttackHelicopterEntity> ATTACK_HELICOPTER = register("attack_helicopter",
+		EntityType.Builder.of(AttackHelicopterEntity::new, MobCategory.MISC).sized(3.0F, 2.6F).eyeHeight(1.9F).clientTrackingRange(16).updateInterval(1).fireImmune());
 	public static final EntityType<FighterJetEntity> FIGHTER_JET = register("fighter_jet",
 		EntityType.Builder.of(FighterJetEntity::new, MobCategory.MISC).sized(4.0F, 2.0F).eyeHeight(1.6F).clientTrackingRange(16).updateInterval(1).fireImmune());
 
@@ -116,6 +118,7 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(RECON_JEEP, ReconJeepEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(FIGHTER_JET, FighterJetEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(GUNSHIP, GunshipEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(ATTACK_HELICOPTER, AttackHelicopterEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(STRIKE_JET, StrikeJetEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(SOLDIER, SoldierEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(SPY_PLANE, SpyPlaneEntity.createAttributes());

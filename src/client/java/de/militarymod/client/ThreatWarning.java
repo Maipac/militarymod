@@ -1,5 +1,6 @@
 package de.militarymod.client;
 
+import de.militarymod.entity.AttackHelicopterEntity;
 import de.militarymod.entity.FighterJetEntity;
 import de.militarymod.entity.Flares;
 import de.militarymod.entity.GunshipEntity;
@@ -54,7 +55,7 @@ final class ThreatWarning {
 	/** The aircraft the player sits in, the player when flying with elytra, else null. */
 	static @Nullable Entity protectedEntity(LocalPlayer p) {
 		Entity root = p.getRootVehicle();
-		if (root instanceof FighterJetEntity || root instanceof GunshipEntity) {
+		if (root instanceof FighterJetEntity || root instanceof GunshipEntity || root instanceof AttackHelicopterEntity) {
 			return root;
 		}
 		return p.isFallFlying() ? p : null;
@@ -69,7 +70,7 @@ final class ThreatWarning {
 			int seat = ship.seatOf(p);
 			return seat == GunshipEntity.SEAT_PILOT || seat == GunshipEntity.SEAT_COMMAND;
 		}
-		return false;
+		return root instanceof AttackHelicopterEntity; // both seats can pop flares
 	}
 
 	static void tick(Minecraft mc) {

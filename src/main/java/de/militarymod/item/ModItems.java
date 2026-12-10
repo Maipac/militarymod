@@ -79,6 +79,7 @@ public final class ModItems {
 	public static final Item MISSILE_CRUISER = register("missile_cruiser", p -> new ShipItem(de.militarymod.entity.ShipEntity.Type.CRUISER, p), new Item.Properties().rarity(Rarity.EPIC));
 	public static final Item CARRIER_SHIP = register("carrier_ship", p -> new ShipItem(de.militarymod.entity.ShipEntity.Type.CARRIER, p), new Item.Properties().rarity(Rarity.EPIC));
 	public static final Item GUNSHIP = register("gunship", GunshipItem::new, new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item ATTACK_HELICOPTER = register("attack_helicopter", HelicopterItem::new, new Item.Properties().rarity(Rarity.EPIC));
 	public static final Item BOFORS_SHELL = register("bofors_shell", Item::new, new Item.Properties().stacksTo(64).rarity(Rarity.UNCOMMON));
 	public static final Item HOWITZER_SHELL = register("howitzer_shell", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
 	public static final Item SAM_MISSILE = register("sam_missile", Item::new, new Item.Properties().stacksTo(8).rarity(Rarity.RARE));

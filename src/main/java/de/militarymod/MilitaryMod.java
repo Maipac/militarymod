@@ -46,7 +46,8 @@ public class MilitaryMod implements ModInitializer {
 			if ((entity.getVehicle() instanceof TankEntity || entity.getVehicle() instanceof de.militarymod.entity.MissileTruckEntity
 				|| entity.getVehicle() instanceof de.militarymod.entity.ConvoyVehicleEntity
 				|| entity.getVehicle() instanceof de.militarymod.entity.FighterJetEntity
-				|| entity.getVehicle() instanceof de.militarymod.entity.GunshipEntity)
+				|| entity.getVehicle() instanceof de.militarymod.entity.GunshipEntity
+				|| entity.getVehicle() instanceof de.militarymod.entity.AttackHelicopterEntity)
 				&& entity.getVehicle() instanceof net.minecraft.world.entity.Mob vehicle
 				&& !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
 				&& source.getEntity() != vehicle

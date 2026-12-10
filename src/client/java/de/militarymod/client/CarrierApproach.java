@@ -67,7 +67,8 @@ final class CarrierApproach {
 		int state = nearest.state();
 		int color = color(state);
 		int distance = (int) Math.round(Math.sqrt(Math.pow(deck.x - mc.player.getX(), 2) + Math.pow(deck.z - mc.player.getZ(), 2)));
-		int max = (int) Math.round(ShipEntity.RECOVERY_SPEED * 72.0);
+		double limit = mc.player.getVehicle() instanceof de.militarymod.entity.AttackHelicopterEntity ? ShipEntity.RECOVERY_SPEED_HELI : ShipEntity.RECOVERY_SPEED;
+		int max = (int) Math.round(limit * 72.0);
 		Component text = Component.translatable("hud.militarymod.land", distance, Math.round(nearest.above()),
 			Math.round(nearest.relSpeed() * 72.0F), max, Component.translatable("hud.militarymod.land.state." + state));
 		int w = g.guiWidth();
