@@ -54,8 +54,9 @@ public final class SmokeScreens {
 				continue;
 			}
 			double r = RADIUS * (age < 20 ? 0.4 + 0.6 * age / 20.0 : 1.0);
-			level.sendParticles(ParticleTypes.CLOUD, c.centre().x, c.centre().y + 1.2, c.centre().z, 10, r * 0.45, 1.3, r * 0.45, 0.002);
-			level.sendParticles(ParticleTypes.LARGE_SMOKE, c.centre().x, c.centre().y + 1.0, c.centre().z, 3, r * 0.4, 1.0, r * 0.4, 0.002);
+			level.sendParticles(ParticleTypes.CLOUD, c.centre().x, c.centre().y + 1.2, c.centre().z, 18, r * 0.45, 1.5, r * 0.45, 0.002);
+			level.sendParticles(ParticleTypes.LARGE_SMOKE, c.centre().x, c.centre().y + 1.0, c.centre().z, 8, r * 0.4, 1.2, r * 0.4, 0.002);
+			level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, c.centre().x, c.centre().y + 0.5, c.centre().z, 2, r * 0.4, 0.4, r * 0.4, 0.004);
 		}
 	}
 

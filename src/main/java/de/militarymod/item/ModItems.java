@@ -108,6 +108,11 @@ public final class ModItems {
 	public static final Item KAMIKAZE_DRONE = register("kamikaze_drone", p -> new DroneItem(true, p), new Item.Properties().rarity(Rarity.RARE));
 	public static final Item DETONATOR = register("detonator", DetonatorItem::new, new Item.Properties().rarity(Rarity.RARE));
 
+	public static final Item MORTAR = register("mortar", p -> new ArtilleryPieceItem(de.militarymod.entity.ArtilleryPieceEntity.Type.MORTAR, p), new Item.Properties().rarity(Rarity.RARE));
+	public static final Item HOWITZER = register("howitzer", p -> new ArtilleryPieceItem(de.militarymod.entity.ArtilleryPieceEntity.Type.HOWITZER, p), new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item MORTAR_SHELL = register("mortar_shell", p -> new TooltipItem(p, "mortar_shell", 1), new Item.Properties().stacksTo(16));
+	public static final Item SMOKE_MORTAR_SHELL = register("smoke_mortar_shell", p -> new TooltipItem(p, "smoke_mortar_shell", 1), new Item.Properties().stacksTo(16));
+
 	public static final ResourceKey<CreativeModeTab> TAB_KEY = ResourceKey.create(Registries.CREATIVE_MODE_TAB, MilitaryMod.id("arsenal"));
 
 	private ModItems() {}

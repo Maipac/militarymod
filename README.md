@@ -144,6 +144,14 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - **Aufklärungsdrohne**: langsam und leise, 5 Minuten Akku, 300 Blöcke Reichweite. Linksklick markiert, was die Kamera sieht: Lebewesen leuchten für alle sichtbar, und der Punkt landet auf dem Zielmarkierer im Inventar.
 - **Kamikaze-Drohne**: schnell, 100 Sekunden Akku, 220 Blöcke Reichweite. Sie fliegt dorthin, wohin du schaust, und explodiert beim Aufprall, bei Linksklick oder wenn der Akku leer ist (Stärke 3,5). Sie unterscheidet nicht zwischen Freund und Feind.
 
+**Artillerie (Mörser und Haubitze)**
+- Die Geschütze schießen auf das Ziel, das im **Laser-Zielmarkierer** steckt, auch wenn es ein Satellit, das Spionageflugzeug oder eine Drohne markiert hat: Aufstellen (Item auf den Boden rechtsklicken), mit dem markierten Zielmarkierer **rechtsklicken**, mit Granaten **rechtsklicken** (lädt), mit **leerer Hand rechtsklicken** (Feuer!). Schleichen + leere Hand packt das Geschütz samt Granaten wieder ein, ein Eisenblock repariert es.
+- Das Geschütz schwenkt erst auf das Ziel und schießt, sobald das Rohr sitzt und nachgeladen ist. Befehlsblöcke können es mit `/data merge entity @e[type=militarymod:mortar,limit=1] {Fire:1b}` feuern lassen.
+- **Mörser**: leicht, 24 bis 170 Blöcke Reichweite, 6 Granaten, lädt in 3 Sekunden nach, Granaten fallen steil von oben. Nimmt **Mörsergranaten** (Sprengkraft etwa wie TNT) und **Mörser-Rauchgranaten** (breite Nebelwand, durch die Soldaten und Geschütztürme nicht sehen).
+- **Haubitze**: schwer, 64 bis 420 Blöcke Reichweite, 4 Granaten, lädt in 7 Sekunden nach, verschießt die **105-mm-Granate** (große Explosion).
+- Je weiter der Schuss, desto größer die Streuung. Die Flugzeit steigt mit der Entfernung (Mörser etwa 3 bis 6 Sekunden, Haubitze bis 10 Sekunden): Hör auf das Pfeifen. Ein Ziel weit weg von jedem Spieler wird trotzdem getroffen.
+- Geschütze gehören dem Team dessen, der sie aufgestellt hat: Feindliche Soldaten greifen sie an, und nur das eigene Team darf sie bedienen. Geladene Granaten explodieren mit dem Geschütz.
+
 ## Rezepte der Großwaffen
 
 - **Abfangrakete** (×4): Stahl, Elektronik, Schwarzpulver
@@ -183,6 +191,10 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - **Zerstörer**: 2 Stahl, 105-mm-Granate, 2 Elektronik, Eichenboot, 3 Eisenblöcke
 - **Raketenkreuzer**: 2 Radarstationen, Marschflugkörper, 2 Stahl, Zerstörer, 3 Eisenblöcke
 - **Fahrender Flugzeugträger**: 2 Elektronik, Kampfjet, Flugzeugträger (Bauwerk), 5 Eisenblöcke
+- **Mörser**: Waffenlauf, Waffenmechanismus, 5 Stahl
+- **Haubitze**: 3 Stahl, 2 Waffenläufe, Waffenmechanismus, 2 Eisenblöcke, Elektronik
+- **Mörsergranate** (×3): Stahl, 2 Schwarzpulver, TNT, Kupferbarren
+- **Mörser-Rauchgranate**: Mörsergranate, Rauchgranate
 - **40-mm-Granate** (×4): 3 Stahl, Schwarzpulver, Kupferbarren
 - **105-mm-Granate** (×2): 6 Stahl, TNT, Schwarzpulver, Kupferbarren
 
