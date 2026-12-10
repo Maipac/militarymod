@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "R": "militarymod:radar_station",
+    "M": "militarymod:cruise_missile",
+    "S": "militarymod:steel_ingot",
+    "D": "militarymod:destroyer",
+    "I": "minecraft:iron_block"
+  },
+  "pattern": [
+    "RMR",
+    "SDS",
+    "III"
+  ],
+  "result": {
+    "id": "militarymod:missile_cruiser",
+    "count": 1
+  }
+}

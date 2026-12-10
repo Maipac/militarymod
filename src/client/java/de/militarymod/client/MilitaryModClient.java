@@ -68,6 +68,10 @@ public class MilitaryModClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(JetModel.LAYER, JetModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.FIGHTER_JET, JetRenderer::new);
 		EntityRendererRegistry.register(ModEntities.AIRCRAFT_BOMB, ctx -> new ThrownItemRenderer<>(ctx, 1.5F, false));
+		for (de.militarymod.entity.ShipEntity.Type shipType : de.militarymod.entity.ShipEntity.Type.values()) {
+			ModelLayerRegistry.registerModelLayer(ShipModel.layer(shipType), () -> ShipModel.createLayer(shipType));
+			EntityRendererRegistry.register(shipType.entity(), ctx -> new ShipRenderer(ctx, shipType));
+		}
 		ModelLayerRegistry.registerModelLayer(GunshipModel.LAYER, GunshipModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.GUNSHIP, GunshipRenderer::new);
 		EntityRendererRegistry.register(ModEntities.BOFORS_SHELL, ctx -> new ThrownItemRenderer<>(ctx, 1.0F, true));
@@ -207,6 +211,33 @@ public class MilitaryModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(ThreatWarning::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(StrikeRadar::tick);
 
+		// Warships: left click fires the weapon of the seat (the flak gun keeps firing while the button is held), V switches it.
+		ClientTickEvents.START_CLIENT_TICK.register(client -> {
+			if (client.player == null || !(client.player.getVehicle() instanceof de.militarymod.entity.ShipEntity ship) || client.gui.screen() != null) {
+				return;
+			}
+			boolean click = false;
+			while (client.options.keyAttack.consumeClick()) {
+				click = true;
+			}
+			boolean destroyer = ship.type() == de.militarymod.entity.ShipEntity.Type.DESTROYER && ship.seatOf(client.player) <= 1;
+			boolean flakSeat = destroyer && ship.seatOf(client.player) == 1;
+			if (click && !flakSeat || flakSeat && (click || client.options.keyAttack.isDown())) {
+				ClientPlayNetworking.send(new ModNetworking.ShipControlPayload(de.militarymod.entity.ShipEntity.ACTION_PRIMARY));
+			}
+			// the destroyer's flak is on the right mouse button as well, so the captain can fire both guns
+			boolean use = false;
+			while (client.options.keyUse.consumeClick()) {
+				use = true;
+			}
+			if (destroyer && (use || client.options.keyUse.isDown())) {
+				ClientPlayNetworking.send(new ModNetworking.ShipControlPayload(de.militarymod.entity.ShipEntity.ACTION_TERTIARY));
+			}
+			while (jetWeaponKey.consumeClick()) {
+				ClientPlayNetworking.send(new ModNetworking.ShipControlPayload(de.militarymod.entity.ShipEntity.ACTION_SECONDARY));
+			}
+		});
+
 		// Gunship: left click fires the station's weapon, right click opens the radar (pilot / fire control),
 		// G changes the seat, H switches the autopilot.
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
@@ -275,6 +306,10 @@ public class MilitaryModClient implements ClientModInitializer {
 				return;
 			}
 			ThreatWarning.draw(graphics, mc);
+			if (mc.player.getVehicle() instanceof de.militarymod.entity.ShipEntity warship) {
+				ShipHud.draw(graphics, mc, warship);
+				return;
+			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.GunshipEntity ship) {
 				GunshipHud.draw(graphics, mc, ship, ship.seatOf(mc.player), delta.getGameTimeDeltaPartialTick(true));
 				return;

@@ -60,6 +60,10 @@ public final class ModEntities {
 	public static final EntityType<DroneEntity> KAMIKAZE_DRONE = register("kamikaze_drone",
 		EntityType.Builder.of(DroneEntity::new, MobCategory.MISC).sized(0.5F, 0.25F).eyeHeight(0.12F).clientTrackingRange(10).updateInterval(1));
 
+	/** Warships: the hitbox is a small square amidships, the (much longer) hull is kept off the shore by probes. */
+	public static final EntityType<ShipEntity> DESTROYER = ship("destroyer", ShipEntity.Type.DESTROYER);
+	public static final EntityType<ShipEntity> MISSILE_CRUISER = ship("missile_cruiser", ShipEntity.Type.CRUISER);
+	public static final EntityType<ShipEntity> CARRIER_SHIP = ship("carrier_ship", ShipEntity.Type.CARRIER);
 	public static final EntityType<ArtilleryPieceEntity> MORTAR = register("mortar",
 		EntityType.Builder.of(ArtilleryPieceEntity::new, MobCategory.MISC).sized(1.1F, 1.3F).eyeHeight(1.0F).clientTrackingRange(10).updateInterval(2));
 	public static final EntityType<ArtilleryPieceEntity> HOWITZER = register("howitzer",
@@ -73,6 +77,11 @@ public final class ModEntities {
 	private static EntityType<ExplosiveProjectile> projectile(String name, ExplosiveProjectile.Kind kind) {
 		return register(name, EntityType.Builder.<ExplosiveProjectile>of((type, level) -> new ExplosiveProjectile(type, level, kind), MobCategory.MISC)
 			.noLootTable().sized(0.4F, 0.4F).clientTrackingRange(10).updateInterval(1));
+	}
+
+	private static EntityType<ShipEntity> ship(String name, ShipEntity.Type type) {
+		return register(name, EntityType.Builder.of(ShipEntity::new, MobCategory.MISC).sized(type.width, (float) (ShipEntity.DRAFT + type.deck + 4.0))
+			.eyeHeight((float) (ShipEntity.DRAFT + type.deck)).clientTrackingRange(24).updateInterval(1).fireImmune());
 	}
 
 	private static <T extends net.minecraft.world.entity.Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
@@ -91,6 +100,9 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(SOLDIER, SoldierEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(SPY_PLANE, SpyPlaneEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(HEAVY_BOMBER, HeavyBomberEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(DESTROYER, ShipEntity.createAttributes(ShipEntity.Type.DESTROYER));
+		FabricDefaultAttributeRegistry.register(MISSILE_CRUISER, ShipEntity.createAttributes(ShipEntity.Type.CRUISER));
+		FabricDefaultAttributeRegistry.register(CARRIER_SHIP, ShipEntity.createAttributes(ShipEntity.Type.CARRIER));
 		FabricDefaultAttributeRegistry.register(RECON_DRONE, DroneEntity.createAttributes(8.0));
 		FabricDefaultAttributeRegistry.register(KAMIKAZE_DRONE, DroneEntity.createAttributes(4.0));
 	}

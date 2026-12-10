@@ -22,7 +22,8 @@ OTHER = ['steel_ingot', 'gun_barrel', 'gun_mechanism', 'electronics', 'bullet_9m
          'gunship', 'bofors_shell', 'howitzer_shell', 'sam_missile', 'strike_jet']
 
 import v15  # teams, soldiers, mines, spy plane, bomber, drones
-OTHER += v15.ITEMS
+import v16  # warships
+OTHER += v15.ITEMS + v16.ITEMS
 
 # --- models
 write(f'assets/{NS}/models/item/gun.json', {
@@ -375,6 +376,8 @@ extra = {
 }
 names.update(v15.NAMES)
 extra.update(v15.EXTRA)
+names.update(v16.NAMES)
+extra.update(v16.EXTRA)
 en, de = {}, {}
 for k, (e, d) in names.items():
     en[f'item.{NS}.{k}'] = e
@@ -638,4 +641,5 @@ shaped('sam_site', ['SRS', 'EPE', 'III'], {'S': S, 'R': 'radar_station', 'E': E,
 shaped('strike_jet', ['ERE', 'SJS', ' E '], {'E': E, 'R': 'radar_station', 'S': S, 'J': 'fighter_jet'})
 # --- v1.5 recipes
 v15.recipes(shaped, shapeless)
+v16.recipes(shaped, shapeless)
 print('ok')
