@@ -231,8 +231,12 @@ public class MilitaryModClient implements ClientModInitializer {
 		// Warships: left click fires the weapon of the station (the flak gun keeps firing while the button is held),
 		// V switches (missile / aircraft type), G changes the destroyer's station, X the air-defence mode.
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
-			if (client.player == null || !(client.player.getVehicle() instanceof de.militarymod.entity.ShipEntity ship) || client.gui.screen() != null) {
+			if (client.player == null || !(client.player.getVehicle() instanceof de.militarymod.entity.ShipEntity ship)) {
 				ShipHud.resetStation();
+				return;
+			}
+			if (client.gui.screen() != null) {
+				// Chat / inventory is open: only pause the controls. Resetting here would drop the zoom and the first-person camera.
 				return;
 			}
 			boolean click = false;
