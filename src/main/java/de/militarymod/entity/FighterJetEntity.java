@@ -1,5 +1,7 @@
 package de.militarymod.entity;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import de.militarymod.ModDamageTypes;
 import de.militarymod.block.ModBlocks;
 import de.militarymod.item.AmmoHelper;
@@ -141,6 +143,30 @@ public class FighterJetEntity extends Mob {
 
 	public float throttle() {
 		return throttle;
+	}
+
+	/**
+	 * What an aircraft has on its pylons. A carrier keeps this for every aircraft in its hangar, so a jet that lands with
+	 * rockets, bombs or cruise missiles left takes them along when it is launched again.
+	 */
+	public record Loadout(int rockets, int bombs, int missiles, int weapon) {
+		public static final Loadout EMPTY = new Loadout(0, 0, 0, WEAPON_ROCKETS);
+		public static final Codec<Loadout> CODEC = RecordCodecBuilder.create(i -> i.group(
+			Codec.INT.optionalFieldOf("Rockets", 0).forGetter(Loadout::rockets),
+			Codec.INT.optionalFieldOf("Bombs", 0).forGetter(Loadout::bombs),
+			Codec.INT.optionalFieldOf("Missiles", 0).forGetter(Loadout::missiles),
+			Codec.INT.optionalFieldOf("Weapon", WEAPON_ROCKETS).forGetter(Loadout::weapon)).apply(i, Loadout::new));
+	}
+
+	/** Server: what this aircraft carries right now. */
+	public Loadout loadout() {
+		return new Loadout(rockets(), bombs(), 0, weapon());
+	}
+
+	/** Server: puts a loadout on the pylons (limits apply, so an odd value from a save cannot overload the jet). */
+	public void setLoadout(Loadout loadout) {
+		setStores(loadout.rockets(), loadout.bombs());
+		this.entityData.set(DATA_WEAPON, loadout.weapon() == WEAPON_BOMBS ? WEAPON_BOMBS : WEAPON_ROCKETS);
 	}
 
 	/** Loads rockets and bombs without a player: for aircraft that stand parked in the world (bases). */

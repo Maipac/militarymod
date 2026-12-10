@@ -1,5 +1,7 @@
 package de.militarymod.entity;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import de.militarymod.ModComponents;
 import de.militarymod.block.SamSiteBlockEntity;
 import de.militarymod.item.AmmoHelper;
@@ -8,6 +10,7 @@ import de.militarymod.missile.MissileType;
 import de.militarymod.network.ModNetworking;
 import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -233,6 +236,18 @@ public class ShipEntity extends Mob {
 	private int vlsTimer;
 	private int engineSound;
 	private final Map<UUID, Long> launched = new HashMap<>();
+	/**
+	 * Carrier: every aircraft in the hangar with what it carries. The three counts in the synched data are only a copy of this
+	 * for the HUD ({@link #syncHangar()}).
+	 */
+	private final List<Aircraft> bay = new ArrayList<>();
+
+	/** An aircraft below deck: its kind (0 fighter, 1 strike jet, 2 spy plane) and its loadout. */
+	private record Aircraft(int kind, FighterJetEntity.Loadout loadout) {
+		static final Codec<Aircraft> CODEC = RecordCodecBuilder.create(i -> i.group(
+			Codec.INT.optionalFieldOf("Kind", 0).forGetter(Aircraft::kind),
+			FighterJetEntity.Loadout.CODEC.optionalFieldOf("Loadout", FighterJetEntity.Loadout.EMPTY).forGetter(Aircraft::loadout)).apply(i, Aircraft::new));
+	}
 
 	public ShipEntity(EntityType<? extends ShipEntity> type, Level level) {
 		super(type, level);
@@ -544,8 +559,33 @@ public class ShipEntity extends Mob {
 		return kind == 0 ? ModItems.FIGHTER_JET : kind == 1 ? ModItems.STRIKE_JET : ModItems.SPY_PLANE;
 	}
 
-	private void setHangar(int kind, int n) {
-		this.entityData.set(kind == 0 ? DATA_FIGHTERS : kind == 1 ? DATA_STRIKERS : DATA_SPIES, n);
+	/** Lowers an aircraft into the hangar together with the rockets, bombs or missiles it still carries. */
+	private void stow(int kind, FighterJetEntity.Loadout loadout) {
+		bay.add(new Aircraft(kind, loadout));
+		syncHangar();
+	}
+
+	/** Takes the aircraft of this kind that has been in the hangar longest; it keeps its loadout. */
+	private FighterJetEntity.Loadout takeOut(int kind) {
+		for (int i = 0; i < bay.size(); i++) {
+			if (bay.get(i).kind() == kind) {
+				FighterJetEntity.Loadout loadout = bay.remove(i).loadout();
+				syncHangar();
+				return loadout;
+			}
+		}
+		return FighterJetEntity.Loadout.EMPTY;
+	}
+
+	/** Copies the counts of {@link #bay} into the synched data the HUD reads. */
+	private void syncHangar() {
+		int[] counts = new int[3];
+		for (Aircraft aircraft : bay) {
+			counts[aircraft.kind()]++;
+		}
+		this.entityData.set(DATA_FIGHTERS, counts[0]);
+		this.entityData.set(DATA_STRIKERS, counts[1]);
+		this.entityData.set(DATA_SPIES, counts[2]);
 	}
 
 	private void loadAircraft(Player player, ItemStack held, int kind) {
@@ -553,7 +593,7 @@ public class ShipEntity extends Mob {
 			player.sendOverlayMessage(Component.translatable("message.militarymod.ship_hangar_full").withStyle(ChatFormatting.RED));
 			return;
 		}
-		setHangar(kind, hangar(kind) + 1);
+		stow(kind, FighterJetEntity.Loadout.EMPTY);
 		held.consume(1, player);
 		this.playSound(SoundEvents.IRON_DOOR_CLOSE, 1.0F, 0.6F);
 		player.sendOverlayMessage(Component.translatable("message.militarymod.ship_hangar", hangarTotal(), HANGAR).withStyle(ChatFormatting.GREEN));
@@ -580,10 +620,12 @@ public class ShipEntity extends Mob {
 		if (ballistic() > 0) {
 			give(player, new ItemStack(ModItems.BALLISTIC_MISSILE, ballistic()));
 		}
-		for (int k = 0; k < 3; k++) {
-			for (int i = 0; i < hangar(k); i++) {
-				give(player, new ItemStack(aircraftItem(k)));
-			}
+		for (Aircraft aircraft : bay) {
+			FighterJetEntity.Loadout load = aircraft.loadout();
+			give(player, new ItemStack(aircraftItem(aircraft.kind())));
+			give(player, new ItemStack(ModItems.ROCKET, load.rockets()));
+			give(player, new ItemStack(ModItems.AIRCRAFT_BOMB, load.bombs()));
+			give(player, new ItemStack(ModItems.CRUISE_MISSILE, load.missiles()));
 		}
 		this.discard();
 	}
@@ -964,8 +1006,9 @@ public class ShipEntity extends Mob {
 		jet.setYHeadRot(this.getYRot());
 		// a catapult shot: the jet leaves the deck at flying speed
 		jet.setLaunchSpeed((float) (jet.launchSpeed() + speed()));
+		// whatever it carried when it came in goes back out with it
+		jet.setLoadout(takeOut(kind));
 		level.addFreshEntity(jet);
-		setHangar(kind, hangar(kind) - 1);
 		launched.put(jet.getUUID(), level.getGameTime());
 		player.startRiding(jet, true, false);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.PISTON_EXTEND, SoundSource.NEUTRAL, 3.0F, 0.5F);
@@ -1021,7 +1064,7 @@ public class ShipEntity extends Mob {
 			if (state != LAND_CLEAR) {
 				continue;
 			}
-			setHangar(kind, hangar(kind) + 1);
+			stow(kind, jet.loadout());
 			pilot.stopRiding();
 			jet.discard();
 			launched.remove(jet.getUUID());
@@ -1416,9 +1459,7 @@ public class ShipEntity extends Mob {
 		output.putInt("Interceptors", interceptors());
 		output.putInt("Cruise", cruise());
 		output.putInt("Ballistic", ballistic());
-		output.putInt("Fighters", hangar(0));
-		output.putInt("Strikers", hangar(1));
-		output.putInt("Spies", hangar(2));
+		output.store("Hangar", Aircraft.CODEC.listOf(), List.copyOf(bay));
 		output.putInt("AaMode", aaMode());
 	}
 
@@ -1431,9 +1472,24 @@ public class ShipEntity extends Mob {
 		this.entityData.set(DATA_INTERCEPT, Mth.clamp(input.getIntOr("Interceptors", 0), 0, type().interceptorCapacity()));
 		this.entityData.set(DATA_CRUISE, Mth.clamp(input.getIntOr("Cruise", 0), 0, VLS_CELLS));
 		this.entityData.set(DATA_BALLISTIC, Mth.clamp(input.getIntOr("Ballistic", 0), 0, VLS_CELLS - cruise()));
-		this.entityData.set(DATA_FIGHTERS, Mth.clamp(input.getIntOr("Fighters", 0), 0, HANGAR));
-		this.entityData.set(DATA_STRIKERS, Mth.clamp(input.getIntOr("Strikers", 0), 0, HANGAR - hangar(0)));
-		this.entityData.set(DATA_SPIES, Mth.clamp(input.getIntOr("Spies", 0), 0, HANGAR - hangar(0) - hangar(1)));
+		bay.clear();
+		var saved = input.read("Hangar", Aircraft.CODEC.listOf());
+		if (saved.isPresent()) {
+			for (Aircraft aircraft : saved.get()) {
+				if (bay.size() < HANGAR) {
+					bay.add(new Aircraft(Mth.clamp(aircraft.kind(), 0, 2), aircraft.loadout()));
+				}
+			}
+		} else {
+			// older saves only counted the aircraft, without a loadout
+			int[] counts = {input.getIntOr("Fighters", 0), input.getIntOr("Strikers", 0), input.getIntOr("Spies", 0)};
+			for (int kind = 0; kind < 3; kind++) {
+				for (int i = 0; i < counts[kind] && bay.size() < HANGAR; i++) {
+					bay.add(new Aircraft(kind, FighterJetEntity.Loadout.EMPTY));
+				}
+			}
+		}
+		syncHangar();
 		// older saves only knew on / off
 		int mode = input.getIntOr("AaMode", input.getBooleanOr("AaAuto", true) ? SamSiteBlockEntity.MODE_FOREIGN : SamSiteBlockEntity.MODE_OFF);
 		this.entityData.set(DATA_AA_MODE, Mth.clamp(mode, 0, 3));
