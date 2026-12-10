@@ -1,5 +1,6 @@
 package de.militarymod.item;
 
+import de.militarymod.entity.SoldierEntity;
 import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
 import java.util.function.Consumer;
@@ -10,6 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -17,10 +19,36 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
-/** Team badge: right-click cycles through the teams (red, blue, green, yellow, none). */
+/**
+ * Team badge: right-click in the air cycles through the teams (red, blue, green, yellow, none),
+ * right-click on one of your soldiers puts the soldier into the team that is currently selected.
+ */
 public class TeamBadgeItem extends Item {
 	public TeamBadgeItem(Properties properties) {
 		super(properties.stacksTo(1));
+	}
+
+	@Override
+	public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+		if (!(target instanceof SoldierEntity soldier)) {
+			return InteractionResult.PASS;
+		}
+		// consumed on both sides, so the click does not fall through to use() and cycle the player's own team
+		if (player instanceof ServerPlayer sp) {
+			Team mine = Teams.of(sp);
+			if (!soldier.canCommand(sp)) {
+				sp.sendOverlayMessage(Component.translatable("message.militarymod.soldier_not_yours").withStyle(ChatFormatting.RED));
+			} else if (mine == null) {
+				sp.sendOverlayMessage(Component.translatable("message.militarymod.badge_no_team").withStyle(ChatFormatting.RED));
+			} else if (soldier.team() == mine) {
+				sp.sendOverlayMessage(Component.translatable("message.militarymod.soldier_team_same", mine.displayName()).withStyle(ChatFormatting.GRAY));
+			} else {
+				soldier.changeTeam(mine);
+				sp.sendOverlayMessage(Component.translatable("message.militarymod.soldier_team_set", mine.displayName()).withStyle(ChatFormatting.WHITE));
+				sp.level().playSound(null, soldier.getX(), soldier.getY(), soldier.getZ(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+			}
+		}
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override

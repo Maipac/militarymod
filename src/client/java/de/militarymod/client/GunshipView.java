@@ -1,11 +1,12 @@
 package de.militarymod.client;
 
 import de.militarymod.entity.GunshipEntity;
+import de.militarymod.entity.ShipEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import org.jspecify.annotations.Nullable;
 
-/** Sensor zoom of the gunship's gun and fire-control stations (mouse wheel). */
+/** Sensor zoom of the gunship's gun and fire-control stations and of the destroyer's guns (mouse wheel). */
 public final class GunshipView {
 	public static final int[] LEVELS = {1, 2, 4, 8};
 	public static int index = 0;
@@ -21,9 +22,16 @@ public final class GunshipView {
 		return ship == null ? -1 : ship.seatOf(player);
 	}
 
-	/** True while the player mans a weapon station in first person. */
+	/** True while the player mans a weapon station (gunship or destroyer) in first person. */
 	public static boolean atStation(@Nullable Player player) {
-		return seat(player) > GunshipEntity.SEAT_PILOT && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+		if (player == null || !Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+			return false;
+		}
+		if (player.getVehicle() instanceof ShipEntity warship) {
+			int station = warship.seatOf(player);
+			return warship.type() == ShipEntity.Type.DESTROYER && (station == ShipEntity.STATION_GUN || station == ShipEntity.STATION_FLAK);
+		}
+		return seat(player) > GunshipEntity.SEAT_PILOT;
 	}
 
 	public static int zoom() {

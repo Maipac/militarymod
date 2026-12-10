@@ -41,7 +41,10 @@ EXTRA = {
     'message.militarymod.team_joined': ('You fight for team %s', 'Du kämpfst für Team %s'),
     'message.militarymod.team_none': ('You are in no team', 'Du bist in keinem Team'),
     'message.militarymod.team_current': ('Your team: %s', 'Dein Team: %s'),
-    'tooltip.militarymod.team_badge1': ('Right-click: switch team (red, blue, green, yellow, none)', 'Rechtsklick: Team wechseln (Rot, Blau, Grün, Gelb, keins)'),
+    'tooltip.militarymod.team_badge1': ('Right-click: switch team (red, blue, green, yellow, none) · on a soldier: puts it into your team', 'Rechtsklick: Team wechseln (Rot, Blau, Grün, Gelb, keins) · auf einen Soldaten: er wechselt in dein Team'),
+    'message.militarymod.badge_no_team': ('You are in no team yet: right-click the air with the badge first', 'Du bist noch in keinem Team: erst mit dem Abzeichen in die Luft rechtsklicken'),
+    'message.militarymod.soldier_team_set': ('The soldier now fights for team %s', 'Der Soldat kämpft jetzt für Team %s'),
+    'message.militarymod.soldier_team_same': ('The soldier is already in team %s', 'Der Soldat ist schon in Team %s'),
     'tooltip.militarymod.team_badge2': ('Same colour is friend, everything else is foe. Also: /arsenal team <colour>', 'Gleiche Farbe ist Freund, alles andere Feind. Auch: /arsenal team <Farbe>'),
     # --- soldiers
     'entity.militarymod.soldier': ('Soldier', 'Soldat'),
