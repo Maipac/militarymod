@@ -20,16 +20,20 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Targeting rules of a SAM launcher: which aircraft, flying players and flying monsters it may engage in which mode
+ * Targeting rules of a SAM launcher: which aircraft, drones, flying players and flying monsters it may engage in which mode
  * ({@link SamSiteBlockEntity#MODE_FOREIGN} ... {@link SamSiteBlockEntity#MODE_OFF}). Shared by the SAM site and the
  * mobile anti-air vehicle, so both obey exactly the same rules.
  */
 public final class AirTargeting {
+	/** Small drones may be engaged lower than aircraft: this far above the ground and above the launcher. */
+	private static final double DRONE_MIN_HEIGHT = 2.0;
+	private static final double DRONE_MIN_ABOVE_LAUNCHER = 2.0;
+
 	private AirTargeting() {}
 
 	/** Nearest valid target: aircraft and flying players first, then monsters. */
 	public static @Nullable Entity find(ServerLevel level, Vec3 site, int mode, double searchRange, @Nullable UUID owner, @Nullable Team team) {
-		AABB box = new AABB(site.x - searchRange, site.y + 3, site.z - searchRange, site.x + searchRange, site.y + 420, site.z + searchRange);
+		AABB box = new AABB(site.x - searchRange, site.y + 1, site.z - searchRange, site.x + searchRange, site.y + 420, site.z + searchRange);
 		List<Entity> found = level.getEntities((Entity) null, box, e -> valid(level, site, mode, searchRange, owner, team, e));
 		return found.stream().min(Comparator.<Entity>comparingInt(e -> SamSiteBlockEntity.isFlyingMonster(e) ? 1 : 0)
 			.thenComparingDouble(e -> e.distanceToSqr(site))).orElse(null);
@@ -43,10 +47,15 @@ public final class AirTargeting {
 		double dx = c.x - site.x;
 		double dz = c.z - site.z;
 		double search = Stealth.detectionRange(e, searchRange);
-		if (dx * dx + dz * dz > search * search || c.y < site.y + 4) {
+		if (dx * dx + dz * dz > search * search || c.y < site.y + (e instanceof DroneEntity ? DRONE_MIN_ABOVE_LAUNCHER : 4.0)) {
 			return false;
 		}
-		if (SamSiteBlockEntity.isAircraft(e)) {
+		if (e instanceof DroneEntity drone) {
+			if (mode == SamSiteBlockEntity.MODE_MONSTERS || heightAboveGround(level, e) < DRONE_MIN_HEIGHT
+				|| mode == SamSiteBlockEntity.MODE_FOREIGN && friendlyDrone(level, owner, team, List.of(), drone)) {
+				return false;
+			}
+		} else if (SamSiteBlockEntity.isAircraft(e)) {
 			if (mode == SamSiteBlockEntity.MODE_MONSTERS || heightAboveGround(level, e) < 3.0
 				|| mode == SamSiteBlockEntity.MODE_FOREIGN && friendly(level, owner, team, e)) {
 				return false;
@@ -79,6 +88,36 @@ public final class AirTargeting {
 		for (Entity p : people) {
 			if (p instanceof Player player && (player.getUUID().equals(owner) || ownerPlayer != null && player.isAlliedTo(ownerPlayer)
 				|| Teams.isFriend(ownerTeam, player))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The drone belongs to the owner, to a team mate or to somebody on {@code crew} (the people aboard a ship or
+	 * vehicle that does the shooting). A drone has nobody sitting in it: its owner and its pilot count.
+	 */
+	public static boolean friendlyDrone(ServerLevel level, @Nullable UUID owner, @Nullable Team team, List<? extends Entity> crew, DroneEntity drone) {
+		Team mine = team != null ? team : owner == null ? null : Teams.ofPlayer(level.getServer(), owner);
+		Player ownerPlayer = owner == null ? null : level.getPlayerByUUID(owner);
+		for (UUID id : new UUID[] {drone.owner(), drone.pilotId()}) {
+			if (id == null) {
+				continue;
+			}
+			if (id.equals(owner)) {
+				return true;
+			}
+			for (Entity member : crew) {
+				if (member.getUUID().equals(id)) {
+					return true;
+				}
+			}
+			Player p = level.getPlayerByUUID(id);
+			if (p != null && ownerPlayer != null && p.isAlliedTo(ownerPlayer)) {
+				return true;
+			}
+			if (mine != null && Teams.ofPlayer(level.getServer(), id) == mine) {
 				return true;
 			}
 		}

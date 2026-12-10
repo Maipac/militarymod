@@ -1275,6 +1275,10 @@ public class ShipEntity extends Mob {
 			}
 		}
 		if (threat == null) {
+			// nothing is coming down: an armed drone that is flown at the ship
+			threat = MissileDefenses.pickDrone(level, center, engaged, d -> AirTargeting.friendlyDrone(level, owner, team(), this.getPassengers(), d));
+		}
+		if (threat == null) {
 			return;
 		}
 		Vec3 site = toWorld(type().samLauncher.x, type().samLauncher.y + 1.0, type().samLauncher.z);
@@ -1343,11 +1347,17 @@ public class ShipEntity extends Mob {
 		double dx = c.x - site.x;
 		double dz = c.z - site.z;
 		double range = Stealth.detectionRange(e, SAM_RANGE);
-		if (dx * dx + dz * dz > range * range || c.y < site.y + 4.0) {
+		if (dx * dx + dz * dz > range * range || c.y < site.y + (e instanceof DroneEntity ? 2.0 : 4.0)) {
 			return false;
 		}
 		double height = e.getY() - level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(e.getX()), Mth.floor(e.getZ()));
-		if (SamSiteBlockEntity.isAircraft(e)) {
+		if (e instanceof DroneEntity drone) {
+			// drones are small: engaged lower than aircraft, and spared when the crew, the owner or their team flies them
+			if (height < 2.0 || mode == SamSiteBlockEntity.MODE_MONSTERS
+				|| mode == SamSiteBlockEntity.MODE_FOREIGN && AirTargeting.friendlyDrone(level, owner, team(), this.getPassengers(), drone)) {
+				return false;
+			}
+		} else if (SamSiteBlockEntity.isAircraft(e)) {
 			// only flown aircraft that are really in the air
 			if (!(e.getFirstPassenger() instanceof Player) || height < 3.0 || mode == SamSiteBlockEntity.MODE_MONSTERS
 				|| mode == SamSiteBlockEntity.MODE_FOREIGN && friendly(level, e)) {

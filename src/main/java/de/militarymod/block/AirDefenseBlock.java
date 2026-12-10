@@ -9,6 +9,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -50,6 +51,14 @@ public class AirDefenseBlock extends Block implements EntityBlock {
 			return null;
 		}
 		return (BlockEntityTicker<T>) (BlockEntityTicker<AirDefenseBlockEntity>) AirDefenseBlockEntity::serverTick;
+	}
+
+	@Override
+	public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity by, ItemStack stack) {
+		super.setPlacedBy(level, pos, state, by, stack);
+		if (!level.isClientSide() && by instanceof Player player && level.getBlockEntity(pos) instanceof AirDefenseBlockEntity be) {
+			be.setOwner(player.getUUID());
+		}
 	}
 
 	@Override
