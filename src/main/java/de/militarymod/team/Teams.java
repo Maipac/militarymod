@@ -47,6 +47,9 @@ public final class Teams {
 		if (entity instanceof de.militarymod.entity.TankEntity tank && tank.garrison() != null) {
 			return tank.garrison();
 		}
+		if (entity instanceof de.militarymod.entity.ConvoyVehicleEntity vehicle && vehicle.team() != null) {
+			return vehicle.team();
+		}
 		for (Entity passenger : entity.getPassengers()) {
 			Team t = of(passenger);
 			if (t != null) {

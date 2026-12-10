@@ -10,7 +10,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -19,7 +22,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -72,9 +77,23 @@ public class TargetDesignatorItem extends Item {
 		if (level.isClientSide() || !(entity instanceof Player player)) {
 			return true;
 		}
+		markLook(player, stack, false);
+		return true;
+	}
+
+	/**
+	 * Marks what the player's crosshair points at on the designator {@code stack}. With {@code spot} a living creature
+	 * under the crosshair is marked too (and lights up for everybody for a while), as the reconnaissance jeep does.
+	 */
+	public static void markLook(Player player, ItemStack stack, boolean spot) {
+		Level level = player.level();
 		HitResult hit = player.pick(RANGE, 1.0F, false);
 		BlockPos target;
-		if (hit.getType() == HitResult.Type.BLOCK) {
+		LivingEntity spotted = spot ? spotCreature(player, hit) : null;
+		if (spotted != null) {
+			target = spotted.blockPosition();
+			spotted.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0, false, false));
+		} else if (hit.getType() == HitResult.Type.BLOCK) {
 			target = ((BlockHitResult) hit).getBlockPos();
 		} else {
 			// Beyond loaded terrain: project the look direction onto the ground as far as the range allows.
@@ -88,7 +107,27 @@ public class TargetDesignatorItem extends Item {
 		int dist = (int) Math.sqrt(player.blockPosition().distSqr(target));
 		player.sendOverlayMessage(Component.translatable("message.militarymod.target_marked", target.getX(), target.getY(), target.getZ(), dist).withStyle(ChatFormatting.GREEN));
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.8F, 1.8F);
-		return true;
+	}
+
+	/** Marks with the designator the player carries; says so when there is none. */
+	public static void mark(Player player, boolean spot) {
+		ItemStack designator = find(player);
+		if (designator == null) {
+			player.sendOverlayMessage(Component.translatable("message.militarymod.convoy_no_designator").withStyle(ChatFormatting.RED));
+			return;
+		}
+		markLook(player, designator, spot);
+	}
+
+	/** A living creature the crosshair points at, closer than whatever block is behind it. */
+	private static @org.jspecify.annotations.Nullable LivingEntity spotCreature(Player player, HitResult blockHit) {
+		Vec3 eye = player.getEyePosition();
+		double range = Math.min(RANGE, 256.0);
+		Vec3 end = eye.add(player.getLookAngle().scale(range));
+		double blockDist = blockHit.getType() == HitResult.Type.MISS ? range * range : eye.distanceToSqr(blockHit.getLocation());
+		EntityHitResult found = ProjectileUtil.getEntityHitResult(player, eye, end, new AABB(eye, end).inflate(1.0),
+			e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator() && e.getRootVehicle() != player.getRootVehicle(), blockDist);
+		return found != null && found.getEntity() instanceof LivingEntity living ? living : null;
 	}
 
 	@Override

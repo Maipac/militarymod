@@ -98,6 +98,17 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - Fährt wie der Panzer und trägt 2 Marschflugkörper oder ballistische Raketen.
 - Linksklick öffnet den Feuerleitstand. Zum Starten muss der LKW stehen, dann richtet er die Startschiene auf.
 
+**Konvoi-Fahrzeuge** (sechs fahrbare Fahrzeuge für einen Verband)
+- Alle Fahrzeuge fahren wie der Panzer: Item auf den Boden rechtsklicken, Rechtsklick auf das Fahrzeug steigt ein, **W/S** Gas und Rückwärtsgang, **A/D** lenken, Schleichen steigt aus. Wer es aufstellt, ist der Besitzer, dazu darf auch das eigene Mod-Team einsteigen und bedienen (im Kreativmodus jeder). Rechtsklick mit Munition lädt das Fahrzeug, ein Eisenblock repariert 25 % der Panzerung, Schleichen + leere Hand packt es samt Munition wieder ein (nur wenn es mindestens halb heil ist). Die Besatzung ist geschützt: Schaden geht auf das Fahrzeug über. Wird es zerstört, fliegt die Besatzung heraus, und die Munition geht in einer Kette hoch (ohne Blockschaden). Tretminen und Claymores reagieren auch auf Konvoi-Fahrzeuge.
+- Zeilen im HUD unten zeigen Munition und Zustand, darunter steht eine Tastenhilfe für deinen Platz.
+- **Raketenabwehr-Fahrzeug** (Iron Dome auf Rädern): 12 Abfangraketen (Rechtsklick mit dem Item). Es schießt wie die Raketenabwehr-Batterie und das Schiff auf anfliegende Marschflugkörper, ballistische Raketen, Raketen, Lenkflugkörper und Artilleriegranaten, die in der Nähe herunterkommen (Schutzzone 64 Blöcke, bei Granaten 22 Blöcke), und lässt Eigenbeschuss in Ruhe. Die Abwehr arbeitet auch während der Fahrt. Die Besatzung bekommt eine Warnung, sobald es eine Rakete bekämpft.
+- **Flugabwehr-Fahrzeug** (mobile SAM): 8 Flugabwehrraketen (Rechtsklick mit dem Item). Es hat dieselben Regeln, Ziele und Modi wie die SAM-Stellung: Suchradar bis 140 Blöcke, Abschuss ab 124 Blöcken, 1,5 Sekunden Aufschalten mit Warnton für die Besatzung des Ziels, danach 2,5 Sekunden Nachladezeit. **X** schaltet den Modus durch (fremde Flugzeuge + fliegende Monster, nur fliegende Monster, alles in der Luft, aus). Der Radarteller auf dem Turm dreht sich, und der Turm folgt dem Ziel. Gestartet wird auch während der Fahrt.
+- **Selbstfahrhaubitze** (mobile Artillerie): 6 Haubitzgranaten (Rechtsklick mit 105-mm-Granaten), Reichweite 48 bis 380 Blöcke, Nachladen 6,5 Sekunden. Sie schießt auf das Ziel im **Laser-Zielmarkierer**, wie die Haubitze: Rechtsklick mit dem markierten Zielmarkierer setzt das Ziel, als Fahrer reicht ein **Linksklick** mit dem Markierer im Inventar. Zum Schießen muss sie **stehen**: Sie schwenkt Turm und Rohr aufs Ziel und feuert, sobald das Rohr sitzt und nachgeladen ist. Fährt sie los, hört sie auf zu schießen.
+- **Truppentransporter** (APC): 5 Plätze (Fahrer, MG-Schütze, drei Passagiere). Die Besatzung wird im Stand langsam geheilt (ein halbes Herz alle 2,5 Sekunden). Wer einsteigt, nimmt den nächsten freien Platz, der erste ist der Fahrer. Der **MG-Schütze** (Platz 2) hält **Linksklick** gedrückt und schießt mit dem Dach-MG (5,56-mm-Patronen aus seinem Inventar, 90 Blöcke Reichweite), der Turm folgt seinem Blick.
+- **Radar-/Kommandofahrzeug**: 2 Plätze. Sobald es **steht**, fährt der Mast aus (1,5 Sekunden), erst dann arbeitet das Radar. Rechtsklick öffnet den Radarschirm der Radarstation (192 Blöcke Reichweite, Raketen, Flugzeuge, Fahrzeuge, Spieler und Monster mit Kurs). Fährt es los, fährt der Mast wieder ein. Solange der Mast ausgefahren ist, warnt ein Alarm die Besatzung vor anfliegenden Langstreckenraketen. Der Schirm zeigt nur das Bild, markiert wird mit dem Zielmarkierer (zum Beispiel vom Jeep aus).
+- **Aufklärungs-Jeep**: Das schnellste und leichteste Fahrzeug, aber nur 70 Lebenspunkte. 2 Plätze: Der Fahrer markiert mit **Rechtsklick** das Ziel unter dem Fadenkreuz mit seinem Laser-Zielmarkierer (Lebewesen leuchten 10 Sekunden für alle), der Beifahrer hat ein MG wie beim APC. So gibt der Jeep der Selbstfahrhaubitze oder dem Mörser ihre Ziele.
+- Zusammenspiel: Der Jeep spürt Feinde auf, das Kommandofahrzeug behält den Luftraum im Blick, die Haubitze schießt auf Zuruf, Raketenabwehr und Flugabwehr decken den Konvoi nach oben, der APC bringt Soldaten und Sanitäter nach vorn, der Panzer und der Raketen-LKW sind die Faust.
+
 **Interkontinentalrakete mit Atomsprengkopf**
 - Braucht den **ICBM-Startkomplex**: Er baut beim Platzieren eine 9×9-Startplattform und einen 26 Blöcke hohen Startturm mit Zugangsarmen.
 - Reichweite 500–30000 Blöcke. Start nur mit Bestätigung und 10 Sekunden Countdown.
@@ -112,7 +123,7 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - Es gibt vier Mod-Teams: **Rot, Blau, Grün, Gelb**. Sie sind unabhängig von den Scoreboard-Teams von Minecraft.
 - **Team-Abzeichen**: Rechtsklick in die Luft wechselt dein Team (Rot → Blau → Grün → Gelb → keins), Rechtsklick auf einen deiner Soldaten steckt den Soldaten in das aktuell gewählte Team (Rolle, Leben und Waffe bleiben). Alternativ: `/arsenal team <Farbe>`.
 - Gleiche Farbe ist Freund, jede andere Farbe ist Feind. Monster sind für alle Feinde. Spieler und Fahrzeuge ohne Team sind neutral.
-- Die Teams gelten für Soldaten, Minen, Claymores, Geschützturm, Radarstation und Raketenabwehr: Sie greifen nur Feinde an.
+- Die Teams gelten für Soldaten, Minen, Claymores, Geschützturm, Radarstation, Raketenabwehr und die Konvoi-Fahrzeuge: Sie greifen nur Feinde an.
 
 **Kriegsschiffe (experimenteller Zweig)**
 - Drei fahrende Schiffe mit je 4 Plätzen. Rechtsklick mit dem Schiff auf offenes Wasser lässt es vom Stapel (es braucht Platz für den ganzen Rumpf und mindestens 2 Blöcke Wassertiefe), Rechtsklick auf das Schiff steigt ein. **W/S** regeln die Fahrt (das Schiff beschleunigt langsam und läuft nach), **A/D** das Ruder (es dreht nur in Fahrt), **Linksklick** feuert die Waffe des Platzes, **V** wechselt sie, Schleichen steigt aus. Kielwasser und Bugwelle sind sichtbar. Läuft der Bug auf Land, bleibt das Schiff stehen.
@@ -134,7 +145,7 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
   - *Stürmen*: Sie gehen auf das Ziel los. Ein anvisiertes Lebewesen wird gejagt. Zielst du in den Himmel, nehmen sie das Ziel des Zielmarkierers.
 
 **Minen und Sprengladungen**
-- **Tretmine**: Flache Platte, die unter Menschen und Bodenfahrzeugen (Panzer, LKW) losgeht. Dein eigenes Team ist immun. Schleichen + leere Hand entschärft sie. Bei einer fremden Mine geht sie dabei mit 20 % Wahrscheinlichkeit los.
+- **Tretmine**: Flache Platte, die unter Menschen und Bodenfahrzeugen (Panzer, LKW, Konvoi-Fahrzeuge) losgeht. Dein eigenes Team ist immun. Schleichen + leere Hand entschärft sie. Bei einer fremden Mine geht sie dabei mit 20 % Wahrscheinlichkeit los.
 - **Claymore-Mine**: Richtmine, die beim Platzieren von dir wegzeigt. Sie streut Splitter in einem 38-Grad-Kegel bis 10 Blöcke weit und zündet, wenn ein Feind davor läuft, oder per Funkzünder. Nach dem Platzieren braucht sie eine Sekunde, bis sie scharf ist.
 - **C4-Ladung**: Kräftige Sprengladung (Stärke 5, etwas mehr als TNT). Zum Platzieren muss ein Funkzünder im Inventar sein. Sie geht nur per Funkzünder los und lässt sich mit Schleichen + leere Hand wieder aufnehmen.
 - **Funkzünder**: C4 und Claymores, die du mit ihm im Inventar platzierst, werden automatisch verbunden (bis 16 Stück). Rechtsklick zündet alle im Umkreis von 256 Blöcken, Schleichen + Rechtsklick vergisst sie.
@@ -201,6 +212,12 @@ Alle Rezepte des Mods schalten sich wie in Vanilla im Rezeptbuch der Werkbank fr
 - **C4-Ladung** (×2): 4 Stahl, 2 Schwarzpulver, 2 TNT, Elektronik
 - **Funkzünder**: 4 Stahl, Elektronik, Redstone, Steinknopf
 - **Rauchgranate** (×2): 3 Stahl, Eisenbarren, 2 Holzkohle, Schwarzpulver
+- **Raketenabwehr-Fahrzeug**: 2 Stahl, Raketenabwehr-Batterie, 2 Elektronik, Hochofen, 3 Eisenblöcke
+- **Flugabwehr-Fahrzeug**: 2 Stahl, SAM-Stellung, 2 Elektronik, Hochofen, 3 Eisenblöcke
+- **Selbstfahrhaubitze**: 2 Waffenläufe, Haubitze, 2 Elektronik, Hochofen, 3 Eisenblöcke
+- **Truppentransporter**: 5 Stahl, Waffenlauf, 2 Eisenblöcke, Hochofen
+- **Radar-/Kommandofahrzeug**: 2 Stahl, Radarstation, Kommandozentrale, Hochofen, Elektronik, 3 Eisenblöcke
+- **Aufklärungs-Jeep**: Waffenlauf, Fernrohr, Elektronik, 2 Stahl, Schmelzofen, 2 Eisenbarren
 - **Spionageflugzeug**: 4 Phantommembranen, Radarstation, 2 Elektronik, Kampfjet
 - **Schwerer Bomber**: 5 Eisenblöcke, 2 Kampfjets, Glocke, Stahl
 - **Riesenbombe**: 4 Stahl, Eisenblock, 3 TNT, Netherit-Splitter

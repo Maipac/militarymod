@@ -2,6 +2,7 @@ package de.militarymod.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import de.militarymod.MilitaryMod;
+import de.militarymod.entity.ConvoyVehicleEntity;
 import de.militarymod.entity.ModEntities;
 import de.militarymod.entity.MissileTruckEntity;
 import de.militarymod.entity.TankEntity;
@@ -24,6 +25,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 
 public class MilitaryModClient implements ClientModInitializer {
@@ -66,6 +68,12 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.INTERCEPTOR, InterceptorRenderer::new);
 		ModelLayerRegistry.registerModelLayer(TruckModel.LAYER, TruckModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.MISSILE_TRUCK, TruckRenderer::new);
+		convoy(ModEntities.MISSILE_DEFENSE_VEHICLE, ConvoyModel.Kind.MISSILE_DEFENSE);
+		convoy(ModEntities.ANTI_AIR_VEHICLE, ConvoyModel.Kind.ANTI_AIR);
+		convoy(ModEntities.SELF_PROPELLED_HOWITZER, ConvoyModel.Kind.HOWITZER);
+		convoy(ModEntities.TROOP_CARRIER, ConvoyModel.Kind.TROOP_CARRIER);
+		convoy(ModEntities.COMMAND_VEHICLE, ConvoyModel.Kind.COMMAND);
+		convoy(ModEntities.RECON_JEEP, ConvoyModel.Kind.JEEP);
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.ICBM_COMPLEX_ENTITY, IcbmComplexRenderer::new);
 		ModelLayerRegistry.registerModelLayer(TurretModel.LAYER, TurretModel::createLayer);
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.SENTRY_TURRET_ENTITY, TurretRenderer::new);
@@ -263,6 +271,34 @@ public class MilitaryModClient implements ClientModInitializer {
 			ShipHud.stationChanged(client, ship, seat);
 		});
 
+		// Convoy vehicles: left click fires (the roof machine gun keeps firing while the button is held), right click
+		// works the radar / laser rangefinder, the air-defence key changes the SAM mode of the anti-air vehicle.
+		ClientTickEvents.START_CLIENT_TICK.register(client -> {
+			if (client.player == null || !(client.player.getVehicle() instanceof ConvoyVehicleEntity vehicle) || client.gui.screen() != null) {
+				return;
+			}
+			int seat = vehicle.seatOf(client.player);
+			boolean click = false;
+			while (client.options.keyAttack.consumeClick()) {
+				click = true;
+			}
+			boolean holdFire = seat == vehicle.gunnerSeat();
+			if (vehicle.usesPrimary(seat) && (click || holdFire && client.options.keyAttack.isDown())) {
+				ClientPlayNetworking.send(new ModNetworking.VehicleControlPayload(ConvoyVehicleEntity.ACTION_PRIMARY));
+			}
+			if (vehicle.usesSecondary(seat)) {
+				while (client.options.keyUse.consumeClick()) {
+					ClientPlayNetworking.send(new ModNetworking.VehicleControlPayload(ConvoyVehicleEntity.ACTION_SECONDARY));
+				}
+				client.options.keyUse.setDown(false);
+			}
+			while (shipAirDefenseKey.consumeClick()) {
+				if (vehicle.usesMode()) {
+					ClientPlayNetworking.send(new ModNetworking.VehicleControlPayload(ConvoyVehicleEntity.ACTION_MODE));
+				}
+			}
+		});
+
 		// Gunship: left click fires the station's weapon, right click opens the radar (pilot / fire control),
 		// G changes the seat, H switches the autopilot.
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
@@ -354,7 +390,7 @@ public class MilitaryModClient implements ClientModInitializer {
 			int color = 0xFFFFFFFF;
 			ItemStack held = mc.player.getMainHandItem();
 			boolean vehicle = mc.player.getVehicle() instanceof TankEntity || mc.player.getVehicle() instanceof MissileTruckEntity
-				|| mc.player.getVehicle() instanceof FighterJetEntity;
+				|| mc.player.getVehicle() instanceof FighterJetEntity || mc.player.getVehicle() instanceof ConvoyVehicleEntity;
 			if (mc.player.getVehicle() instanceof FighterJetEntity jet) {
 				int rounds = mc.player.getAbilities().instabuild ? -1 : AmmoHelper.count(mc.player, de.militarymod.item.ModItems.BULLET_50BMG);
 				net.minecraft.network.chat.Component weapon = net.minecraft.network.chat.Component.translatable("hud.militarymod.jet_weapon." + jet.weapon(),
@@ -370,6 +406,15 @@ public class MilitaryModClient implements ClientModInitializer {
 					net.minecraft.network.chat.Component stall = net.minecraft.network.chat.Component.translatable("hud.militarymod.jet_stall");
 					graphics.centeredText(mc.font, stall, graphics.guiWidth() / 2, graphics.guiHeight() / 2 + 20, 0xFFFF4040);
 				}
+			} else if (mc.player.getVehicle() instanceof ConvoyVehicleEntity convoy) {
+				text = convoy.statusLine();
+				color = 0xFFE0C040;
+				net.minecraft.network.chat.Component hint = net.minecraft.network.chat.Component.translatable(convoy.hintKey(convoy.seatOf(mc.player)),
+					shipAirDefenseKey.getTranslatedKeyMessage());
+				int hw = mc.font.width(hint);
+				int hy = graphics.guiHeight() - 72 - 16;
+				graphics.fill((graphics.guiWidth() - hw) / 2 - 4, hy - 3, (graphics.guiWidth() + hw) / 2 + 4, hy + 11, 0x70000000);
+				graphics.text(mc.font, hint, (graphics.guiWidth() - hw) / 2, hy, 0xFFB0B0B0, true);
 			} else if (mc.player.getVehicle() instanceof MissileTruckEntity truck) {
 				text = net.minecraft.network.chat.Component.translatable("hud.militarymod.truck",
 					slotName(truck.slot(0)), slotName(truck.slot(1)), (int) truck.getHealth(), (int) truck.getMaxHealth());
@@ -408,6 +453,12 @@ public class MilitaryModClient implements ClientModInitializer {
 				graphics.text(mc.font, text, x, y, color, true);
 			}
 		});
+	}
+
+	/** Model layer and renderer of one convoy vehicle. */
+	private static <T extends ConvoyVehicleEntity> void convoy(EntityType<T> type, ConvoyModel.Kind kind) {
+		ModelLayerRegistry.registerModelLayer(ConvoyModel.layer(kind), () -> ConvoyModel.createLayer(kind));
+		EntityRendererRegistry.register(type, ctx -> new ConvoyRenderer<T>(ctx, kind));
 	}
 
 	private static net.minecraft.network.chat.Component slotName(MissileType type) {

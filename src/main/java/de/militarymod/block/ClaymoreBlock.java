@@ -177,7 +177,8 @@ public class ClaymoreBlock extends Block {
 		DamageSource source = level.damageSources().explosion(null, null);
 		for (LivingEntity e : victims) {
 			double d = Mth.clamp(e.position().distanceTo(o) / RANGE, 0.0, 1.0);
-			boolean vehicle = e instanceof Mob m && m.isVehicle() || e instanceof de.militarymod.entity.TankEntity || e instanceof de.militarymod.entity.MissileTruckEntity;
+			boolean vehicle = e instanceof Mob m && m.isVehicle() || e instanceof de.militarymod.entity.TankEntity || e instanceof de.militarymod.entity.MissileTruckEntity
+				|| e instanceof de.militarymod.entity.ConvoyVehicleEntity;
 			float damage = vehicle ? VEHICLE_DAMAGE : (float) Mth.lerp(d, CLOSE_DAMAGE, FAR_DAMAGE);
 			e.setInvulnerableTime(0);
 			e.hurtServer(level, source, damage);

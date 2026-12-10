@@ -309,6 +309,18 @@ public final class ModNetworking {
 		}
 	}
 
+	/** Client -> server: left click, right click or mode key of the player in a convoy vehicle ({@link de.militarymod.entity.ConvoyVehicleEntity#ACTION_PRIMARY} ...). */
+	public record VehicleControlPayload(int action) implements CustomPacketPayload {
+		public static final Type<VehicleControlPayload> TYPE = new Type<>(MilitaryMod.id("vehicle_control"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, VehicleControlPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, VehicleControlPayload::action, VehicleControlPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** A radar contact together with its entity id, so the strike fighter can mark it as a target. */
 	public record TrackContact(int id, RadarContact contact) {
 		public static final StreamCodec<RegistryFriendlyByteBuf, TrackContact> STREAM_CODEC = StreamCodec.composite(
@@ -455,6 +467,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(SatelliteStatusPayload.TYPE, SatelliteStatusPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(JetControlPayload.TYPE, JetControlPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ShipControlPayload.TYPE, ShipControlPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(VehicleControlPayload.TYPE, VehicleControlPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(StrikeRadarPayload.TYPE, StrikeRadarPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(StrikeFirePayload.TYPE, StrikeFirePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SamLockPayload.TYPE, SamLockPayload.CODEC);
@@ -472,6 +485,9 @@ public final class ModNetworking {
 					if (seat == de.militarymod.entity.GunshipEntity.SEAT_PILOT || seat == de.militarymod.entity.GunshipEntity.SEAT_COMMAND) {
 						ship.sendRadar(level, player);
 					}
+				}
+				if (player.getVehicle() instanceof de.militarymod.entity.CommandVehicleEntity command && command.getId() == payload.entityId()) {
+					command.sendRadar(player);
 				}
 			} else if (player.blockPosition().closerThan(payload.pos(), 10.0)
 				&& player.level().getBlockEntity(payload.pos()) instanceof de.militarymod.block.RadarStationBlockEntity radar) {
@@ -505,6 +521,12 @@ public final class ModNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(ShipControlPayload.TYPE, (payload, context) -> {
 			if (context.player().getVehicle() instanceof de.militarymod.entity.ShipEntity ship) {
 				ship.control(context.player(), payload.action());
+			}
+		});
+
+		ServerPlayNetworking.registerGlobalReceiver(VehicleControlPayload.TYPE, (payload, context) -> {
+			if (context.player().getVehicle() instanceof de.militarymod.entity.ConvoyVehicleEntity vehicle) {
+				vehicle.control(context.player(), payload.action());
 			}
 		});
 

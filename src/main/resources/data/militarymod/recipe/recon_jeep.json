@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "militarymod:gun_barrel",
+    "G": "minecraft:spyglass",
+    "E": "militarymod:electronics",
+    "S": "militarymod:steel_ingot",
+    "F": "minecraft:furnace",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "BGE",
+    "SFS",
+    "I I"
+  ],
+  "result": {
+    "id": "militarymod:recon_jeep",
+    "count": 1
+  }
+}

@@ -180,7 +180,8 @@ public class LandmineBlock extends Block {
 		if (e instanceof AbstractMinecart || e instanceof Mob && e.isVehicle()) {
 			return true;
 		}
-		if (e instanceof de.militarymod.entity.TankEntity || e instanceof de.militarymod.entity.MissileTruckEntity) {
+		if (e instanceof de.militarymod.entity.TankEntity || e instanceof de.militarymod.entity.MissileTruckEntity
+			|| e instanceof de.militarymod.entity.ConvoyVehicleEntity) {
 			return true;
 		}
 		return e instanceof LivingEntity && e.getBbWidth() * e.getBbHeight() >= 0.45F && !e.isFlyingVehicle();
@@ -189,7 +190,7 @@ public class LandmineBlock extends Block {
 	/** Is this victim a vehicle (the mine hits those much harder)? */
 	private static boolean isVehicle(Entity e) {
 		return e instanceof de.militarymod.entity.TankEntity || e instanceof de.militarymod.entity.MissileTruckEntity
-			|| e instanceof AbstractMinecart || e instanceof Mob && e.isVehicle();
+			|| e instanceof de.militarymod.entity.ConvoyVehicleEntity || e instanceof AbstractMinecart || e instanceof Mob && e.isVehicle();
 	}
 
 	/** The mine blows up. {@code victim} is the entity that set it off (may be null for chain reactions). */
