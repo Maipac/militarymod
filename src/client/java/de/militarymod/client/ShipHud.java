@@ -55,6 +55,9 @@ final class ShipHud {
 		};
 		boolean empty = type == ShipEntity.Type.CARRIER && ship.hangarTotal() == 0;
 		box(g, mc, weapons, (w - mc.font.width(weapons)) / 2, h - 112, empty ? 0xFFFF5050 : 0xFFFFE040);
+		Component defense = Component.translatable("hud.militarymod.ship.interceptors", ship.interceptors(), type.interceptorCapacity(),
+			Component.translatable(ship.airDefenseAuto() ? "hud.militarymod.ship.on" : "hud.militarymod.ship.off"));
+		box(g, mc, defense, (w - mc.font.width(defense)) / 2, h - 128, ship.interceptors() == 0 ? 0xFFFF9050 : 0xFF70E0A0);
 
 		Component keys = Component.translatable("hud.militarymod.ship.keys", MilitaryModClient.jetWeaponKey.getTranslatedKeyMessage());
 		box(g, mc, keys, 6, 6, 0xFF90A0B0);

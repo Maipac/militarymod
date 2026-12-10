@@ -9,6 +9,7 @@ import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -112,6 +113,15 @@ public class ShipEntity extends Mob {
 			return seats.length;
 		}
 
+		/** Interceptor missiles of the anti-missile defence. */
+		public int interceptorCapacity() {
+			return switch (this) {
+				case DESTROYER -> 8;
+				case CRUISER -> 16;
+				case CARRIER -> 8;
+			};
+		}
+
 		public String key() {
 			return name().toLowerCase(java.util.Locale.ROOT);
 		}
@@ -148,6 +158,10 @@ public class ShipEntity extends Mob {
 	private static final int SAM_RELOAD = 50;
 	private static final int VLS_INTERVAL = 14;
 	private static final double SAM_RANGE = 150.0;
+	/** Anti-missile defence: pause between two interceptors, and how far out incoming missiles are picked up. */
+	private static final int INTERCEPT_RELOAD = 4;
+	private static final double INTERCEPT_RANGE = 220.0;
+	private static final int INTERCEPT_LOOKAHEAD = 140;
 	/** Jets that left the deck are not caught again for this long. */
 	private static final int RECOVERY_GRACE = 140;
 	/** The arresting gear catches a jet that is no faster than this (blocks per tick) relative to the ship ... */
@@ -167,6 +181,7 @@ public class ShipEntity extends Mob {
 	public static final int LAND_FOREIGN = 6;
 
 	private static final EntityDataAccessor<Integer> DATA_SAM = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_INTERCEPT = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_RELOAD = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 	/** Cruiser: cruise missiles in the cells, ballistic missiles, and the type that is selected. */
 	private static final EntityDataAccessor<Integer> DATA_CRUISE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
@@ -195,6 +210,9 @@ public class ShipEntity extends Mob {
 	private int gunCooldown;
 	private int aaCooldown;
 	private int samCooldown;
+	private int interceptCooldown;
+	/** Interceptors already sent at each incoming missile (entity id). */
+	private final Map<Integer, Integer> engaged = new HashMap<>();
 	private int samTarget = -1;
 	private int vlsTimer;
 	private int engineSound;
@@ -232,6 +250,7 @@ public class ShipEntity extends Mob {
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_SAM, 0);
+		builder.define(DATA_INTERCEPT, 0);
 		builder.define(DATA_RELOAD, 0);
 		builder.define(DATA_CRUISE, 0);
 		builder.define(DATA_BALLISTIC, 0);
@@ -259,6 +278,10 @@ public class ShipEntity extends Mob {
 
 	public int sam() {
 		return this.entityData.get(DATA_SAM);
+	}
+
+	public int interceptors() {
+		return this.entityData.get(DATA_INTERCEPT);
 	}
 
 	public int reload() {
@@ -388,6 +411,17 @@ public class ShipEntity extends Mob {
 				this.playSound(SoundEvents.IRON_TRAPDOOR_CLOSE, 1.0F, 0.6F);
 				player.sendOverlayMessage(Component.translatable("message.militarymod.ship_sam_loaded", sam(), type.samCapacity).withStyle(ChatFormatting.GREEN));
 			}
+		} else if (held.is(ModItems.INTERCEPTOR)) {
+			int room = type.interceptorCapacity() - interceptors();
+			if (room <= 0) {
+				player.sendOverlayMessage(Component.translatable("message.militarymod.ship_full").withStyle(ChatFormatting.RED));
+			} else {
+				int n = Math.min(room, held.getCount());
+				this.entityData.set(DATA_INTERCEPT, interceptors() + n);
+				held.consume(n, player);
+				this.playSound(SoundEvents.IRON_TRAPDOOR_CLOSE, 1.0F, 0.8F);
+				player.sendOverlayMessage(Component.translatable("message.militarymod.ship_interceptor_loaded", interceptors(), type.interceptorCapacity()).withStyle(ChatFormatting.GREEN));
+			}
 		} else if (type == Type.CRUISER && MissileType.fromStack(held) != MissileType.NONE) {
 			loadMissile(player, held, MissileType.fromStack(held));
 		} else if (type == Type.CARRIER && hangarKind(held) >= 0) {
@@ -482,6 +516,9 @@ public class ShipEntity extends Mob {
 		give(player, new ItemStack(type().item()));
 		if (sam() > 0) {
 			give(player, new ItemStack(ModItems.SAM_MISSILE, sam()));
+		}
+		if (interceptors() > 0) {
+			give(player, new ItemStack(ModItems.INTERCEPTOR, interceptors()));
 		}
 		if (cruise() > 0) {
 			give(player, new ItemStack(ModItems.CRUISE_MISSILE, cruise()));
@@ -947,6 +984,104 @@ public class ShipEntity extends Mob {
 		}
 	}
 
+	/** Weapon entities that can be shot down: cruise and ballistic missiles, rockets and the high-arcing artillery shells. */
+	private static final List<EntityType<ExplosiveProjectile>> SHOOT_DOWN = List.of(ModEntities.ROCKET, ModEntities.GUIDED_MISSILE,
+		ModEntities.ARTILLERY_ROCKET, ModEntities.HOWITZER_SHELL, ModEntities.MORTAR_SHELL);
+
+	/**
+	 * Anti-missile defence: with the automatic air defence switched on, interceptors are fired at hostile missiles,
+	 * rockets and shells that would come down on the hull.
+	 */
+	private void tickMissileDefense(ServerLevel level) {
+		if (interceptCooldown > 0) {
+			interceptCooldown--;
+			return;
+		}
+		if (interceptors() <= 0 || !airDefenseAuto() || this.tickCount % 2 != 0) {
+			return;
+		}
+		engaged.keySet().removeIf(id -> {
+			Entity e = level.getEntity(id);
+			return e == null || !e.isAlive();
+		});
+		Vec3 center = this.position();
+		double radius = type().length / 2.0 + 14.0;
+		Entity threat = null;
+		double soonest = Double.MAX_VALUE;
+		List<? extends LongRangeMissile> missiles = level.getEntities(ModEntities.LONG_RANGE_MISSILE, m -> engaged.getOrDefault(m.getId(), 0) < m.missileType().interceptorsPerThreat()
+			&& (m.phase() == LongRangeMissile.DESCENT || m.phase() == LongRangeMissile.DIRECT && m.tickCount > 10)
+			&& horizontalDistance(m.position(), center) < INTERCEPT_RANGE && horizontalDistance(m.target(), center) < radius);
+		for (LongRangeMissile m : missiles) {
+			double ticks = m.phase() == LongRangeMissile.DIRECT ? horizontalDistance(m.position(), m.target()) / LongRangeMissile.DIRECT_SPEED : (m.getY() - m.target().y) / 3.0;
+			if (ticks < soonest) {
+				soonest = ticks;
+				threat = m;
+			}
+		}
+		for (EntityType<ExplosiveProjectile> shellType : SHOOT_DOWN) {
+			for (ExplosiveProjectile p : level.getEntities(shellType, p -> engaged.getOrDefault(p.getId(), 0) < 1 && !friendlyShot(p))) {
+				double ticks = ticksToHull(p, center, radius);
+				if (ticks >= 0 && ticks < soonest) {
+					soonest = ticks;
+					threat = p;
+				}
+			}
+		}
+		if (threat == null) {
+			return;
+		}
+		Vec3 site = toWorld(type().samLauncher.x, type().samLauncher.y + 1.0, type().samLauncher.z);
+		level.addFreshEntity(InterceptorMissile.launch(level, site, threat));
+		this.entityData.set(DATA_INTERCEPT, interceptors() - 1);
+		interceptCooldown = INTERCEPT_RELOAD;
+		if (engaged.merge(threat.getId(), 1, Integer::sum) == 1) {
+			for (Entity crew : this.getPassengers()) {
+				if (crew instanceof ServerPlayer player) {
+					player.sendOverlayMessage(Component.translatable("message.militarymod.ship_intercept", interceptors(), type().interceptorCapacity()).withStyle(ChatFormatting.RED));
+				}
+			}
+		}
+		level.playSound(null, site.x, site.y, site.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.NEUTRAL, 4.0F, 1.2F);
+		level.sendParticles(ParticleTypes.CLOUD, site.x, site.y, site.z, 10, 0.3, 0.1, 0.3, 0.05);
+		level.sendParticles(ParticleTypes.FLAME, site.x, site.y, site.z, 6, 0.1, 0.1, 0.1, 0.05);
+	}
+
+	/** Ticks until the shell would be over the hull and low enough to hit it, or -1 when it passes by. */
+	private double ticksToHull(ExplosiveProjectile p, Vec3 center, double radius) {
+		if (horizontalDistance(p.position(), center) > INTERCEPT_RANGE) {
+			return -1.0;
+		}
+		Vec3 pos = p.position();
+		Vec3 v = p.getDeltaMovement();
+		if (v.lengthSqr() < 0.04) {
+			return -1.0;
+		}
+		double gravity = p.kind().gravity;
+		for (int t = 1; t <= INTERCEPT_LOOKAHEAD; t++) {
+			pos = pos.add(v);
+			v = new Vec3(v.x * ExplosiveProjectile.SHELL_DRAG, v.y * ExplosiveProjectile.SHELL_DRAG - gravity, v.z * ExplosiveProjectile.SHELL_DRAG);
+			if (pos.y < center.y + 25.0 && pos.y > center.y - 6.0 && horizontalDistance(pos, center) < radius) {
+				return t;
+			}
+			if (pos.y < center.y - 6.0 && v.y < 0.0) {
+				return -1.0;
+			}
+		}
+		return -1.0;
+	}
+
+	/** Fired by the crew, the owner or their team. */
+	private boolean friendlyShot(ExplosiveProjectile p) {
+		return p.getOwner() instanceof Player shooter
+			&& (shooter.getUUID().equals(owner) || this.getPassengers().contains(shooter) || Teams.isFriend(team(), shooter));
+	}
+
+	private static double horizontalDistance(Vec3 a, Vec3 b) {
+		double dx = a.x - b.x;
+		double dz = a.z - b.z;
+		return Math.sqrt(dx * dx + dz * dz);
+	}
+
 	private @Nullable UUID firstCrew() {
 		return this.getFirstPassenger() != null ? this.getFirstPassenger().getUUID() : null;
 	}
@@ -1017,6 +1152,7 @@ public class ShipEntity extends Mob {
 			setIfChanged(DATA_AA_PITCH, Mth.clamp(aimer.getXRot(), -85.0F, 20.0F));
 		}
 		tickAirDefense(level);
+		tickMissileDefense(level);
 		if (type() == Type.CARRIER && this.tickCount % 4 == 0) {
 			recoverAircraft(level);
 		}
@@ -1081,7 +1217,7 @@ public class ShipEntity extends Mob {
 			// the ammunition goes up one after the other
 			for (int i = 0; i < 5; i++) {
 				Vec3 at = toWorld((this.random.nextDouble() - 0.5) * type.beam * 0.6, type.deck + 0.5, (this.random.nextDouble() - 0.5) * type.length * 0.8);
-				level.explode(this, at.x, at.y, at.z, 3.0F + (cruise() + ballistic() + sam()) * 0.15F, true, Level.ExplosionInteraction.NONE);
+				level.explode(this, at.x, at.y, at.z, 3.0F + (cruise() + ballistic() + sam() + interceptors()) * 0.15F, true, Level.ExplosionInteraction.NONE);
 			}
 		}
 	}
@@ -1147,6 +1283,7 @@ public class ShipEntity extends Mob {
 			output.store("Target", BlockPos.CODEC, target());
 		}
 		output.putInt("Sam", sam());
+		output.putInt("Interceptors", interceptors());
 		output.putInt("Cruise", cruise());
 		output.putInt("Ballistic", ballistic());
 		output.putInt("Fighters", hangar(0));
@@ -1161,6 +1298,7 @@ public class ShipEntity extends Mob {
 		owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
 		this.entityData.set(DATA_TARGET, input.read("Target", BlockPos.CODEC).map(java.util.Optional::of).orElse(java.util.Optional.empty()));
 		this.entityData.set(DATA_SAM, Mth.clamp(input.getIntOr("Sam", 0), 0, type().samCapacity));
+		this.entityData.set(DATA_INTERCEPT, Mth.clamp(input.getIntOr("Interceptors", 0), 0, type().interceptorCapacity()));
 		this.entityData.set(DATA_CRUISE, Mth.clamp(input.getIntOr("Cruise", 0), 0, VLS_CELLS));
 		this.entityData.set(DATA_BALLISTIC, Mth.clamp(input.getIntOr("Ballistic", 0), 0, VLS_CELLS - cruise()));
 		this.entityData.set(DATA_FIGHTERS, Mth.clamp(input.getIntOr("Fighters", 0), 0, HANGAR));
