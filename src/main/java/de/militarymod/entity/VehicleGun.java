@@ -40,7 +40,7 @@ final class VehicleGun {
 			impact = entityHit.getLocation();
 			Entity target = entityHit.getEntity();
 			target.setInvulnerableTime(0);
-			target.hurtServer(level, ModDamageTypes.bullet(level, gunner), target instanceof LivingEntity ? damage : damage * 0.5F);
+			target.hurtServer(level, ModDamageTypes.bullet(level, gunner), target instanceof LivingEntity || target instanceof ShipPart ? damage : damage * 0.5F);
 			level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, impact.x, impact.y, impact.z, 2, 0.1, 0.1, 0.1, 0.1);
 		} else if (blockHit.getType() == HitResult.Type.BLOCK) {
 			BlockPos pos = blockHit.getBlockPos();

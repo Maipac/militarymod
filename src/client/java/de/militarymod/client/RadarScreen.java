@@ -207,9 +207,9 @@ public class RadarScreen extends Screen {
 				dashed(g, px, pz, vx, vz, (color & 0x00FFFFFF) | 0x90000000);
 			}
 			boolean blink = c.type() == RadarStationBlockEntity.TYPE_MISSILE && ((int) time / 5) % 2 == 0;
-			int s = c.type() == RadarStationBlockEntity.TYPE_HOSTILE ? 1 : 2;
+			int s = c.type() == RadarStationBlockEntity.TYPE_HOSTILE ? 1 : c.type() == RadarStationBlockEntity.TYPE_SHIP ? 3 : 2;
 			g.fill(px - s, pz - s, px + s + 1, pz + s + 1, blink ? 0xFFFFFFFF : color);
-			if (c.type() == RadarStationBlockEntity.TYPE_PLAYER || c.type() == RadarStationBlockEntity.TYPE_AIRCRAFT) {
+			if (c.type() == RadarStationBlockEntity.TYPE_PLAYER || c.type() == RadarStationBlockEntity.TYPE_AIRCRAFT || c.type() == RadarStationBlockEntity.TYPE_SHIP) {
 				g.text(this.font, ContactStyle.name(c), px + 4, pz - 4, color, false);
 			}
 			if (Math.abs(mouseX - px) <= 3 && Math.abs(mouseY - pz) <= 3) {
@@ -258,7 +258,7 @@ public class RadarScreen extends Screen {
 		y += 12;
 		g.text(this.font, Component.translatable("screen.militarymod.radar.range", RadarStationBlockEntity.RANGE, contacts.size()), l, y, 0xFFB0D0B0, false);
 		y += 14;
-		for (int type = 0; type <= RadarStationBlockEntity.TYPE_HOSTILE; type++) {
+		for (int type = 0; type <= RadarStationBlockEntity.TYPE_SHIP; type++) {
 			g.fill(l, y + 2, l + 5, y + 7, ContactStyle.color(type));
 			g.text(this.font, ContactStyle.typeName(type), l + 9, y, 0xFFB0D0B0, false);
 			y += 10;

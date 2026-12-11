@@ -38,6 +38,7 @@ public class RadarStationBlockEntity extends BlockEntity {
 	public static final int TYPE_VEHICLE = 3;
 	public static final int TYPE_PLAYER = 4;
 	public static final int TYPE_HOSTILE = 5;
+	public static final int TYPE_SHIP = 6;
 
 	private int scanTimer;
 
@@ -103,7 +104,8 @@ public class RadarStationBlockEntity extends BlockEntity {
 		// a small radar signature shrinks the range at which an entity shows up
 		List<Entity> entities = level.getEntities(self, box, e -> e.isAlive() && radarType(e) >= 0 && e.getRootVehicle() != self
 			&& (e.getX() - c.x) * (e.getX() - c.x) + (e.getZ() - c.z) * (e.getZ() - c.z) <= Math.pow(de.militarymod.entity.Stealth.detectionRange(e, range), 2));
-		entities.sort(Comparator.comparingInt(RadarStationBlockEntity::radarType)
+		// a ship ranks with the vehicles, so a crowd of monsters cannot push it off the screen
+		entities.sort(Comparator.comparingInt((Entity e) -> radarType(e) == TYPE_SHIP ? TYPE_VEHICLE : radarType(e))
 			.thenComparingDouble(e -> (e.getX() - c.x) * (e.getX() - c.x) + (e.getZ() - c.z) * (e.getZ() - c.z)));
 		return entities.size() > max ? entities.subList(0, max) : entities;
 	}
@@ -118,7 +120,9 @@ public class RadarStationBlockEntity extends BlockEntity {
 			tx = (float) (m.target().x - c.x);
 			tz = (float) (m.target().z - c.z);
 		}
-		return new ModNetworking.RadarContact(type, (float) (e.getX() - c.x), (float) (e.getZ() - c.z), (int) e.getY(), label,
+		// a ship's position is its keel: report the sea surface
+		int y = e instanceof de.militarymod.entity.ShipEntity ? (int) Math.round(e.getY() + de.militarymod.entity.ShipEntity.DRAFT) : (int) e.getY();
+		return new ModNetworking.RadarContact(type, (float) (e.getX() - c.x), (float) (e.getZ() - c.z), y, label,
 			(float) v.x, (float) v.z, tx, tz);
 	}
 
@@ -135,6 +139,9 @@ public class RadarStationBlockEntity extends BlockEntity {
 		}
 		if (e instanceof TankEntity || e instanceof MissileTruckEntity || e instanceof de.militarymod.entity.ConvoyVehicleEntity) {
 			return TYPE_VEHICLE;
+		}
+		if (e instanceof de.militarymod.entity.ShipEntity) {
+			return TYPE_SHIP;
 		}
 		if (e instanceof Player p) {
 			return p.isSpectator() || p.getVehicle() != null ? -1 : TYPE_PLAYER;

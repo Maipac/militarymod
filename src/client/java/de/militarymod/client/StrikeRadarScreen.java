@@ -258,9 +258,10 @@ public class StrikeRadarScreen extends Screen {
 				if (vlen > 0.02) {
 					dashed(g, px, py, sx(p.x + c.vx() * 60.0), sy(p.z + c.vz() * 60.0), (color & 0x00FFFFFF) | 0x90000000);
 				}
-				int s = c.type() == RadarStationBlockEntity.TYPE_HOSTILE ? 1 : 2;
+				int s = c.type() == RadarStationBlockEntity.TYPE_HOSTILE ? 1 : c.type() == RadarStationBlockEntity.TYPE_SHIP ? 3 : 2;
 				g.fill(px - s, py - s, px + s + 1, py + s + 1, color);
-				if (c.type() == RadarStationBlockEntity.TYPE_PLAYER || c.type() == RadarStationBlockEntity.TYPE_AIRCRAFT || c.type() == RadarStationBlockEntity.TYPE_VEHICLE) {
+				if (c.type() == RadarStationBlockEntity.TYPE_PLAYER || c.type() == RadarStationBlockEntity.TYPE_AIRCRAFT || c.type() == RadarStationBlockEntity.TYPE_VEHICLE
+					|| c.type() == RadarStationBlockEntity.TYPE_SHIP) {
 					g.text(this.font, ContactStyle.name(c), px + 4, py - 4, color, false);
 				}
 				if (Math.abs(mouseX - px) <= 3 && Math.abs(mouseY - py) <= 3 && jet != null) {

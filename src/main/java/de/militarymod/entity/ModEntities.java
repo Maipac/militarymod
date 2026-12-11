@@ -67,10 +67,13 @@ public final class ModEntities {
 	public static final EntityType<DroneEntity> FALCON_DRONE = register("falcon_drone",
 		EntityType.Builder.of(DroneEntity::new, MobCategory.MISC).sized(0.8F, 0.5F).eyeHeight(0.25F).clientTrackingRange(14).updateInterval(1).fireImmune());
 
-	/** Warships: the hitbox is a small square amidships, the (much longer) hull is kept off the shore by probes. */
+	/** Warships: the hitbox is a small square amidships, the hull is covered by the {@link ShipPart} boxes and kept off the shore by probes. */
 	public static final EntityType<ShipEntity> DESTROYER = ship("destroyer", ShipEntity.Type.DESTROYER);
 	public static final EntityType<ShipEntity> MISSILE_CRUISER = ship("missile_cruiser", ShipEntity.Type.CRUISER);
 	public static final EntityType<ShipEntity> CARRIER_SHIP = ship("carrier_ship", ShipEntity.Type.CARRIER);
+	/** The boxes that make up a ship's hull, see {@link ShipPart}. */
+	public static final EntityType<ShipPart> SHIP_PART = register("ship_part",
+		EntityType.Builder.<ShipPart>of(ShipPart::new, MobCategory.MISC).noSave().noSummon().noLootTable().sized(1.0F, 1.0F).clientTrackingRange(24).updateInterval(20).fireImmune());
 	public static final EntityType<ArtilleryPieceEntity> MORTAR = register("mortar",
 		EntityType.Builder.of(ArtilleryPieceEntity::new, MobCategory.MISC).sized(1.1F, 1.3F).eyeHeight(1.0F).clientTrackingRange(10).updateInterval(2));
 	public static final EntityType<ArtilleryPieceEntity> HOWITZER = register("howitzer",
@@ -101,7 +104,8 @@ public final class ModEntities {
 	}
 
 	private static EntityType<ShipEntity> ship(String name, ShipEntity.Type type) {
-		return register(name, EntityType.Builder.of(ShipEntity::new, MobCategory.MISC).sized(type.width, (float) (ShipEntity.DRAFT + type.deck + 4.0))
+		// the hull itself is covered by the boxes of ShipPart: this one only keeps the ship in the water
+		return register(name, EntityType.Builder.of(ShipEntity::new, MobCategory.MISC).sized(type.width, (float) (ShipEntity.DRAFT + type.deck + 0.5))
 			.eyeHeight((float) (ShipEntity.DRAFT + type.deck)).clientTrackingRange(24).updateInterval(1).fireImmune());
 	}
 

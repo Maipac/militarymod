@@ -238,7 +238,7 @@ public final class SatelliteScanner {
 			}
 			String label = e instanceof Player p ? p.getGameProfile().name() : e.getType().getDescriptionId();
 			markers.add(new ModNetworking.RadarContact(RadarStationBlockEntity.radarType(e), (float) (e.getX() - job.centerX), (float) (e.getZ() - job.centerZ),
-				(int) e.getY(), label, (float) e.getDeltaMovement().x, (float) e.getDeltaMovement().z, Float.NaN, Float.NaN));
+				e instanceof de.militarymod.entity.ShipEntity ? (int) Math.round(e.getY() + de.militarymod.entity.ShipEntity.DRAFT) : (int) e.getY(), label, (float) e.getDeltaMovement().x, (float) e.getDeltaMovement().z, Float.NaN, Float.NaN));
 		}
 		return new ModNetworking.SatelliteImagePayload(job.centerX, job.centerZ, job.scale, out, markers);
 	}

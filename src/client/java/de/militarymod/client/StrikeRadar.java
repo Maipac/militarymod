@@ -163,7 +163,7 @@ final class StrikeRadar {
 		BlockHitResult hit = p.level().clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p));
 		Vec3 end = hit.getType() == HitResult.Type.MISS ? far : hit.getLocation();
 		EntityHitResult entity = ProjectileUtil.getEntityHitResult(p.level(), p, eye, end, new AABB(eye, end).inflate(1.0),
-			e -> e.getRootVehicle() != jet && !e.isSpectator() && RadarStationBlockEntity.radarType(e) >= 0, 1.5F);
+			e -> e.getRootVehicle() != jet && !e.isSpectator() && (RadarStationBlockEntity.radarType(e) >= 0 || e instanceof de.militarymod.entity.ShipPart), 1.5F);
 		long now = p.level().getGameTime();
 		if (entity != null) {
 			Entity e = entity.getEntity().getRootVehicle();

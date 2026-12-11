@@ -109,7 +109,8 @@ public class TargetDesignatorItem extends Item {
 		LivingEntity spotted = spot ? spotCreature(player, hit) : null;
 		if (spotted != null) {
 			spotted.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0, false, false));
-			return spotted.blockPosition();
+			// a ship is marked where it floats, not at its keel
+			return spotted instanceof de.militarymod.entity.ShipEntity ship ? BlockPos.containing(ship.position().add(0.0, de.militarymod.entity.ShipEntity.DRAFT, 0.0)) : spotted.blockPosition();
 		}
 		if (hit.getType() == HitResult.Type.BLOCK) {
 			return ((BlockHitResult) hit).getBlockPos();
@@ -158,8 +159,9 @@ public class TargetDesignatorItem extends Item {
 		Vec3 end = eye.add(player.getLookAngle().scale(range));
 		double blockDist = blockHit.getType() == HitResult.Type.MISS ? range * range : eye.distanceToSqr(blockHit.getLocation());
 		EntityHitResult found = ProjectileUtil.getEntityHitResult(player, eye, end, new AABB(eye, end).inflate(1.0),
-			e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator() && e.getRootVehicle() != player.getRootVehicle(), blockDist);
-		return found != null && found.getEntity() instanceof LivingEntity living ? living : null;
+			e -> (e instanceof LivingEntity || e instanceof de.militarymod.entity.ShipPart) && e.isAlive() && !e.isSpectator() && e.getRootVehicle() != player.getRootVehicle(), blockDist);
+		// a box of a ship's hull stands for the ship
+		return found != null && de.militarymod.entity.ShipPart.resolve(found.getEntity()) instanceof LivingEntity living ? living : null;
 	}
 
 	@Override

@@ -112,7 +112,8 @@ public class CommandTabletItem extends Item {
 		LivingEntity creature = mode == Mode.ASSAULT ? pickCreature(player, hit) : null;
 		BlockPos pos = null;
 		if (creature != null) {
-			pos = creature.blockPosition();
+			pos = creature instanceof de.militarymod.entity.ShipEntity ship
+				? BlockPos.containing(ship.position().add(0.0, de.militarymod.entity.ShipEntity.DRAFT, 0.0)) : creature.blockPosition();
 		} else if (hit.getType() == HitResult.Type.BLOCK) {
 			pos = ((BlockHitResult) hit).getBlockPos().above();
 		} else if (mode == Mode.ASSAULT) {
@@ -207,9 +208,10 @@ public class CommandTabletItem extends Item {
 		Vec3 end = eye.add(look.scale(max));
 		AABB box = player.getBoundingBox().expandTowards(look.scale(max)).inflate(1.0);
 		EntityHitResult r = ProjectileUtil.getEntityHitResult(player, eye, end, box,
-			e -> e instanceof LivingEntity && e.isPickable() && !e.isSpectator() && e != player && !(e instanceof SoldierEntity s && Teams.isFriend(s.team(), player)),
+			e -> (e instanceof LivingEntity || e instanceof de.militarymod.entity.ShipPart) && e.isPickable() && !e.isSpectator() && e != player
+				&& !(e instanceof SoldierEntity s && Teams.isFriend(s.team(), player)),
 			max * max);
-		Entity e = r == null ? null : r.getEntity();
+		Entity e = r == null ? null : de.militarymod.entity.ShipPart.resolve(r.getEntity());
 		return e instanceof LivingEntity living ? living : null;
 	}
 
