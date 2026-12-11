@@ -20,6 +20,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -134,16 +135,16 @@ public final class PatrolSpawner {
 			if (start == null || Math.abs(start.getY() - player.getBlockY()) > 28) {
 				continue;
 			}
-			List<BlockPos> route = route(level, start, player.position(), leg, radius, random);
+			List<BlockPos> route = route(level, start, player.position(), leg, random);
 			if (route == null) {
 				continue;
 			}
 			Team team = pickTeam(player, random);
 			int soldiers = switch (kind) {
 				case FOOT -> spawnOnFoot(level, start, route, team, random);
-				case JEEP -> spawnMotorized(level, ModEntities.RECON_JEEP, 0.5, start, route, team,
+				case JEEP -> spawnMotorized(level, ModEntities.RECON_JEEP, 0.8, start, route, team,
 					List.of(SoldierEntity.Role.RIFLEMAN, SoldierEntity.Role.GUNNER), random);
-				case APC -> spawnMotorized(level, ModEntities.TROOP_CARRIER, 0.55, start, route, team,
+				case APC -> spawnMotorized(level, ModEntities.TROOP_CARRIER, 1.0, start, route, team,
 					List.of(SoldierEntity.Role.RIFLEMAN, SoldierEntity.Role.GUNNER, SoldierEntity.Role.RIFLEMAN,
 						random.nextBoolean() ? SoldierEntity.Role.SNIPER : SoldierEntity.Role.MEDIC), random);
 			};
@@ -205,6 +206,14 @@ public final class PatrolSpawner {
 		float yaw = yawTo(start, route.get(0));
 		vehicle.snapTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, yaw, 0.0F);
 		vehicle.startPatrol(route, speed);
+		// it has to be able to get going at all: a way to the first waypoint
+		BlockPos first = route.get(0);
+		vehicle.setOnGround(true); // a path is only planned for something that stands on the ground
+		Path way = vehicle.getNavigation().createPath(first.getX() + 0.5, first.getY(), first.getZ() + 0.5, 0);
+		if (way == null || !way.canReach()) {
+			vehicle.discard();
+			return 0;
+		}
 		level.addFreshEntity(vehicle);
 		long squad = random.nextLong();
 		int count = 0;
@@ -259,7 +268,7 @@ public final class PatrolSpawner {
 	 * A route that leads from {@code start} roughly towards {@code target} (a little to one side, so the patrol passes
 	 * him) and, from the last waypoint, back the same way: the patrol keeps walking up and down it.
 	 */
-	private static @Nullable List<BlockPos> route(ServerLevel level, BlockPos start, Vec3 target, double leg, int radius, RandomSource random) {
+	private static @Nullable List<BlockPos> route(ServerLevel level, BlockPos start, Vec3 target, double leg, RandomSource random) {
 		double heading = Math.atan2(target.z - start.getZ(), target.x - start.getX()) + Math.toRadians(random.nextInt(61) - 30);
 		List<BlockPos> points = new ArrayList<>();
 		BlockPos here = start;
@@ -268,7 +277,7 @@ public final class PatrolSpawner {
 			for (int attempt = 0; attempt < 6 && next == null; attempt++) {
 				double h = heading + Math.toRadians((random.nextInt(61) - 30) * (1.0 + attempt * 0.5));
 				double d = leg * (0.8 + random.nextDouble() * 0.4);
-				BlockPos p = standable(level, Mth.floor(here.getX() + 0.5 + Math.cos(h) * d), Mth.floor(here.getZ() + 0.5 + Math.sin(h) * d), radius);
+				BlockPos p = standable(level, Mth.floor(here.getX() + 0.5 + Math.cos(h) * d), Mth.floor(here.getZ() + 0.5 + Math.sin(h) * d), 0);
 				if (p != null && Math.abs(p.getY() - here.getY()) <= 5) {
 					next = p;
 				}

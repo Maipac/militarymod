@@ -24,7 +24,9 @@ final class VehiclePatrol {
 	private static final double ARRIVED = 3.5;
 	private static final int STUCK_CHECK = 20;
 	private static final int STUCK_LIMIT = 4;
-	private static final int FAILURE_LIMIT = 4;
+	private static final int FAILURE_LIMIT = 6;
+	/** Ticks of reversing after a failure. */
+	private static final int BACK_UP = 30;
 
 	private final List<BlockPos> route = new ArrayList<>();
 	private int index;
@@ -32,10 +34,13 @@ final class VehiclePatrol {
 	private boolean parked;
 
 	private int repath;
+	private int backing;
 	private int checkTimer = STUCK_CHECK;
 	private Vec3 lastPos = Vec3.ZERO;
 	private int stuck;
 	private int failures;
+	/** Blocks driven since the last failure: a vehicle that gets on again is forgiven. */
+	private double sinceFailure;
 
 	VehiclePatrol(List<BlockPos> route, double speed) {
 		this.route.addAll(route);
@@ -62,8 +67,9 @@ final class VehiclePatrol {
 				float want = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
 				float off = Math.abs(Mth.wrapDegrees(want - this.mob.getYRot()));
 				double wanted = this.speedModifier;
-				if (off > 50.0F) {
-					this.speedModifier = wanted * 0.35;
+				if (off > 60.0F) {
+					// (a mob's speed grows with the square of the modifier: 0.7 is about half the speed)
+					this.speedModifier = wanted * 0.7;
 				}
 				super.tick();
 				this.speedModifier = wanted;
@@ -88,12 +94,23 @@ final class VehiclePatrol {
 		}
 		PathNavigation nav = vehicle.getNavigation();
 
+		if (backing > 0) {
+			// reverse out of whatever it is stuck in, then try again
+			backing--;
+			nav.stop();
+			vehicle.getMoveControl().strafe(-1.0F, 0.0F);
+			lastPos = vehicle.position();
+			stuck = 0;
+			return;
+		}
+
 		SoldierEntity lookout = null;
 		int crew = 0;
 		for (Entity rider : vehicle.getPassengers()) {
 			if (rider instanceof SoldierEntity soldier && soldier.isAlive()) {
 				crew++;
-				if (lookout == null && soldier.getTarget() != null && soldier.getTarget().isAlive()) {
+				// only a rider who has a foe in his sights stops the vehicle, not one whose foe is behind a hill
+				if (lookout == null && soldier.aiming() && soldier.getTarget() != null && soldier.getTarget().isAlive()) {
 					lookout = soldier;
 				}
 			}
@@ -144,6 +161,10 @@ final class VehiclePatrol {
 			double moved = Math.sqrt(vehicle.position().subtract(lastPos).horizontalDistanceSqr());
 			lastPos = vehicle.position();
 			stuck = moved < 0.7 ? stuck + 1 : 0;
+			sinceFailure += moved;
+			if (sinceFailure > 14.0) {
+				failures = 0;
+			}
 			if (stuck >= STUCK_LIMIT) {
 				stuck = 0;
 				fail(vehicle);
@@ -151,14 +172,22 @@ final class VehiclePatrol {
 		}
 	}
 
-	/** This leg does not work out: try the next waypoint, and after a few failures in a row park and let the crew out. */
+	/**
+	 * This leg does not work out. The first time it backs up and tries again, the second time it gives up on the waypoint
+	 * and goes for the next; after several failures without getting on in between, it parks and lets the crew out.
+	 */
 	private void fail(ConvoyVehicleEntity vehicle) {
 		vehicle.getNavigation().stop();
-		index = (index + 1) % route.size();
 		repath = 0;
+		sinceFailure = 0.0;
+		stuck = 0;
 		if (++failures >= FAILURE_LIMIT) {
 			parked = true;
 			vehicle.ejectPassengers();
+		} else if (failures % 2 == 1) {
+			backing = BACK_UP;
+		} else {
+			index = (index + 1) % route.size();
 		}
 	}
 

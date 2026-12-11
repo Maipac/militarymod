@@ -278,9 +278,9 @@ public abstract class ConvoyVehicleEntity extends Mob {
 		return patrol != null;
 	}
 
-	/** Degrees per tick the autopilot steers. */
+	/** Degrees per tick the autopilot steers (a driver keeps to the path better than the mouse-and-keys steering does). */
 	float patrolTurnRate() {
-		return turnRate();
+		return turnRate() * 2.0F;
 	}
 
 	/** Enemy soldiers ride in the vehicle and the player is no friend of them: it is theirs. */

@@ -155,6 +155,7 @@ public class SoldierEntity extends PathfinderMob {
 	private static final double FOLLOW_TELEPORT = 48.0;
 	private static final double ASSAULT_ARRIVED = 6.0;
 	private static final int HEAL_COOLDOWN = 50;
+	private static final int PATROL_STUCK_TICKS = 60;
 
 	private static final EntityDataAccessor<Integer> DATA_TEAM = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_ROLE = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
@@ -178,6 +179,9 @@ public class SoldierEntity extends PathfinderMob {
 	private int burstLeft;
 	private int healCooldown;
 	private int patrolWait;
+	/** Walking to a waypoint without getting anywhere (cliff, pit, tree): give up on that waypoint. */
+	private int patrolStuckTimer = PATROL_STUCK_TICKS;
+	private Vec3 patrolStuckPos = Vec3.ZERO;
 	private int repathTimer;
 	private int lookTimer;
 	private int revengeId = -1;
@@ -445,6 +449,10 @@ public class SoldierEntity extends PathfinderMob {
 			setTarget(null);
 			target = null;
 		}
+		if (target != null) {
+			patrolStuckTimer = PATROL_STUCK_TICKS;
+			patrolStuckPos = this.position();
+		}
 		boolean seen = target != null && canSee(level, target);
 		boolean aiming = target != null && seen;
 		if (aiming != this.entityData.get(DATA_AIMING)) {
@@ -511,11 +519,15 @@ public class SoldierEntity extends PathfinderMob {
 				Vec3 c = Vec3.atBottomCenterOf(wp);
 				double dx = c.x - this.getX();
 				double dz = c.z - this.getZ();
-				if (dx * dx + dz * dz < 2.5 * 2.5 && Math.abs(c.y - this.getY()) < 3.0) {
+				double reached = patrol ? 3.5 : 2.5;
+				if (dx * dx + dz * dz < reached * reached && Math.abs(c.y - this.getY()) < 3.0) {
 					this.getNavigation().stop();
+					patrolStuckTimer = PATROL_STUCK_TICKS;
+					patrolStuckPos = this.position();
 					if (route.size() > 1) {
 						if (patrolWait <= 0) {
-							patrolWait = 50 + this.random.nextInt(30);
+							// a patrol stops for a moment, all of it for the same time
+							patrolWait = patrol ? 20 + (int) Math.floorMod(squad + routeIndex * 31L, 25L) : 50 + this.random.nextInt(30);
 						} else if (--patrolWait <= 0) {
 							routeIndex = (routeIndex + 1) % route.size();
 						}
@@ -524,6 +536,14 @@ public class SoldierEntity extends PathfinderMob {
 					return false;
 				}
 				goTo(c, 0.9);
+				if (--patrolStuckTimer <= 0) {
+					patrolStuckTimer = PATROL_STUCK_TICKS;
+					if (route.size() > 1 && this.position().distanceToSqr(patrolStuckPos) < 2.25) {
+						routeIndex = (routeIndex + 1) % route.size(); // cannot get there: try the next waypoint
+						this.getNavigation().stop();
+					}
+					patrolStuckPos = this.position();
+				}
 				return true;
 			}
 			case GUARD, ASSAULT -> {
