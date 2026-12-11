@@ -1,5 +1,6 @@
 package de.militarymod.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import de.militarymod.block.RadarStationBlockEntity;
 import de.militarymod.network.ModNetworking;
 import java.util.ArrayList;
@@ -74,7 +75,7 @@ public class RadarScreen extends Screen {
 				return true;
 			}
 		}
-		if (!gunship() && event.button() == 0) {
+		if (!gunship() && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			int size = scopeSize();
 			int cx = scopeLeft() + size / 2;
 			int cy = scopeTop() + size / 2;
@@ -272,7 +273,7 @@ public class RadarScreen extends Screen {
 			}
 			y += 4;
 		}
-		int listEnd = top + size - (gunship() ? 26 : 26 + 24 + 36);
+		int listEnd = top + size - (gunship() ? 26 : 114);
 		int maxLines = Math.max(0, (listEnd - y) / 10);
 		for (int i = 0; i < Math.min(maxLines, sorted.size()); i++) {
 			ModNetworking.RadarContact c = sorted.get(i);
@@ -283,7 +284,7 @@ public class RadarScreen extends Screen {
 		}
 		if (!gunship()) {
 			// picked target, answer of the server, hint
-			int py = top + size - 44 - 36;
+			int py = top + size - 108;
 			if (pick != null) {
 				int px = pos.getX() + Math.round(pick.dx());
 				int pz = pos.getZ() + Math.round(pick.dz());
@@ -298,9 +299,10 @@ public class RadarScreen extends Screen {
 					py += 10;
 				}
 			}
-			int sy = top + size - 44 + 22;
+			// answer of the server, right above the button (an open screen covers the action bar)
+			int sy = top + size - 76;
 			for (var part : TransferStatus.lines(this.font, PANEL_W)) {
-				if (sy + 9 > top + size - 20) {
+				if (sy > top + size - 56) { // three lines at most
 					break;
 				}
 				g.text(this.font, part, l, sy, TransferStatus.color(), false);

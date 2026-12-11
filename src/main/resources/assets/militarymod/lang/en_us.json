@@ -831,7 +831,7 @@
   "tooltip.militarymod.target_memory2": "Carry it (hand or inventory): missile consoles, missile truck, mortar, howitzers and the missile cruiser take the target over by themselves when you use them",
   "tooltip.militarymod.target_memory3": "The target stays stored after a transfer · a new target replaces the old one · several targets: carry several memories",
   "tooltip.militarymod.target_memory4": "Right-click shows the target, sneak + right-click wipes it",
-  "message.militarymod.memory_stored": "Target copied onto the target memory: X %s Y %s Z %s · %s m away",
+  "message.militarymod.memory_stored": "Target stored: X %s Y %s Z %s · %s m",
   "message.militarymod.memory_missing": "You need a target memory in your inventory",
   "message.militarymod.memory_cleared": "Target memory wiped",
   "message.militarymod.memory_shown": "Stored target: X %s Y %s Z %s",
