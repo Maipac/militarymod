@@ -70,6 +70,8 @@ final class AirPilot {
 	private double altitude;
 	private int alertUntil;
 	private int passes;
+	/** Ticks of an assault without any foe left to shoot at: the pilot gives up and flies home. */
+	private int idleAssault;
 
 	// target
 	private @Nullable LivingEntity target;
@@ -234,7 +236,8 @@ final class AirPilot {
 			case ASSAULT -> {
 				BlockPos objective = pilot.anchor();
 				boolean spent = jet.aiOrdnance() <= 0 && (passes >= 2 || !jet.aiHasCannon());
-				if (objective != null && !spent) {
+				idleAssault = target != null ? 0 : idleAssault + 5;
+				if (objective != null && !spent && idleAssault < 600) {
 					wanted = Task.ASSAULT;
 					center = Vec3.atBottomCenterOf(objective);
 					altitude = Math.max(objective.getY() + 50.0, home.y + 45.0);
@@ -260,6 +263,7 @@ final class AirPilot {
 			if (wanted != Task.ASSAULT) {
 				passes = 0;
 			}
+			idleAssault = 0;
 		}
 		task = wanted;
 	}
