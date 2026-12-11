@@ -46,7 +46,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>The Maverick locks onto whatever the pilot flies towards (a narrow cone around the nose); with nothing in the
  * cone it goes for the target on the target memory the pilot carries, and without one it flies straight.
- * It cannot land on a carrier: it needs a runway, like every other heavy aircraft.
+ * It is slow and light enough for the carrier: it takes off from the catapult and lands in the arresting gear, and the
+ * hangar keeps its rockets, bombs and missiles.
  */
 public class WarthogEntity extends FighterJetEntity {
 	public static final int WEAPON_MAVERICK = 2;
