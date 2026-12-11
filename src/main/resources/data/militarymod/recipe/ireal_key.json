@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "E": "minecraft:ender_eye",
+    "D": "minecraft:diamond",
+    "G": "minecraft:gold_ingot"
+  },
+  "pattern": [
+    "AEA",
+    "ADA",
+    " G "
+  ],
+  "result": {
+    "id": "militarymod:ireal_key",
+    "count": 1
+  }
+}

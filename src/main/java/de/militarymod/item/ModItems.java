@@ -130,6 +130,10 @@ public final class ModItems {
 	public static final Item RECON_JEEP = register("recon_jeep",
 		p -> new ConvoyItem(p, () -> de.militarymod.entity.ModEntities.RECON_JEEP, "recon_jeep"), new Item.Properties().rarity(Rarity.RARE));
 
+	// --- Ireal realm
+	public static final Item IREAL_KEY = register("ireal_key", de.militarymod.ireal.IrealKeyItem::new, new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item JAHU_HORN = register("jahu_horn", de.militarymod.ireal.JahuHornItem::new, new Item.Properties().rarity(Rarity.RARE));
+
 	public static final ResourceKey<CreativeModeTab> TAB_KEY = ResourceKey.create(Registries.CREATIVE_MODE_TAB, MilitaryMod.id("arsenal"));
 
 	private ModItems() {}

@@ -91,6 +91,10 @@ public final class ModEntities {
 	public static final EntityType<SoldierEntity> SOLDIER = register("soldier",
 		EntityType.Builder.of(SoldierEntity::new, MobCategory.MISC).sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8).updateInterval(2));
 
+	/** End boss of the Ireal realm. Base size of a player, scaled up by the SCALE attribute. */
+	public static final EntityType<BigJahuEntity> BIG_JAHU = register("big_jahu",
+		EntityType.Builder.of(BigJahuEntity::new, MobCategory.MONSTER).sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(16).updateInterval(2).fireImmune());
+
 	private ModEntities() {}
 
 	private static EntityType<ExplosiveProjectile> projectile(String name, ExplosiveProjectile.Kind kind) {
@@ -124,6 +128,7 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(ATTACK_HELICOPTER, AttackHelicopterEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(STRIKE_JET, StrikeJetEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(SOLDIER, SoldierEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(BIG_JAHU, BigJahuEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(SPY_PLANE, SpyPlaneEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(HEAVY_BOMBER, HeavyBomberEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(DESTROYER, ShipEntity.createAttributes(ShipEntity.Type.DESTROYER));

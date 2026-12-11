@@ -196,6 +196,17 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - Je weiter der Schuss, desto größer die Streuung. Die Flugzeit steigt mit der Entfernung (Mörser etwa 3 bis 6 Sekunden, Haubitze bis 10 Sekunden): Hör auf das Pfeifen. Ein Ziel weit weg von jedem Spieler wird trotzdem getroffen.
 - Geschütze gehören dem Team dessen, der sie aufgestellt hat: Feindliche Soldaten greifen sie an, und nur das eigene Team darf sie bedienen. Geladene Granaten explodieren mit dem Geschütz.
 
+**Ireal (eigene Dimension) und Endboss Big Jahu**
+- **Ireal** ist eine Welt aus schwebenden Inseln unter violettem Himmel, mit lila Gras und Kirschbäumen. Dort spawnen Skelette, Diener und Endermen.
+- **Ireal-Schlüssel** (Amethystscherben, Enderauge, Diamant, Goldbarren): Rechtsklick bringt dich in die Arena von Ireal. In Ireal bringt dich ein Rechtsklick zurück zu deinem Spawnpunkt. Der Schlüssel wird nicht verbraucht.
+- Beim ersten Besuch entsteht hoch über dem Weltursprung eine schwebende **Arena**, und **Big Jahu** erwacht: ein drei Mal so großer Hüne mit 400 Lebenspunkten und Bossleiste.
+  - **Bodenstampfer**: Er springt hoch und schleudert beim Aufprall alle in der Nähe weg.
+  - **Sprung**: Wer Abstand hält, auf den springt er zu.
+  - **Feuerbälle**: Er wirft einen Fächer aus Feuerbällen.
+  - **Wut** (unter der Hälfte seiner Lebenspunkte): Er wird schneller, schlägt härter und ruft drei Diener mit Äxten.
+- Beute: Netherstern, Diamanten, Netheritplatten und ein verzauberter goldener Apfel, dazu viel Erfahrung.
+- **Jahu-Horn** (Ziegenhorn, Goldbarren, Amethystscherbe, Enderperle): ruft Big Jahu zu einem neuen Kampf. Es wirkt nur in Ireal nahe der Arena und nur, wenn er nicht mehr lebt. Mit `/summon militarymod:big_jahu` geht es auch.
+
 ## Rezepte der Großwaffen
 
 Alle Rezepte des Mods schalten sich wie in Vanilla im Rezeptbuch der Werkbank frei, sobald du eine passende Zutat im Inventar hast: Mit Stahl siehst du Waffenlauf, Waffenmechanismus und Magazine, mit dem Waffenlauf die Waffen und den Kampfjet, und die Endgame-Rezepte tauchen erst auf, wenn du Netherstern, Netheritschrott, Enderauge oder Phantommembran hast. Alles auf einmal bekommst du mit `/recipe give @s *`. Die Freischaltungen liegen unter `data/militarymod/advancement/recipes` und werden mit `tools/gen_recipe_advancements.py` aus den Rezepten erzeugt.

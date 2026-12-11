@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_goat_horn": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:goat_horn"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "militarymod:jahu_horn"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_goat_horn"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "militarymod:jahu_horn"
+    ]
+  }
+}

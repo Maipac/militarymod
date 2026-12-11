@@ -710,5 +710,19 @@
   "message.militarymod.drone_released_falcon": "Link released – the falcon circles (right-click it to take over again)",
   "hud.militarymod.drone.fuel": "Fuel %s%%",
   "hud.militarymod.drone.keys_fly_falcon": "Mouse: steer · W boost · S brake",
-  "hud.militarymod.drone.keys_falcon": "Left-click: detonate · %s: back to your body (the falcon circles)"
+  "hud.militarymod.drone.keys_falcon": "Left-click: detonate · %s: back to your body (the falcon circles)",
+  "item.militarymod.ireal_key": "Ireal Key",
+  "item.militarymod.jahu_horn": "Jahu Horn",
+  "entity.militarymod.big_jahu": "Big Jahu",
+  "tooltip.militarymod.ireal_key1": "Right-click: travel to Ireal / back home",
+  "tooltip.militarymod.ireal_key2": "Big Jahu awaits in the arena.",
+  "tooltip.militarymod.jahu_horn1": "Summons Big Jahu for a rematch",
+  "tooltip.militarymod.jahu_horn2": "Only in Ireal, near the arena",
+  "message.militarymod.ireal_welcome": "You enter Ireal … something big is watching you.",
+  "message.militarymod.ireal_no_sleep": "You cannot sleep in Ireal.",
+  "message.militarymod.big_jahu_awakens": "Big Jahu has awakened!",
+  "message.militarymod.big_jahu_enraged": "Big Jahu is enraged and calls his guards!",
+  "message.militarymod.big_jahu_defeated": "Big Jahu has been defeated!",
+  "message.militarymod.jahu_horn_wrong_place": "The horn only works in Ireal, near the arena.",
+  "message.militarymod.jahu_horn_alive": "Big Jahu is still alive!"
 }

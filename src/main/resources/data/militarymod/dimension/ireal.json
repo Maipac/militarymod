@@ -1,0 +1,11 @@
+{
+  "type": "militarymod:ireal",
+  "generator": {
+    "type": "minecraft:noise",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "militarymod:ireal"
+    },
+    "settings": "minecraft:floating_islands"
+  }
+}

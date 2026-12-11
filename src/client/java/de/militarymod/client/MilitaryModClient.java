@@ -113,6 +113,7 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.FALCON_DRONE, FalconRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SAM_MISSILE, SamMissileRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SOLDIER, SoldierRenderer::new);
+		EntityRendererRegistry.register(ModEntities.BIG_JAHU, BigJahuRenderer::new);
 		ModelLayerRegistry.registerModelLayer(SamLauncherModel.LAYER, SamLauncherModel::createLayer);
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.SAM_SITE_ENTITY, SamSiteRenderer::new);
 
