@@ -330,6 +330,17 @@ public final class ModNetworking {
 		}
 	}
 
+	/** Client -> server: G next to a ship goes into the room below its deck, G inside comes out again. */
+	public record ShipInteriorPayload() implements CustomPacketPayload {
+		public static final Type<ShipInteriorPayload> TYPE = new Type<>(MilitaryMod.id("ship_interior"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, ShipInteriorPayload> CODEC = StreamCodec.unit(new ShipInteriorPayload());
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Client -> server: the weapon of a ship seat fires ({@link de.militarymod.entity.ShipEntity#ACTION_PRIMARY}) or is switched. */
 	public record ShipControlPayload(int action) implements CustomPacketPayload {
 		public static final Type<ShipControlPayload> TYPE = new Type<>(MilitaryMod.id("ship_control"));
@@ -555,6 +566,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(SatelliteStatusPayload.TYPE, SatelliteStatusPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(JetControlPayload.TYPE, JetControlPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ShipControlPayload.TYPE, ShipControlPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ShipInteriorPayload.TYPE, ShipInteriorPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(VehicleControlPayload.TYPE, VehicleControlPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(StrikeRadarPayload.TYPE, StrikeRadarPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(StrikeFirePayload.TYPE, StrikeFirePayload.CODEC);
@@ -624,6 +636,9 @@ public final class ModNetworking {
 				ship.control(context.player(), payload.action());
 			}
 		});
+
+		ServerPlayNetworking.registerGlobalReceiver(ShipInteriorPayload.TYPE, (payload, context) ->
+			de.militarymod.ship.ShipInterior.toggle(context.player()));
 
 		ServerPlayNetworking.registerGlobalReceiver(VehicleControlPayload.TYPE, (payload, context) -> {
 			if (context.player().getVehicle() instanceof de.militarymod.entity.ConvoyVehicleEntity vehicle) {

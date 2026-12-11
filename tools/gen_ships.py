@@ -45,8 +45,8 @@ class Box:
 
 
 class Ship:
-    def __init__(self, key, length, beam):
-        self.key, self.length, self.beam = key, length, beam
+    def __init__(self, key, length, beam, tex=TEX):
+        self.key, self.length, self.beam, self.tex = key, length, beam, tex
         self.boxes = []
         self.groups = {'hull': dict(parent=None, pivot=None)}
         self.rng = np.random.default_rng(abs(hash(key)) % 2**32)
@@ -237,19 +237,19 @@ def deck_marks(ship, b, W, H):
     zm = lambda z: int(round((z - b.z) * SCALE))
     white, yellow, grey = col('white'), col('yellow'), col((130, 134, 136))
     put(img, 0, H, 0, 1, white); put(img, 0, H, W - 1, W, white)                  # edge lines
-    for z in range(-23, 22, 3):                                                    # dashed centreline
-        put(img, zm(z), zm(z) + 5, xm(0) - 1, xm(0) + 1, white)
-    for xs in (-3.6, 3.6):                                                         # catapult tracks
-        put(img, zm(8), zm(21), xm(xs) - 1, xm(xs), col('dark'))
-        put(img, zm(8), zm(21), xm(xs) + 3, xm(xs) + 4, col('dark'))
-    for z in range(-21, 16, 6):                                                    # landing-area stripes
+    for z in range(-36, 34, 4):                                                    # dashed centreline
+        put(img, zm(z), zm(z) + 6, xm(0) - 1, xm(0) + 1, white)
+    for xs in (-2.8, 2.8):                                                         # catapult tracks
+        put(img, zm(12), zm(32), xm(xs) - 1, xm(xs), col('dark'))
+        put(img, zm(12), zm(32), xm(xs) + 3, xm(xs) + 4, col('dark'))
+    for z in range(-34, 10, 6):                                                    # landing-area stripes
         put(img, zm(z), zm(z) + 1, xm(-6.3), xm(6.3), grey)
-    ex0, ex1, ez0, ez1 = xm(3.0), xm(6.2), zm(-12.0), zm(-5.0)                     # elevator, port side
+    ex0, ex1, ez0, ez1 = xm(6.2), xm(9.6), zm(-18.0), zm(-8.0)                     # elevator, port side
     put(img, ez0, ez1, ex0, ex1, col((54, 60, 58)))
     put(img, ez0, ez0 + 1, ex0, ex1, yellow); put(img, ez1 - 1, ez1, ex0, ex1, yellow)
     put(img, ez0, ez1, ex0, ex0 + 1, yellow); put(img, ez0, ez1, ex1 - 1, ex1, yellow)
-    for z in range(-22, -14, 2):                                                   # landing lights on the port edge
-        put(img, zm(z), zm(z) + 1, xm(6.7), xm(6.7) + 1, col('red'))
+    for z in range(-35, -23, 2):                                                   # landing lights on the port edge
+        put(img, zm(z), zm(z) + 1, xm(9.4), xm(9.4) + 1, col('red'))
     return img
 
 
@@ -258,13 +258,13 @@ def deck_marks(ship, b, W, H):
 def pack(ship):
     x = y = row_h = 0
     for b in sorted(ship.boxes, key=lambda b: -b.tex_h):
-        if x + b.tex_w > TEX:
+        if x + b.tex_w > ship.tex:
             x, y, row_h = 0, y + row_h, 0
         b.u, b.v = x, y
         x += b.tex_w
         row_h = max(row_h, b.tex_h)
-    if y + row_h > TEX:
-        raise SystemExit(f'{ship.key}: texture overflow ({y + row_h} > {TEX})')
+    if y + row_h > ship.tex:
+        raise SystemExit(f'{ship.key}: texture overflow ({y + row_h} > {ship.tex})')
     return y + row_h
 
 
@@ -279,7 +279,7 @@ def faces(b):
 
 def make_texture(ship):
     used = pack(ship)
-    tex = np.zeros((TEX, TEX, 4), dtype=np.uint8)
+    tex = np.zeros((ship.tex, ship.tex, 4), dtype=np.uint8)
     for b in ship.boxes:
         for name, (u, v, W, H) in faces(b).items():
             tex[v:v + H, u:u + W, :3] = paint_face(ship, b, name, W, H)
@@ -335,7 +335,7 @@ def java_for(ship):
         out(f'\t\troot.addOrReplaceChild("rot{i}", CubeListBuilder.create()')
         out(f'\t\t\t.texOffs({b.u}, {b.v}).addBox({f(SCALE * b.x)}, {f(-SCALE * b.h)}, {f(-SCALE * b.d)}, {b.W}F, {b.H}F, {b.D}F),')
         out(f'\t\t\tPartPose.offsetAndRotation({f(pm[0])}, {f(pm[1])}, {f(pm[2])}, 0.0F, {f(-math.radians(phi))}, 0.0F));')
-    out(f'\t\treturn LayerDefinition.create(mesh, {TEX}, {TEX});')
+    out(f'\t\treturn LayerDefinition.create(mesh, {ship.tex}, {ship.tex});')
     out('\t}')
     return '\n'.join(lines)
 
@@ -548,33 +548,34 @@ def cruiser():
 
 
 def carrier():
-    s = Ship('carrier', 46, 14)
-    s.group('radar', 'hull', (-5.2, 12.5, -3.0))
+    s = Ship('carrier', 72, 20, tex=1024)
+    s.group('radar', 'hull', (-8.0, 13.3, -5.15))
     for i in range(6):
         s.group(f'jet{i}', 'hull', None)
     # hull and bow
-    s.box('hull', -5.5, -1.25, -23.0, 11.0, 4.25, 36.0, wl=5)
-    s.bow('hull', 13.0, 23.0, 5.5, -1.25, 4.25, wl=5, plate=1.0)
+    s.box('hull', -7.5, -1.25, -36.0, 15.0, 4.25, 56.0, wl=5)
+    s.bow('hull', 20.0, 36.0, 7.5, -1.25, 4.25, wl=5, plate=1.0)
     # flight deck: rectangle with a trimmed bow
-    s.box('flightdeck', -7.0, 3.0, -23.0, 14.0, 0.4, 39.0)
-    s.box('flightdeck', -5.5, 3.0, 16.0, 11.0, 0.4, 3.0)
-    s.box('flightdeck', -3.5, 3.0, 19.0, 7.0, 0.4, 2.5)
+    s.box('flightdeck', -10.0, 3.0, -36.0, 20.0, 0.4, 59.0)
+    s.box('flightdeck', -8.0, 3.0, 23.0, 16.0, 0.4, 5.0)
+    s.box('flightdeck', -5.5, 3.0, 28.0, 11.0, 0.4, 4.0)
+    s.box('flightdeck', -3.0, 3.0, 32.0, 6.0, 0.4, 3.0)
     # island (starboard = -x)
-    s.box('super', -7.0, 3.4, -5.0, 3.5, 3.0, 8.0)
-    s.box('bridge', -6.8, 6.4, -4.0, 3.1, 1.75, 5.5)
-    s.box('dark', -5.7, 8.15, -3.4, 0.4, 4.0, 0.4)
-    s.box('dark', -6.7, 10.0, -3.3, 2.4, 0.25, 0.25)
-    s.box('radar', -6.4, 12.5, -3.2, 2.5, 0.25, 0.3, group='radar')
-    s.box('dark', -5.2, 12.25, -3.2, 0.4, 0.25, 0.3, group='radar')
-    s.box('array', -6.6, 6.9, 1.5, 2.8, 0.7, 0.2)
+    s.box('super', -10.0, 3.4, -8.0, 4.5, 3.2, 12.0)
+    s.box('bridge', -9.8, 6.6, -6.5, 4.1, 2.0, 8.5)
+    s.box('dark', -8.2, 8.6, -5.5, 0.4, 4.5, 0.4)
+    s.box('dark', -9.4, 10.6, -5.4, 2.8, 0.25, 0.25)
+    s.box('radar', -9.4, 13.3, -5.3, 3.0, 0.25, 0.3, group='radar')
+    s.box('dark', -8.1, 13.05, -5.3, 0.4, 0.25, 0.3, group='radar')
+    s.box('array', -9.7, 7.1, 2.5, 3.6, 0.9, 0.2)
     # funnel in the island
-    s.box('funnel', -6.5, 8.15, -2.6, 2.0, 1.5, 1.5, band='red')
+    s.box('funnel', -9.6, 8.6, -4.0, 2.6, 1.8, 2.2, band='red')
     # port-side SAM sponson
-    s.box('dark', 5.2, 3.4, -17.5, 1.8, 0.8, 1.8)
-    s.box('white', 5.5, 4.2, -17.2, 0.3, 0.3, 0.9)
-    s.box('white', 6.3, 4.2, -17.2, 0.3, 0.3, 0.9)
+    s.box('dark', 7.9, 3.4, -27.0, 2.0, 0.9, 2.0)
+    s.box('white', 8.3, 4.3, -26.7, 0.3, 0.3, 1.0)
+    s.box('white', 9.2, 4.3, -26.7, 0.3, 0.3, 1.0)
     # parked aircraft (shown according to the hangar)
-    slots = [(3.6, 12.0), (3.6, -1.0), (-0.2, -16.0), (3.6, -16.0), (-0.2, -9.0), (-0.2, -1.0)]
+    slots = [(7.0, 22.0), (7.0, 14.0), (7.0, 6.0), (7.0, -2.0), (-6.5, 14.0), (-6.5, 22.0)]
     for i, (x, z) in enumerate(slots):
         g = f'jet{i}'
         s.box('jet', x - 0.4, 3.4, z - 2.4, 0.8, 0.7, 4.8, group=g)
@@ -594,7 +595,7 @@ def main():
         Image.fromarray(tex, 'RGBA').save(os.path.join(TEX_DIR, f'ship_{ship.key}.png'))
         java.append(java_for(ship))
         rendered.append((ship, tex))
-        print(f'{ship.key}: {len(ship.boxes)} boxes, texture {used}/{TEX} rows used')
+        print(f'{ship.key}: {len(ship.boxes)} boxes, texture {used}/{ship.tex} rows used')
     item_icons()
     src = ['package de.militarymod.client;', '',
            'import net.minecraft.client.model.geom.PartPose;',

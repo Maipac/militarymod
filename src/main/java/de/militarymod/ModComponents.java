@@ -46,6 +46,12 @@ public final class ModComponents {
 			.networkSynchronized(net.minecraft.core.GlobalPos.STREAM_CODEC.apply(ByteBufCodecs.list(16))).build()
 	);
 
+	/** The room below the deck that belongs to a packed-up ship ({@code ShipInteriors} plot number). */
+	public static final DataComponentType<Integer> INTERIOR = Registry.register(
+		BuiltInRegistries.DATA_COMPONENT_TYPE, MilitaryMod.id("interior"),
+		DataComponentType.<Integer>builder().persistent(Codec.intRange(1, 1000000)).networkSynchronized(ByteBufCodecs.VAR_INT).build()
+	);
+
 	private ModComponents() {}
 
 	public static void init() {}

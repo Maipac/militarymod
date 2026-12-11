@@ -93,13 +93,14 @@ public class ShipEntity extends Mob {
 				new Piece(0, -13.5, 3.0, 3.5, 2.2), new Piece(0, -6.5, 3.0, 3.5, 2.2), new Piece(0, 0.5, 3.0, 3.5, 2.2), new Piece(0, 7.5, 2.8, 3.5, 2.2), new Piece(0, 14, 1.4, 3.0, 2.2),
 				// funnels, deckhouse with the bridge, forward gun
 				new Piece(0, -9.5, 1.3, 3.5, 4.5), new Piece(0, -1.25, 2.25, 2.75, 5.25), new Piece(0, 11, 0.9, 1.0, 2.7)}),
-		CARRIER(700.0F, 14.0F, 12.0F, 0.32, 0.5F, 0.85F, 46.0, 14.0, 4,
-			new Vec3[] {new Vec3(-5.2, 8.15, 0.5), new Vec3(-2.5, 3.4, 4.5), new Vec3(6.0, 3.4, 4.0), new Vec3(6.0, 3.4, 6.0)},
-			new Vec3(6.1, 4.0, -16.6), 3.4,
+		CARRIER(900.0F, 16.0F, 14.0F, 0.30, 0.45F, 0.65F, 72.0, 20.0, 4,
+			new Vec3[] {new Vec3(-7.8, 8.6, 0.0), new Vec3(-4.0, 3.4, 8.0), new Vec3(7.5, 3.4, 8.0), new Vec3(7.5, 3.4, 11.0)},
+			new Vec3(8.9, 4.2, -26.0), 3.4,
 			new Piece[] {
-				// the flight deck (just above it, so aircraft taking off are not inside the boxes) and the island
-				new Piece(0, -18, 7.0, 5.0, 3.5), new Piece(0, -8, 7.0, 5.0, 3.5), new Piece(0, 2, 7.0, 5.0, 3.5), new Piece(0, 11.5, 7.0, 4.5, 3.5), new Piece(0, 19, 4.5, 3.0, 3.5),
-				new Piece(-5.25, -1, 1.75, 4.0, 8.2)});
+				// the flight deck (just above it, so aircraft taking off are not inside the boxes), the trimmed bow and the island
+				new Piece(0, -30, 10.0, 6.0, 3.5), new Piece(0, -18, 10.0, 6.0, 3.5), new Piece(0, -6, 10.0, 6.0, 3.5), new Piece(0, 6, 10.0, 6.0, 3.5),
+				new Piece(0, 17.5, 10.0, 5.5, 3.5), new Piece(0, 25.5, 8.0, 2.5, 3.5), new Piece(0, 30, 5.5, 2.0, 3.5), new Piece(0, 33.5, 3.0, 1.5, 3.5),
+				new Piece(-7.75, -2, 2.25, 6.0, 8.6)});
 
 		public final float health;
 		public final float armor;
@@ -255,6 +256,10 @@ public class ShipEntity extends Mob {
 	private static final EntityDataAccessor<Float> DATA_AA_PITCH = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
 
 	private @Nullable UUID owner;
+	/** The room below the deck ({@link de.militarymod.ship.ShipInteriors}), 0 while nobody has been in. */
+	private int interiorId;
+	/** The ship is being packed up: its room goes onto the item instead of being taken down. */
+	private boolean packing;
 	// helm state, simulated by whoever controls the ship (the pilot's client, or the server when empty)
 	private float throttle;
 	private double speed;
@@ -316,7 +321,7 @@ public class ShipEntity extends Mob {
 			.add(Attributes.MOVEMENT_SPEED, 0.2)
 			.add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
 			.add(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE, 1.0)
-			.add(Attributes.CAMERA_DISTANCE, type == Type.CARRIER ? 40.0 : 26.0);
+			.add(Attributes.CAMERA_DISTANCE, type == Type.CARRIER ? 56.0 : 26.0);
 	}
 
 	@Override
@@ -488,6 +493,36 @@ public class ShipEntity extends Mob {
 	private boolean canUse(Player player) {
 		Team mine = owner != null && this.level().getServer() != null ? Teams.ofPlayer(this.level().getServer(), owner) : null;
 		return owner == null || owner.equals(player.getUUID()) || Teams.isFriend(mine, player);
+	}
+
+	/** Whether this player may go into the room below the deck (owner, team, or anybody when the ship has no owner). */
+	public boolean canEnter(Player player) {
+		return canUse(player);
+	}
+
+	/** The room below the deck (0 = none yet). */
+	public int interiorId() {
+		return interiorId;
+	}
+
+	public void setInteriorId(int id) {
+		this.interiorId = id;
+	}
+
+	/**
+	 * How far a point is from the hull in the water plane (0 when over the hull); far away when it is much too high
+	 * or low to step on board.
+	 */
+	public double distanceToHull(Vec3 point) {
+		Vec3 d = point.subtract(this.position());
+		Vec3 local = new Vec3(d.x, 0.0, d.z).yRot(this.getYRot() * Mth.DEG_TO_RAD);
+		double ly = d.y - DRAFT;
+		if (ly < -8.0 || ly > type().deck + 10.0) {
+			return Double.MAX_VALUE;
+		}
+		double ox = Math.max(Math.abs(local.x) - type().beam / 2.0, 0.0);
+		double oz = Math.max(Math.abs(local.z) - type().length / 2.0, 0.0);
+		return Math.sqrt(ox * ox + oz * oz);
 	}
 
 	/** Transforms a point of the ship's own frame (x to port, y above the waterline, z to the bow) into the world. */
@@ -671,14 +706,29 @@ public class ShipEntity extends Mob {
 	}
 
 	private void packUp(Player player) {
-		if (!this.getPassengers().isEmpty()) {
+		if (!this.getPassengers().isEmpty() || !(this.level() instanceof ServerLevel level)) {
 			return;
 		}
 		if (this.getHealth() < this.getMaxHealth() * 0.5F) {
 			player.sendOverlayMessage(Component.translatable("message.militarymod.ship_too_damaged").withStyle(ChatFormatting.RED));
 			return;
 		}
-		give(player, new ItemStack(type().item()));
+		ItemStack item = new ItemStack(type().item());
+		if (interiorId > 0) {
+			var plots = de.militarymod.ship.ShipInteriors.get(level.getServer());
+			var plot = plots.plot(interiorId);
+			if (plot != null) {
+				if (de.militarymod.ship.ShipInterior.occupied(level.getServer(), plot)) {
+					player.sendOverlayMessage(Component.translatable("message.militarymod.interior_occupied").withStyle(ChatFormatting.RED));
+					return;
+				}
+				// the room stays as it is and goes onto the item
+				plots.detach(plot);
+				item.set(de.militarymod.ModComponents.INTERIOR, interiorId);
+			}
+		}
+		packing = true;
+		give(player, item);
 		if (sam() > 0) {
 			give(player, new ItemStack(ModItems.SAM_MISSILE, sam()));
 		}
@@ -1076,7 +1126,7 @@ public class ShipEntity extends Mob {
 		if (jet == null) {
 			return;
 		}
-		Vec3 at = toWorld(0.0, type().deck + 1.6, 16.5);
+		Vec3 at = toWorld(0.0, type().deck + 1.6, 24.0);
 		jet.snapTo(at.x, at.y, at.z, this.getYRot(), 0.0F);
 		jet.setYBodyRot(this.getYRot());
 		jet.setYHeadRot(this.getYRot());
@@ -1100,7 +1150,7 @@ public class ShipEntity extends Mob {
 		if (heli == null) {
 			return;
 		}
-		Vec3 at = toWorld(0.0, type().deck + 0.4, -12.0);
+		Vec3 at = toWorld(0.0, type().deck + 0.4, -20.0);
 		heli.snapTo(at.x, at.y, at.z, this.getYRot(), 0.0F);
 		heli.setYBodyRot(this.getYRot());
 		heli.setYHeadRot(this.getYRot());
@@ -1504,6 +1554,9 @@ public class ShipEntity extends Mob {
 
 	@Override
 	public void remove(Entity.RemovalReason reason) {
+		if (!packing && interiorId > 0 && (reason == Entity.RemovalReason.KILLED || reason == Entity.RemovalReason.DISCARDED)) {
+			de.militarymod.ship.ShipInterior.shipLost(this);
+		}
 		for (int i = 0; i < parts.length; i++) {
 			if (parts[i] != null) {
 				parts[i].discard();
@@ -1514,6 +1567,13 @@ public class ShipEntity extends Mob {
 	}
 
 	private void serverTick(ServerLevel level) {
+		if (interiorId > 0 && this.tickCount % 20 == 7) {
+			var plots = de.militarymod.ship.ShipInteriors.get(level.getServer());
+			var plot = plots.plot(interiorId);
+			if (plot != null) {
+				plots.track(plot, level.dimension(), this.position(), this.getYRot());
+			}
+		}
 		if (gunCooldown > 0) {
 			gunCooldown--;
 		}
@@ -1628,6 +1688,7 @@ public class ShipEntity extends Mob {
 		super.die(source);
 		if (this.level() instanceof ServerLevel level) {
 			this.ejectPassengers();
+			de.militarymod.ship.ShipInterior.shipLost(this);
 			Type type = type();
 			// the ammunition goes up one after the other
 			for (int i = 0; i < 5; i++) {
@@ -1703,12 +1764,16 @@ public class ShipEntity extends Mob {
 		output.putInt("Ballistic", ballistic());
 		output.store("Hangar", Aircraft.CODEC.listOf(), List.copyOf(bay));
 		output.putInt("AaMode", aaMode());
+		if (interiorId > 0) {
+			output.putInt("Interior", interiorId);
+		}
 	}
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
 		owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
+		interiorId = Math.max(0, input.getIntOr("Interior", 0));
 		this.entityData.set(DATA_TARGET, input.read("Target", BlockPos.CODEC).map(java.util.Optional::of).orElse(java.util.Optional.empty()));
 		this.entityData.set(DATA_SAM, Mth.clamp(input.getIntOr("Sam", 0), 0, type().samCapacity));
 		this.entityData.set(DATA_INTERCEPT, Mth.clamp(input.getIntOr("Interceptors", 0), 0, type().interceptorCapacity()));

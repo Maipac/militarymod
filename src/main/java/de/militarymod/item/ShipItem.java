@@ -60,6 +60,17 @@ public class ShipItem extends Item {
 			return InteractionResult.FAIL;
 		}
 		ship.setOwner(player.getUUID());
+		// a packed-up ship takes its room below the deck with it
+		Integer room = player.getItemInHand(hand).get(de.militarymod.ModComponents.INTERIOR);
+		if (room != null) {
+			var plots = de.militarymod.ship.ShipInteriors.get(server.getServer());
+			var plot = plots.plot(room);
+			if (plot != null && plot.ship() == null && plot.type == type.ordinal()) {
+				ship.setInteriorId(room);
+				plots.attach(plot, ship.getUUID());
+				plots.track(plot, server.dimension(), ship.position(), ship.getYRot());
+			}
+		}
 		server.addFreshEntity(ship);
 		server.playSound(null, x, sea, z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.NEUTRAL, 3.0F, 0.6F);
 		server.playSound(null, x, sea, z, SoundEvents.ANVIL_LAND, SoundSource.NEUTRAL, 2.0F, 0.5F);
@@ -74,6 +85,7 @@ public class ShipItem extends Item {
 			out.accept(Component.translatable("tooltip.militarymod.ship_" + type.key() + "_hint1").withStyle(ChatFormatting.GRAY));
 			out.accept(Component.translatable("tooltip.militarymod.ship_" + type.key() + "_hint2").withStyle(ChatFormatting.GRAY));
 			out.accept(Component.translatable("tooltip.militarymod.ship_hint3").withStyle(ChatFormatting.DARK_GRAY));
+			out.accept(Component.translatable("tooltip.militarymod.ship_hint4").withStyle(ChatFormatting.DARK_GRAY));
 		});
 	}
 }

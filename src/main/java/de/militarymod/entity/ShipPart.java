@@ -110,8 +110,15 @@ public class ShipPart extends Entity {
 
 	@Override
 	public void tick() {
+		if (this.level().isClientSide()) {
+			// the client binds the box to its ship as soon as both exist, so that the box gets its real size
+			if (this.piece == null && ship() != null) {
+				place();
+			}
+			return;
+		}
 		// the ship moves its parts; a part whose ship is gone goes with it
-		if (!this.level().isClientSide() && (ship == null || ship.isRemoved())) {
+		if (ship == null || ship.isRemoved()) {
 			this.discard();
 		}
 	}
