@@ -120,6 +120,10 @@ public class DroneEntity extends Mob {
 	private float inYaw;
 	private float inPitch;
 	private int inKeys;
+	/** Analog stick input of a radio ({@code -1..1}, added to the keys): forward, to the left and up. */
+	private float inFwd;
+	private float inStrafe;
+	private float inUp;
 	/** One-shot keys (fire, exit) stay pending until a tick has seen them, however many packets arrive in between. */
 	private int latched;
 	private long inputTick;
@@ -255,14 +259,21 @@ public class DroneEntity extends Mob {
 
 	// ------------------------------------------------------------------ control link (server)
 
-	/** The pilot's stick input; ignored from anyone who does not fly this drone. */
-	public void applyInput(ServerPlayer player, float yaw, float pitch, int keys) {
-		if (!player.getUUID().equals(pilot) || !Float.isFinite(yaw) || !Float.isFinite(pitch)) {
+	/**
+	 * The pilot's stick input; ignored from anyone who does not fly this drone. {@code fwd}, {@code strafe} (positive =
+	 * left) and {@code up} come from an analog radio and add to the keys; the keyboard sends zeros.
+	 */
+	public void applyInput(ServerPlayer player, float yaw, float pitch, int keys, float fwd, float strafe, float up) {
+		if (!player.getUUID().equals(pilot) || !Float.isFinite(yaw) || !Float.isFinite(pitch)
+			|| !Float.isFinite(fwd) || !Float.isFinite(strafe) || !Float.isFinite(up)) {
 			return;
 		}
 		this.inYaw = yaw;
 		this.inPitch = Mth.clamp(pitch, -90.0F, 90.0F);
 		this.inKeys = keys;
+		this.inFwd = Mth.clamp(fwd, -1.0F, 1.0F);
+		this.inStrafe = Mth.clamp(strafe, -1.0F, 1.0F);
+		this.inUp = Mth.clamp(up, -1.0F, 1.0F);
 		this.latched |= keys & (KEY_FIRE | KEY_EXIT);
 		this.inputTick = this.level().getGameTime();
 		if (has(keys, KEY_EXIT) && !(this.level() instanceof ServerLevel l && l.isPositionEntityTicking(this.blockPosition()))) {
@@ -280,6 +291,9 @@ public class DroneEntity extends Mob {
 		this.pilotHealth = player.getHealth();
 		this.inputTick = this.level().getGameTime();
 		this.inKeys = 0;
+		this.inFwd = 0.0F;
+		this.inStrafe = 0.0F;
+		this.inUp = 0.0F;
 		this.latched = 0;
 		this.inYaw = this.getYRot();
 		this.inPitch = falcon() ? this.getXRot() : 0.0F;
@@ -306,6 +320,9 @@ public class DroneEntity extends Mob {
 		}
 		pilot = null;
 		inKeys = 0;
+		inFwd = 0.0F;
+		inStrafe = 0.0F;
+		inUp = 0.0F;
 		latched = 0;
 		this.entityData.set(DATA_PILOTED, false);
 		if (player != null) {
@@ -371,9 +388,9 @@ public class DroneEntity extends Mob {
 	// ------------------------------------------------------------------ flight (server)
 
 	private Vec3 wish(int keys) {
-		double f = (has(keys, KEY_FORWARD) ? 1 : 0) - (has(keys, KEY_BACK) ? 1 : 0);
-		double s = (has(keys, KEY_LEFT) ? 1 : 0) - (has(keys, KEY_RIGHT) ? 1 : 0);
-		double u = (has(keys, KEY_UP) ? 1 : 0) - (has(keys, KEY_DOWN) ? 1 : 0);
+		double f = Mth.clamp((has(keys, KEY_FORWARD) ? 1 : 0) - (has(keys, KEY_BACK) ? 1 : 0) + inFwd, -1.0, 1.0);
+		double s = Mth.clamp((has(keys, KEY_LEFT) ? 1 : 0) - (has(keys, KEY_RIGHT) ? 1 : 0) + inStrafe, -1.0, 1.0);
+		double u = Mth.clamp((has(keys, KEY_UP) ? 1 : 0) - (has(keys, KEY_DOWN) ? 1 : 0) + inUp, -1.0, 1.0);
 		double yaw = Math.toRadians(inYaw);
 		Vec3 forward = kamikaze() ? Vec3.directionFromRotation(inPitch, inYaw) : new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
 		Vec3 left = new Vec3(Math.cos(yaw), 0.0, Math.sin(yaw));
@@ -443,7 +460,9 @@ public class DroneEntity extends Mob {
 		} else if (pilot != null) {
 			wantYaw = inYaw;
 			wantPitch = Mth.clamp(inPitch, -85.0F, 85.0F);
-			target = has(inKeys, KEY_FORWARD) || has(inKeys, KEY_BOOST) ? FALCON_BOOST : has(inKeys, KEY_BACK) ? FALCON_BRAKE : FALCON_CRUISE;
+			// W or sprint boost, S brakes; a radio's throttle blends between brake, cruise and boost
+			double throttle = falconThrottle();
+			target = throttle >= 0.0 ? Mth.lerp(throttle, FALCON_CRUISE, FALCON_BOOST) : Mth.lerp(-throttle, FALCON_CRUISE, FALCON_BRAKE);
 		} else {
 			loiter = true;
 			target = FALCON_LOITER;
@@ -471,6 +490,12 @@ public class DroneEntity extends Mob {
 			&& (this.horizontalCollision || this.verticalCollision)) {
 			detonate(level);
 		}
+	}
+
+	/** Falcon: -1 (brake) to 1 (boost), from the keys and the radio's throttle. */
+	private double falconThrottle() {
+		double k = has(inKeys, KEY_FORWARD) || has(inKeys, KEY_BOOST) ? 1.0 : has(inKeys, KEY_BACK) ? -1.0 : 0.0;
+		return Mth.clamp(k + inFwd, -1.0, 1.0);
 	}
 
 	/** Pitch that keeps a circling falcon between 10 and 40 blocks above the ground. */
@@ -505,7 +530,7 @@ public class DroneEntity extends Mob {
 	private void serverTick(ServerLevel level) {
 		int battery = battery();
 		if (battery > 0) {
-			battery -= pilot != null && (has(inKeys, KEY_BOOST) || falcon() && has(inKeys, KEY_FORWARD)) ? 2 : 1;
+			battery -= pilot != null && (has(inKeys, KEY_BOOST) || falcon() && falconThrottle() > 0.5) ? 2 : 1;
 			this.entityData.set(DATA_BATTERY, Math.max(0, battery));
 		}
 		if (markCooldown > 0) {
@@ -568,7 +593,7 @@ public class DroneEntity extends Mob {
 		if (launchTicks > 0) {
 			level.sendParticles(ParticleTypes.FLAME, back.x, back.y, back.z, 4, 0.08, 0.08, 0.08, 0.03);
 			level.sendParticles(ParticleTypes.LARGE_SMOKE, back.x, back.y, back.z, 2, 0.1, 0.1, 0.1, 0.01);
-		} else if (pilot != null && has(inKeys, KEY_FORWARD) && battery() > 0) {
+		} else if (pilot != null && falconThrottle() > 0.5 && battery() > 0) {
 			level.sendParticles(ParticleTypes.FLAME, back.x, back.y, back.z, 1, 0.04, 0.04, 0.04, 0.01);
 		}
 		if (this.tickCount % 6 == 0 && battery() > 0) {

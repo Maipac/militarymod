@@ -26,7 +26,8 @@ import v16  # warships
 import v17  # convoy vehicles
 import v18  # attack helicopter
 import v19  # falcon loitering drone
-OTHER += v15.ITEMS + v16.ITEMS + v17.ITEMS + v18.ITEMS + v19.ITEMS
+import v20  # USB radio control (texts only)
+OTHER += v15.ITEMS + v16.ITEMS + v17.ITEMS + v18.ITEMS + v19.ITEMS + v20.ITEMS
 
 # --- models
 write(f'assets/{NS}/models/item/gun.json', {
@@ -386,9 +387,11 @@ extra.update(v16.EXTRA)
 names.update(v17.NAMES)
 names.update(v18.NAMES)
 names.update(v19.NAMES)
+names.update(v20.NAMES)
 extra.update(v17.EXTRA)
 extra.update(v18.EXTRA)
 extra.update(v19.EXTRA)
+extra.update(v20.EXTRA)
 en, de = {}, {}
 for k, (e, d) in names.items():
     en[f'item.{NS}.{k}'] = e
@@ -656,4 +659,5 @@ v16.recipes(shaped, shapeless)
 v17.recipes(shaped, shapeless)
 v18.recipes(shaped, shapeless)
 v19.recipes(shaped, shapeless)
+v20.recipes(shaped, shapeless)
 print('ok')
