@@ -311,6 +311,16 @@ public class MilitaryModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(ThreatWarning::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(StrikeRadar::tick);
 
+		// G on foot: into the room below the deck of the ship next to you, and out of it again.
+		ClientTickEvents.START_CLIENT_TICK.register(client -> {
+			if (client.player == null || client.player.getVehicle() != null || client.gui.screen() != null) {
+				return;
+			}
+			while (gunshipSeatKey.consumeClick()) {
+				ClientPlayNetworking.send(new ModNetworking.ShipInteriorPayload());
+			}
+		});
+
 		// Warships: left click fires the weapon of the station (the flak gun keeps firing while the button is held),
 		// V switches (missile / aircraft type), G changes the destroyer's station, X the air-defence mode.
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
@@ -336,7 +346,10 @@ public class MilitaryModClient implements ClientModInitializer {
 				ClientPlayNetworking.send(new ModNetworking.ShipControlPayload(de.militarymod.entity.ShipEntity.ACTION_SECONDARY));
 			}
 			while (gunshipSeatKey.consumeClick()) {
-				if (destroyer) {
+				if (client.hasShiftDown()) {
+					// Shift + G: down into the room below the deck
+					ClientPlayNetworking.send(new ModNetworking.ShipInteriorPayload());
+				} else if (destroyer) {
 					ClientPlayNetworking.send(new ModNetworking.ShipControlPayload(de.militarymod.entity.ShipEntity.ACTION_SEAT));
 				}
 			}
