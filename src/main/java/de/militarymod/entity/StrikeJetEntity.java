@@ -163,6 +163,26 @@ public class StrikeJetEntity extends FighterJetEntity {
 		}
 	}
 
+	@Override
+	public int aiOrdnance() {
+		return missiles();
+	}
+
+	/** A soldier at the controls fires a cruise missile at a point or creature (no queue: one at a time). */
+	@Override
+	public boolean aiMissile(ServerLevel level, SoldierEntity pilot, Vec3 point, int entityId) {
+		if (missiles() <= 0 || launchCooldown > 0 || this.onGround() || groundBelow(2)) {
+			return false;
+		}
+		double d = Math.sqrt(Mth.square(point.x - this.getX()) + Mth.square(point.z - this.getZ()));
+		if (d < MIN_TARGET_RANGE || d > MAX_TARGET_RANGE) {
+			return false;
+		}
+		launch(level, new Strike(entityId, point), null);
+		launchCooldown = LAUNCH_INTERVAL;
+		return true;
+	}
+
 	private void launch(ServerLevel level, Strike strike, @Nullable ServerPlayer pilot) {
 		int left = missiles();
 		this.entityData.set(DATA_MISSILES, left - 1);

@@ -1398,6 +1398,9 @@ public class ShipEntity extends Mob {
 			if (p instanceof Player player && (player.getUUID().equals(owner) || this.getPassengers().contains(player) || Teams.isFriend(mine, player))) {
 				return true;
 			}
+			if (p instanceof SoldierEntity soldier && (owner != null && owner.equals(soldier.owner()) || Teams.isFriend(mine, soldier))) {
+				return true;
+			}
 		}
 		return false;
 	}

@@ -13,6 +13,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -232,11 +233,41 @@ public class HeavyBomberEntity extends FighterJetEntity {
 		}
 	}
 
-	private void release(ServerLevel level, Player pilot, int interval) {
+	@Override
+	public boolean aiHasCannon() {
+		return false;
+	}
+
+	@Override
+	public int aiOrdnance() {
+		return total();
+	}
+
+	@Override
+	public int aiBombsLeft() {
+		return total();
+	}
+
+	/** A soldier at the controls drops a bomb from the bay (the kind that is left, giant bombs first). */
+	@Override
+	public boolean aiBomb(ServerLevel level, SoldierEntity pilot) {
+		if (dropCooldown > 0 || total() <= 0 || this.onGround() || groundBelow(2)) {
+			return false;
+		}
+		int kind = count(GIANT) > 0 ? GIANT : count(INCENDIARY) > 0 ? INCENDIARY : BUNKER;
+		this.entityData.set(DATA_SELECTED, kind);
+		release(level, pilot, CARPET_INTERVAL[kind]);
+		return true;
+	}
+
+	private void release(ServerLevel level, LivingEntity pilot, int interval) {
 		int kind = selected();
+		Player human = pilot instanceof Player p ? p : null;
 		if (total() <= 0) {
 			dropCooldown = 20;
-			pilot.sendOverlayMessage(Component.translatable("message.militarymod.bomber_empty").withStyle(ChatFormatting.RED));
+			if (human != null) {
+				human.sendOverlayMessage(Component.translatable("message.militarymod.bomber_empty").withStyle(ChatFormatting.RED));
+			}
 			return;
 		}
 		if (count(kind) <= 0) {
@@ -246,15 +277,19 @@ public class HeavyBomberEntity extends FighterJetEntity {
 				if (count(other) > 0) {
 					kind = other;
 					this.entityData.set(DATA_SELECTED, kind);
-					pilot.sendOverlayMessage(Component.translatable("message.militarymod.bomber_switched", Component.translatable("item.militarymod." + BOMB_NAMES[kind]))
-						.withStyle(ChatFormatting.YELLOW));
+					if (human != null) {
+						human.sendOverlayMessage(Component.translatable("message.militarymod.bomber_switched", Component.translatable("item.militarymod." + BOMB_NAMES[kind]))
+							.withStyle(ChatFormatting.YELLOW));
+					}
 					break;
 				}
 			}
 		}
 		if (this.onGround() || groundBelow(2)) {
 			dropCooldown = 20;
-			pilot.sendOverlayMessage(Component.translatable("message.militarymod.jet_bomb_ground").withStyle(ChatFormatting.RED));
+			if (human != null) {
+				human.sendOverlayMessage(Component.translatable("message.militarymod.jet_bomb_ground").withStyle(ChatFormatting.RED));
+			}
 			return;
 		}
 		this.entityData.set(data(kind), count(kind) - 1);
@@ -265,8 +300,10 @@ public class HeavyBomberEntity extends FighterJetEntity {
 		level.addFreshEntity(bomb);
 		level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 2.0F, 0.4F);
 		level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.0F, 0.3F);
-		pilot.sendOverlayMessage(Component.translatable("message.militarymod.bomber_away", Component.translatable("item.militarymod." + BOMB_NAMES[kind]), total())
-			.withStyle(ChatFormatting.YELLOW));
+		if (human != null) {
+			human.sendOverlayMessage(Component.translatable("message.militarymod.bomber_away", Component.translatable("item.militarymod." + BOMB_NAMES[kind]), total())
+				.withStyle(ChatFormatting.YELLOW));
+		}
 	}
 
 	private static final String[] BOMB_NAMES = {"giant_bomb", "incendiary_bomb", "bunker_buster"};
