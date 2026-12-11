@@ -1,9 +1,9 @@
 package de.militarymod.client;
 
+import de.militarymod.ModSounds;
 import de.militarymod.entity.GunshipEntity;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 
@@ -13,12 +13,12 @@ public class GunshipSoundInstance extends AbstractTickableSoundInstance {
 	private int quiet;
 
 	public GunshipSoundInstance(GunshipEntity ship) {
-		super(SoundEvents.ELYTRA_FLYING, SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
+		super(ModSounds.GUNSHIP_ENGINE_LOOP, SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
 		this.ship = ship;
 		this.looping = true;
 		this.delay = 0;
 		this.volume = 0.1F;
-		this.pitch = 0.4F;
+		this.pitch = 0.75F;
 		this.x = ship.getX();
 		this.y = ship.getY();
 		this.z = ship.getZ();
@@ -50,6 +50,6 @@ public class GunshipSoundInstance extends AbstractTickableSoundInstance {
 			quiet = 0;
 		}
 		this.volume = Mth.clamp(0.6F + throttle * 1.6F, 0.0F, 2.4F);
-		this.pitch = Mth.clamp(0.32F + throttle * 0.2F, 0.3F, 0.6F);
+		this.pitch = Mth.clamp(0.75F + throttle * 0.45F, 0.7F, 1.25F);
 	}
 }

@@ -302,6 +302,10 @@ python3 tools/gen_textures.py
 python3 tools/gen_resources.py
 ```
 
+Die Soundeffekte (Drohnen, Triebwerke, Booster, Funk-Warntöne) sind selbst synthetisiert, nichts ist aufgenommen oder
+fremd lizenziert. Sie entstehen mit `python3 tools/gen_sounds.py` (braucht numpy und ffmpeg mit libvorbis) und
+stehen unter derselben MIT-Lizenz wie die Mod; Details in [docs/SOUNDS.md](docs/SOUNDS.md).
+
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE).
