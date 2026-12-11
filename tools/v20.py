@@ -10,6 +10,9 @@ EXTRA = {
     'key.militarymod.controller': ('Drone radio: calibration', 'Drohnen-Funke: Kalibrierung'),
     # --- HUD
     'hud.militarymod.drone.radio': ('USB radio active', 'USB-Funke aktiv'),
+    'hud.militarymod.drone.radio_centered': ('USB radio active - middle of the sticks re-measured', 'USB-Funke aktiv - Mitte der Knüppel neu gemessen'),
+    'hud.militarymod.drone.radio_gas_mid': ('USB radio: bring the throttle stick to the middle first', 'USB-Funke: Gas-Knüppel erst in die Mitte bringen'),
+    'hud.militarymod.drone.radio_gas_low': ('USB radio: push the throttle stick all the way down first', 'USB-Funke: Gas-Knüppel erst ganz nach unten'),
     'hud.militarymod.drone.radio_calibrate': ('USB radio found - %s: calibrate', 'USB-Funke gefunden - %s: kalibrieren'),
     # --- screen: general
     C + 'title': ('USB radio (Modelcraft RC flight simulator) - calibration', 'USB-Funke (Modelcraft RC-Flugsimulator) - Kalibrierung'),
@@ -68,6 +71,8 @@ EXTRA = {
     C + 'dead': ('Dead zone: %s %%', 'Totzone: %s %%'),
     C + 'expo': ('Expo: %s %%', 'Expo: %s %%'),
     C + 'rate': ('Rate: %s %%', 'Tempo: %s %%'),
+    C + 'set_center': ('Set middle', 'Mitte setzen'),
+    C + 'center_set': ('Middle set!', 'Mitte gesetzt!'),
     C + 'recalibrate': ('Calibrate again', 'Neu kalibrieren'),
     C + 'test_hint': ('Test: throttle up, elevator forward, stick right = bar to the RIGHT. Wrong way? Press Normal to invert.',
         'Test: Gas hoch, Höhenruder vor, Knüppel rechts = Balken nach RECHTS. Falsch herum? Auf „Normal“ klicken.'),

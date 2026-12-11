@@ -713,6 +713,9 @@
   "hud.militarymod.drone.keys_falcon": "Left-click: detonate · %s: back to your body (the falcon circles)",
   "key.militarymod.controller": "Drone radio: calibration",
   "hud.militarymod.drone.radio": "USB radio active",
+  "hud.militarymod.drone.radio_centered": "USB radio active - middle of the sticks re-measured",
+  "hud.militarymod.drone.radio_gas_mid": "USB radio: bring the throttle stick to the middle first",
+  "hud.militarymod.drone.radio_gas_low": "USB radio: push the throttle stick all the way down first",
   "hud.militarymod.drone.radio_calibrate": "USB radio found - %s: calibrate",
   "screen.militarymod.controller.title": "USB radio (Modelcraft RC flight simulator) - calibration",
   "screen.militarymod.controller.device": "Device: %s (%s axes)",
@@ -761,6 +764,8 @@
   "screen.militarymod.controller.dead": "Dead zone: %s %%",
   "screen.militarymod.controller.expo": "Expo: %s %%",
   "screen.militarymod.controller.rate": "Rate: %s %%",
+  "screen.militarymod.controller.set_center": "Set middle",
+  "screen.militarymod.controller.center_set": "Middle set!",
   "screen.militarymod.controller.recalibrate": "Calibrate again",
   "screen.militarymod.controller.test_hint": "Test: throttle up, elevator forward, stick right = bar to the RIGHT. Wrong way? Press Normal to invert."
 }

@@ -14,6 +14,11 @@ import net.minecraft.util.Mth;
  * rudder turn, elevator tilts the nose.</li>
  * </ul>
  * The CH6 switch fires: it marks a target (reconnaissance) or sets the warhead off.
+ * <p>
+ * The throttle stick does not spring back, so it rests wherever it was left, mostly at the bottom. A drone that
+ * obeyed it from the first moment would sink or race away without a touch. So the throttle is <b>locked</b> at the
+ * start of every link: the reconnaissance drone and the falcon ignore it until it has been in the middle third once,
+ * the kamikaze drone until it has been at the bottom once.
  */
 public final class DroneControl {
 	/** Everything the server and the camera need from the radio for one tick. */
@@ -33,20 +38,30 @@ public final class DroneControl {
 	private static final float FALCON_PITCH = 3.0F;
 	/** The most the falcon's nose may be asked to turn per tick: it turns at least 5.5 degrees per tick at top speed. */
 	private static final float FALCON_MAX_TURN = 5.0F;
-	private static final float CAMERA_RANGE = 80.0F;
-
-	private static float lastCamera = Float.NaN;
+	private static final CameraKnob KNOB = new CameraKnob();
+	private static final Throttle THROTTLE = new Throttle();
 
 	private DroneControl() {}
 
-	/** A new link: the knob only counts once it has been turned. */
+	/** A new link: the knob only counts once it has been turned, and the throttle is locked. */
 	public static void reset() {
-		lastCamera = Float.NaN;
+		KNOB.reset();
+		THROTTLE.reset();
+	}
+
+	/** Is the throttle still locked (so that the HUD can say what to do)? */
+	public static boolean throttleLocked() {
+		return THROTTLE.locked();
+	}
+
+	/** The word of the HUD hint for the locked throttle: where the stick has to go. */
+	public static String unlockHint(DroneEntity drone) {
+		return drone.kamikaze() ? "hud.militarymod.drone.radio_gas_low" : "hud.militarymod.drone.radio_gas_mid";
 	}
 
 	public static Command command(DroneEntity drone) {
 		float sens = ControllerInput.calibration().sensitivity;
-		float throttle = ControllerInput.value(Channel.THROTTLE);
+		float throttle = THROTTLE.use(drone.kamikaze(), ControllerInput.value(Channel.THROTTLE));
 		float yaw = ControllerInput.value(Channel.YAW);
 		float pitch = ControllerInput.value(Channel.PITCH);
 		float roll = ControllerInput.value(Channel.ROLL);
@@ -57,24 +72,13 @@ public final class DroneControl {
 		if (drone.kamikaze()) {
 			return new Command((throttle + 1.0F) / 2.0F, -roll, 0.0F, yaw * KAMIKAZE_TURN * sens, pitch * KAMIKAZE_PITCH * sens, Float.NaN);
 		}
-		return new Command(pitch, -roll, throttle, yaw * RECON_TURN * sens, 0.0F, cameraPitch());
+		return new Command(pitch, -roll, Throttle.hover(throttle), yaw * RECON_TURN * sens, 0.0F, cameraPitch());
 	}
 
-	/** The CH5 knob sets the camera angle, but only while it is being turned, so the mouse still works. */
 	private static float cameraPitch() {
 		if (!ControllerInput.calibration().assigned(Channel.CAMERA)) {
 			return Float.NaN;
 		}
-		float v = ControllerInput.value(Channel.CAMERA);
-		if (Float.isNaN(lastCamera)) {
-			lastCamera = v;
-			return Float.NaN;
-		}
-		if (Math.abs(v - lastCamera) < 0.004F) {
-			return Float.NaN;
-		}
-		lastCamera = v;
-		// clockwise looks up
-		return -v * CAMERA_RANGE;
+		return KNOB.pitch(ControllerInput.value(Channel.CAMERA));
 	}
 }

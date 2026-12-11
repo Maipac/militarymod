@@ -25,6 +25,8 @@ public class ControllerScreen extends Screen {
 	private Button next;
 	private Button skip;
 	private Button otherDevice;
+	private Button centerButton;
+	private long centerSetAt;
 	private final Map<Channel, Button> invertButtons = new EnumMap<>(Channel.class);
 
 	public ControllerScreen() {
@@ -48,6 +50,7 @@ public class ControllerScreen extends Screen {
 		invertButtons.clear();
 		next = null;
 		skip = null;
+		centerButton = null;
 		if (working == null) {
 			working = ControllerInput.calibration().copy();
 			if (!working.ready()) {
@@ -89,11 +92,16 @@ public class ControllerScreen extends Screen {
 		this.addRenderableWidget(cycle("dead", w3, left + 8, y, Calibration.DEADZONES, () -> working.deadzone, v -> working.deadzone = v));
 		this.addRenderableWidget(cycle("expo", w3, left + 8 + w3 + 4, y, Calibration.EXPOS, () -> working.expo, v -> working.expo = v));
 		this.addRenderableWidget(cycle("rate", w3, left + 8 + 2 * (w3 + 4), y, Calibration.SENSITIVITIES, () -> working.sensitivity, v -> working.sensitivity = v));
-		int w2 = (W - 16 - 4) / 2;
+		centerButton = this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.controller.set_center"), b -> {
+			// the sticks rest where they are: that is their middle
+			ControllerInput.captureCenter(working);
+			centerSetAt = System.currentTimeMillis();
+			commit();
+		}).bounds(left + 8, top + H - 26, w3, 20).build());
 		this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.controller.recalibrate"), b -> startWizard(null))
-			.bounds(left + 8, top + H - 26, w2, 20).build());
+			.bounds(left + 8 + w3 + 4, top + H - 26, w3, 20).build());
 		this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> this.onClose())
-			.bounds(left + 8 + w2 + 4, top + H - 26, w2, 20).build());
+			.bounds(left + 8 + 2 * (w3 + 4), top + H - 26, w3, 20).build());
 	}
 
 	private Component invertLabel(Channel c) {
@@ -300,6 +308,10 @@ public class ControllerScreen extends Screen {
 			if (invert != null) {
 				invert.active = on;
 			}
+		}
+		if (centerButton != null) {
+			boolean justSet = System.currentTimeMillis() - centerSetAt < 1500L;
+			centerButton.setMessage(Component.translatable(justSet ? "screen.militarymod.controller.center_set" : "screen.militarymod.controller.set_center"));
 		}
 		int hintY = top + 44 + Channel.values().length * ROW + 28;
 		int lines = 0;
