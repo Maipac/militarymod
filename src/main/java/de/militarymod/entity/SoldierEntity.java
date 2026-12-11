@@ -156,6 +156,7 @@ public class SoldierEntity extends PathfinderMob {
 	private static final double FOLLOW_TELEPORT = 48.0;
 	private static final double ASSAULT_ARRIVED = 6.0;
 	private static final int HEAL_COOLDOWN = 50;
+	private static final int PATROL_STUCK_TICKS = 60;
 
 	private static final EntityDataAccessor<Integer> DATA_TEAM = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_ROLE = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
@@ -170,12 +171,18 @@ public class SoldierEntity extends PathfinderMob {
 	private @Nullable UUID focus;
 	/** Garrison of a world-generated outpost: also fights players without a team (only its own team is spared). */
 	private boolean garrison;
+	/** Member of a roaming enemy patrol (see {@link PatrolSpawner}): the patrol shares one seed so that it waits and walks together. */
+	private boolean patrol;
+	private long squad;
 
 	private int targetTimer;
 	private int shootCooldown;
 	private int burstLeft;
 	private int healCooldown;
 	private int patrolWait;
+	/** Walking to a waypoint without getting anywhere (cliff, pit, tree): give up on that waypoint. */
+	private int patrolStuckTimer = PATROL_STUCK_TICKS;
+	private Vec3 patrolStuckPos = Vec3.ZERO;
 	private int repathTimer;
 	private int lookTimer;
 	private int revengeId = -1;
@@ -288,6 +295,16 @@ public class SoldierEntity extends PathfinderMob {
 
 	public void setGarrison(boolean garrison) {
 		this.garrison = garrison;
+	}
+
+	public boolean isPatrol() {
+		return patrol;
+	}
+
+	/** Makes the soldier a member of a roaming patrol: it vanishes when no player is near, and drops ammunition when a player kills it. */
+	public void setPatrol(long squad) {
+		this.patrol = true;
+		this.squad = squad;
 	}
 
 	/** Sets team and role, equips the weapon and renames the soldier after them. */
@@ -417,15 +434,21 @@ public class SoldierEntity extends PathfinderMob {
 			return false; // no friendly fire
 		}
 		boolean hurt = super.hurtServer(level, source, damage);
-		if (hurt && attacker instanceof LivingEntity living && living != this && !isFriend(living)
-			&& !(living instanceof Player p && (p.isCreative() || p.isSpectator()))) {
-			revengeId = living.getId();
-			revengeUntil = level.getGameTime() + 200;
-			if (getTarget() == null) {
-				setTarget(living);
-			}
+		if (hurt && attacker instanceof LivingEntity living) {
+			provoke(level, living);
 		}
 		return hurt;
+	}
+
+	/** Someone hit the soldier (or the vehicle it rides in): answer with fire. */
+	public void provoke(ServerLevel level, LivingEntity attacker) {
+		if (attacker != this && !isFriend(attacker) && !(attacker instanceof Player p && (p.isCreative() || p.isSpectator()))) {
+			revengeId = attacker.getId();
+			revengeUntil = level.getGameTime() + 200;
+			if (getTarget() == null) {
+				setTarget(attacker);
+			}
+		}
 	}
 
 	// ------------------------------------------------------------------ brain
@@ -455,6 +478,10 @@ public class SoldierEntity extends PathfinderMob {
 	}
 
 	private void think(ServerLevel level) {
+		if (patrol && this.tickCount % 100 == 0 && level.getNearestPlayer(this, PatrolSpawner.DESPAWN_DISTANCE) == null) {
+			this.discard(); // nobody is around to see this patrol any more
+			return;
+		}
 		if (--targetTimer <= 0) {
 			targetTimer = 8 + this.random.nextInt(5);
 			acquireTarget(level);
@@ -473,6 +500,10 @@ public class SoldierEntity extends PathfinderMob {
 			setTarget(null);
 			target = null;
 		}
+		if (target != null) {
+			patrolStuckTimer = PATROL_STUCK_TICKS;
+			patrolStuckPos = this.position();
+		}
 		boolean seen = target != null && canSee(level, target);
 		boolean aiming = target != null && seen;
 		if (aiming != this.entityData.get(DATA_AIMING)) {
@@ -480,6 +511,14 @@ public class SoldierEntity extends PathfinderMob {
 		}
 		if (target != null) {
 			this.getLookControl().setLookAt(target, 40.0F, 40.0F);
+		}
+
+		if (this.isPassenger()) {
+			// rides along: only shoots (the vehicle drives and turns towards the foe)
+			if (target != null && seen) {
+				tryShoot(level, target, false);
+			}
+			return;
 		}
 
 		if (role() == Role.MEDIC && (target == null || !seen) && medicTick(level)) {
@@ -531,11 +570,15 @@ public class SoldierEntity extends PathfinderMob {
 				Vec3 c = Vec3.atBottomCenterOf(wp);
 				double dx = c.x - this.getX();
 				double dz = c.z - this.getZ();
-				if (dx * dx + dz * dz < 2.5 * 2.5 && Math.abs(c.y - this.getY()) < 3.0) {
+				double reached = patrol ? 3.5 : 2.5;
+				if (dx * dx + dz * dz < reached * reached && Math.abs(c.y - this.getY()) < 3.0) {
 					this.getNavigation().stop();
+					patrolStuckTimer = PATROL_STUCK_TICKS;
+					patrolStuckPos = this.position();
 					if (route.size() > 1) {
 						if (patrolWait <= 0) {
-							patrolWait = 50 + this.random.nextInt(30);
+							// a patrol stops for a moment, all of it for the same time
+							patrolWait = patrol ? 20 + (int) Math.floorMod(squad + routeIndex * 31L, 25L) : 50 + this.random.nextInt(30);
 						} else if (--patrolWait <= 0) {
 							routeIndex = (routeIndex + 1) % route.size();
 						}
@@ -544,6 +587,14 @@ public class SoldierEntity extends PathfinderMob {
 					return false;
 				}
 				goTo(c, 0.9);
+				if (--patrolStuckTimer <= 0) {
+					patrolStuckTimer = PATROL_STUCK_TICKS;
+					if (route.size() > 1 && this.position().distanceToSqr(patrolStuckPos) < 2.25) {
+						routeIndex = (routeIndex + 1) % route.size(); // cannot get there: try the next waypoint
+						this.getNavigation().stop();
+					}
+					patrolStuckPos = this.position();
+				}
 				return true;
 			}
 			case GUARD, ASSAULT -> {
@@ -740,6 +791,15 @@ public class SoldierEntity extends PathfinderMob {
 	}
 
 	@Override
+	protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer) {
+		super.dropCustomDeathLoot(level, source, killedByPlayer);
+		if (patrol && killedByPlayer) {
+			// the spoils of a patrol: a few rifle rounds
+			this.spawnAtLocation(level, new ItemStack(ModItems.BULLET_556, 3 + this.random.nextInt(6)));
+		}
+	}
+
+	@Override
 	public boolean removeWhenFarAway(double distSqr) {
 		return false;
 	}
@@ -764,6 +824,8 @@ public class SoldierEntity extends PathfinderMob {
 		}
 		output.putInt("Radius", radius);
 		output.putBoolean("Garrison", garrison);
+		output.putBoolean("Patrol", patrol);
+		output.putLong("Squad", squad);
 		output.store("Route", BlockPos.CODEC.listOf(), List.copyOf(route));
 		output.putInt("RouteIndex", routeIndex);
 	}
@@ -781,6 +843,8 @@ public class SoldierEntity extends PathfinderMob {
 		anchor = input.read("Anchor", BlockPos.CODEC).orElse(null);
 		radius = input.getIntOr("Radius", DEFAULT_GUARD_RADIUS);
 		garrison = input.getBooleanOr("Garrison", false);
+		patrol = input.getBooleanOr("Patrol", false);
+		squad = input.getLongOr("Squad", 0L);
 		route.clear();
 		input.read("Route", BlockPos.CODEC.listOf()).ifPresent(route::addAll);
 		routeIndex = input.getIntOr("RouteIndex", 0);
