@@ -28,6 +28,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 
@@ -130,9 +131,22 @@ public class MilitaryModClient implements ClientModInitializer {
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.SAM_SITE_ENTITY, SamSiteRenderer::new);
 
 		FighterJetEntity.clientCrashReporter = () -> ClientPlayNetworking.send(new ModNetworking.JetControlPayload(ModNetworking.JET_CRASH));
-		FighterJetEntity.clientSoundStarter = jet -> Minecraft.getInstance().getSoundManager().play(new JetSoundInstance(jet));
-		de.militarymod.entity.GunshipEntity.clientSoundStarter = ship -> Minecraft.getInstance().getSoundManager().play(new GunshipSoundInstance(ship));
-		de.militarymod.entity.AttackHelicopterEntity.clientSoundStarter = heli -> Minecraft.getInstance().getSoundManager().play(new HelicopterSoundInstance(heli));
+		// (a loop that the sound engine skips because the aircraft is too far away is tried again on the next tick)
+		FighterJetEntity.clientSoundStarter = jet -> {
+			if (Minecraft.getInstance().getSoundManager().play(new JetSoundInstance(jet)) == SoundEngine.PlayResult.NOT_STARTED) {
+				jet.soundPlaying = false;
+			}
+		};
+		de.militarymod.entity.GunshipEntity.clientSoundStarter = ship -> {
+			if (Minecraft.getInstance().getSoundManager().play(new GunshipSoundInstance(ship)) == SoundEngine.PlayResult.NOT_STARTED) {
+				ship.soundPlaying = false;
+			}
+		};
+		de.militarymod.entity.AttackHelicopterEntity.clientSoundStarter = heli -> {
+			if (Minecraft.getInstance().getSoundManager().play(new HelicopterSoundInstance(heli)) == SoundEngine.PlayResult.NOT_STARTED) {
+				heli.soundPlaying = false;
+			}
+		};
 
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.OpenConsolePayload.TYPE, (payload, context) ->
 			context.client().gui.setScreen(new CommandCenterScreen(payload)));
@@ -161,6 +175,7 @@ public class MilitaryModClient implements ClientModInitializer {
 		ClientTickEvents.START_CLIENT_TICK.register(ControllerInput::tick);
 		ClientTickEvents.START_CLIENT_TICK.register(DroneClient::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(DroneClient::afterTick);
+		ClientTickEvents.END_CLIENT_TICK.register(DroneSounds::tick);
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
 			// transfer key: the mark of the laser designator goes onto the target memory
 			while (transferKey.consumeClick()) {

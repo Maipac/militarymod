@@ -830,5 +830,21 @@
   "screen.militarymod.radar.point": "Point",
   "screen.militarymod.radar.picked": "Picked: %s (X %s Z %s)",
   "screen.militarymod.radar.pick_hint": "Click a contact or a point on the radar, then copy it onto the target memory",
-  "screen.militarymod.strike_radar.store": "Selection → target memory"
+  "screen.militarymod.strike_radar.store": "Selection → target memory",
+  "subtitles.militarymod.drone_recon": "Drone hums",
+  "subtitles.militarymod.drone_kamikaze": "Kamikaze drone buzzes",
+  "subtitles.militarymod.drone_falcon": "Falcon whistles",
+  "subtitles.militarymod.drone_wind": "Wind rushes",
+  "subtitles.militarymod.jet_engine": "Jet engine roars",
+  "subtitles.militarymod.helicopter_rotor": "Rotor beats",
+  "subtitles.militarymod.gunship_engine": "Gunship engines drone",
+  "subtitles.militarymod.drone_spin_up": "Drone motors start",
+  "subtitles.militarymod.drone_engine_start": "Drone engine starts",
+  "subtitles.militarymod.drone_spin_down": "Drone motors stop",
+  "subtitles.militarymod.falcon_booster": "Booster ignites",
+  "subtitles.militarymod.drone_hit": "Drone hit",
+  "subtitles.militarymod.drone_crash": "Drone crashes",
+  "subtitles.militarymod.drone_link": "Drone radio beeps",
+  "subtitles.militarymod.drone_mark": "Target marked",
+  "subtitles.militarymod.drone_armed": "Warhead armed"
 }
