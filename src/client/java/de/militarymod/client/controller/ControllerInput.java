@@ -64,6 +64,7 @@ public final class ControllerInput {
 		}
 		if (JOY.connected()) {
 			c.device = JOY.name();
+			c.source = JOY.source();
 		}
 		JOY.prefer(c.device);
 		triggerInit = false;
@@ -113,7 +114,7 @@ public final class ControllerInput {
 	 * would creep away by itself.
 	 */
 	private static void trackRest() {
-		if (REST.running() && JOY.connected() && calibration.ready()) {
+		if (REST.running() && JOY.connected() && calibrated()) {
 			REST.add(raw, calibration);
 		}
 	}
@@ -185,7 +186,16 @@ public final class ControllerInput {
 		if (!JOY.connected()) {
 			return Status.NO_DEVICE;
 		}
-		return calibration().ready() ? Status.ACTIVE : Status.NOT_CALIBRATED;
+		return calibrated() ? Status.ACTIVE : Status.NOT_CALIBRATED;
+	}
+
+	/**
+	 * Are all channels assigned, with numbers that fit the way the device is read now? (A calibration made with SDL's
+	 * joystick values does not fit the radio's raw bytes, and the other way round.)
+	 */
+	public static boolean calibrated() {
+		Calibration c = calibration();
+		return c.ready() && (!JOY.connected() || c.source.equals(JOY.source()));
 	}
 
 	public static boolean active() {
@@ -200,6 +210,10 @@ public final class ControllerInput {
 	/** The raw axes of this tick (do not change them). */
 	public static float[] raw() {
 		return raw;
+	}
+
+	public static String source() {
+		return JOY.source();
 	}
 
 	public static String deviceName() {
