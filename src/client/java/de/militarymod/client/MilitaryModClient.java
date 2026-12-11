@@ -90,6 +90,8 @@ public class MilitaryModClient implements ClientModInitializer {
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.ICBM_COMPLEX_ENTITY, IcbmComplexRenderer::new);
 		ModelLayerRegistry.registerModelLayer(TurretModel.LAYER, TurretModel::createLayer);
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.SENTRY_TURRET_ENTITY, TurretRenderer::new);
+		ModelLayerRegistry.registerModelLayer(CramModel.LAYER, CramModel::createLayer);
+		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.CRAM_ENTITY, CramRenderer::new);
 		ModelLayerRegistry.registerModelLayer(RadarDishModel.LAYER, RadarDishModel::createLayer);
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.RADAR_STATION_ENTITY, RadarRenderer::new);
 		ModelLayerRegistry.registerModelLayer(JetModel.LAYER, JetModel::createLayer);
