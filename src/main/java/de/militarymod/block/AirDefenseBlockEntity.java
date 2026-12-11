@@ -6,6 +6,8 @@ import de.militarymod.entity.InterceptorMissile;
 import de.militarymod.entity.LongRangeMissile;
 import de.militarymod.entity.MissileDefenses;
 import de.militarymod.entity.ModEntities;
+import de.militarymod.team.Team;
+import de.militarymod.team.TeamTower;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -31,7 +33,7 @@ import org.jspecify.annotations.Nullable;
  * point lies inside the protected zone, at artillery rockets coming down nearby, and at armed drones that are
  * flown at it (the owner's and the owner's team's own drones are spared).
  */
-public class AirDefenseBlockEntity extends BlockEntity {
+public class AirDefenseBlockEntity extends BlockEntity implements TeamTower {
 	public static final int CAPACITY = 16;
 	/** Missiles aimed inside this horizontal radius are engaged. */
 	public static final int PROTECTED_RADIUS = 100;
@@ -45,6 +47,8 @@ public class AirDefenseBlockEntity extends BlockEntity {
 	private int cooldown;
 	/** Whoever placed the battery; its drones are not shot at. Null for batteries without an owner (world generation, old saves). */
 	private @Nullable UUID owner;
+	/** Fixed side given with the team badge: the battery then spares that team's drones instead of its owner's. Null follows the owner. */
+	private @Nullable Team team;
 	/** Interceptors already sent at each threat (entity id). */
 	private final Map<Integer, Integer> engaged = new HashMap<>();
 
@@ -58,6 +62,22 @@ public class AirDefenseBlockEntity extends BlockEntity {
 
 	public void setOwner(@Nullable UUID owner) {
 		this.owner = owner;
+		this.setChanged();
+	}
+
+	@Override
+	public @Nullable UUID owner() {
+		return owner;
+	}
+
+	@Override
+	public @Nullable Team team() {
+		return team;
+	}
+
+	@Override
+	public void setTeam(@Nullable Team team) {
+		this.team = team;
 		this.setChanged();
 	}
 
@@ -113,7 +133,7 @@ public class AirDefenseBlockEntity extends BlockEntity {
 		}
 		if (threat == null) {
 			// nothing is coming down: an armed drone that is flown at the battery
-			threat = MissileDefenses.pickDrone(server, center, be.engaged, d -> AirTargeting.friendlyDrone(server, be.owner, null, List.of(), d));
+			threat = MissileDefenses.pickDrone(server, center, be.engaged, d -> AirTargeting.friendlyDrone(server, be.sparedOwner(), be.team, List.of(), d));
 		}
 		if (threat == null) {
 			return;
@@ -157,6 +177,9 @@ public class AirDefenseBlockEntity extends BlockEntity {
 		if (owner != null) {
 			output.store("Owner", UUIDUtil.CODEC, owner);
 		}
+		if (team != null) {
+			output.putString("Team", team.getSerializedName());
+		}
 	}
 
 	@Override
@@ -164,5 +187,6 @@ public class AirDefenseBlockEntity extends BlockEntity {
 		super.loadAdditional(input);
 		ammo = input.getIntOr("Interceptors", 0);
 		owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
+		team = Team.byName(input.getStringOr("Team", ""));
 	}
 }
