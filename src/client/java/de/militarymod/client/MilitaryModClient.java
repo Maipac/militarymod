@@ -475,7 +475,7 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 			ThreatWarning.draw(graphics, mc);
 			if (mc.player.getVehicle() instanceof FighterJetEntity lander && !(lander instanceof de.militarymod.entity.HeavyBomberEntity)
-				&& !(lander instanceof de.militarymod.entity.WarthogEntity) || mc.player.getVehicle() instanceof de.militarymod.entity.AttackHelicopterEntity) {
+				|| mc.player.getVehicle() instanceof de.militarymod.entity.AttackHelicopterEntity) {
 				CarrierApproach.draw(graphics, mc, delta.getGameTimeDeltaPartialTick(true));
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.ShipEntity warship) {

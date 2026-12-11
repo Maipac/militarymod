@@ -868,7 +868,7 @@
   "item.militarymod.warthog": "A-10 Warthog",
   "entity.militarymod.warthog": "A-10 Warthog",
   "tooltip.militarymod.warthog.brief": "Erdkampfflugzeug mit Rotationskanone",
-  "tooltip.militarymod.warthog_hint1": "Rechtsklick auf Boden: abstellen · Rechtsklick: einsteigen · braucht eine Piste, landet nicht auf dem Träger",
+  "tooltip.militarymod.warthog_hint1": "Rechtsklick auf Boden (oder Trägerdeck): abstellen · Rechtsklick: einsteigen · langsam genug für den Flugzeugträger",
   "tooltip.militarymod.warthog_hint2": "Langsam, wendig und zäh (160 Rumpf, Handfeuerwaffen kratzen kaum): ein Erdkämpfer, kein Jäger",
   "tooltip.militarymod.warthog_hint3": "Linksklick halten: die Rotationskanone läuft an und feuert dann Salven panzerbrechender Granaten (verbraucht .50 BMG, ein Schuss je Salve)",
   "tooltip.militarymod.warthog_hint4": "Rechtsklick feuert die gewählte Waffe, V wechselt: Raketen (14), Bomben (8, mit Bombenzielgerät), Maverick-Lenkraketen (4) · B Täuschkörper",
@@ -894,5 +894,6 @@
   "hud.militarymod.warthog.no_lock": "Maverick: nichts im Fadenkreuz",
   "hud.militarymod.warthog.no_lock_memory": "Maverick: nichts im Fadenkreuz · Zielspeicher bereit",
   "death.attack.militarymod.cannon": "%1$s wurde von %2$s mit der Bordkanone zersiebt",
-  "death.attack.militarymod.cannon.item": "%1$s wurde von %2$s mit %3$s zersiebt"
+  "death.attack.militarymod.cannon.item": "%1$s wurde von %2$s mit %3$s zersiebt",
+  "hud.militarymod.ship.aircraft.4": "A-10 Warthog"
 }

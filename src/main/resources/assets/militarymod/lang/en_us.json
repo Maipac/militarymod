@@ -868,7 +868,7 @@
   "item.militarymod.warthog": "A-10 Warthog",
   "entity.militarymod.warthog": "A-10 Warthog",
   "tooltip.militarymod.warthog.brief": "Ground attack aircraft with a rotary cannon",
-  "tooltip.militarymod.warthog_hint1": "Right-click on ground to place · right-click to board · needs a runway, does not land on the carrier",
+  "tooltip.militarymod.warthog_hint1": "Right-click on ground (or a carrier deck) to place · right-click to board · slow enough for the aircraft carrier",
   "tooltip.militarymod.warthog_hint2": "Slow, agile and tough (160 hull, small arms barely scratch it): a ground fighter, not an air superiority jet",
   "tooltip.militarymod.warthog_hint3": "Hold left-click: the rotary cannon spins up, then fires bursts of armour-piercing shells (uses .50 BMG, one round per burst)",
   "tooltip.militarymod.warthog_hint4": "Right-click fires the selected weapon, V switches: rockets (14), bombs (8, with bomb sight), Maverick guided missiles (4) · B flares",
@@ -894,5 +894,6 @@
   "hud.militarymod.warthog.no_lock": "Maverick: nothing in the crosshair",
   "hud.militarymod.warthog.no_lock_memory": "Maverick: nothing in the crosshair · target memory ready",
   "death.attack.militarymod.cannon": "%1$s was shredded by %2$s's cannon",
-  "death.attack.militarymod.cannon.item": "%1$s was shredded by %2$s using %3$s"
+  "death.attack.militarymod.cannon.item": "%1$s was shredded by %2$s using %3$s",
+  "hud.militarymod.ship.aircraft.4": "A-10 Warthog"
 }
