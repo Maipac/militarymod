@@ -54,6 +54,8 @@ public class CommandTabletItem extends Item {
 	/** Soldiers within this many blocks of the commander hear the order. */
 	public static final double SQUAD_RANGE = 48.0;
 	public static final double PICK_RANGE = 128.0;
+	/** Pilots that are flying hear the order from this far. */
+	public static final double PILOT_RANGE = 320.0;
 
 	public CommandTabletItem(Properties properties) {
 		super(properties.stacksTo(1));
@@ -176,8 +178,17 @@ public class CommandTabletItem extends Item {
 	/** The commander's soldiers within {@link #SQUAD_RANGE} blocks. */
 	public static List<SoldierEntity> squad(ServerLevel level, Player player) {
 		AABB box = player.getBoundingBox().inflate(SQUAD_RANGE, 24.0, SQUAD_RANGE);
-		return level.getEntitiesOfClass(SoldierEntity.class, box, s -> s.isAlive() && s.canCommand(player)
-			&& (player.isCreative() || Teams.isFriend(s.team(), player)));
+		List<SoldierEntity> squad = new ArrayList<>(level.getEntitiesOfClass(SoldierEntity.class, box, s -> s.isAlive() && s.canCommand(player)
+			&& (player.isCreative() || Teams.isFriend(s.team(), player))));
+		// pilots in the air are called on the radio: they hear the order from far away and any height
+		AABB sky = player.getBoundingBox().inflate(PILOT_RANGE, 400.0, PILOT_RANGE);
+		for (SoldierEntity s : level.getEntitiesOfClass(SoldierEntity.class, sky, s -> s.isAlive() && s.isPilot() && !s.getVehicle().onGround()
+			&& s.canCommand(player) && (player.isCreative() || Teams.isFriend(s.team(), player)))) {
+			if (!squad.contains(s)) {
+				squad.add(s);
+			}
+		}
+		return squad;
 	}
 
 	/** The target on the target memory the player carries: soldiers in assault mode go there. */

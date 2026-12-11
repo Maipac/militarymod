@@ -830,5 +830,13 @@
   "screen.militarymod.radar.point": "Punkt",
   "screen.militarymod.radar.picked": "Gewählt: %s (X %s Z %s)",
   "screen.militarymod.radar.pick_hint": "Kontakt oder Punkt auf dem Radar anklicken, dann auf den Zielspeicher übertragen",
-  "screen.militarymod.strike_radar.store": "Auswahl → Zielspeicher"
+  "screen.militarymod.strike_radar.store": "Auswahl → Zielspeicher",
+  "tooltip.militarymod.soldier_hint3": "Rechtsklick auf einen parkenden Jet oder ein Flugzeug: der Soldat wird sein Pilot (Kommando-Tablet: fliegen, patrouillieren, bewachen, angreifen, landen)",
+  "message.militarymod.pilot_seated": "Der Soldat ist jetzt Pilot. Schick ihn mit dem Kommando-Tablet los.",
+  "message.militarymod.pilot_taken": "Im Cockpit sitzt schon ein Pilot (Schleichen + leere Hand: er steigt aus).",
+  "message.militarymod.pilot_airborne": "Das geht nur, solange die Maschine am Boden steht.",
+  "message.militarymod.pilot_takeoff": "Pilot: Ich starte!",
+  "message.militarymod.pilot_landed": "Pilot: Sicher gelandet.",
+  "message.militarymod.pilot_no_runway": "Pilot: Kein freier Startweg - ich bleibe am Boden.",
+  "message.militarymod.pilot_no_landing": "Pilot: Kein freier Landeanflug - ich kreise weiter."
 }

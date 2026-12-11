@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Procedural military base, the big sibling of the outpost. Local frame like the carrier's: f runs along the runway
@@ -714,7 +715,7 @@ public final class BaseBuilder {
 			return mob;
 		}
 
-		/** Parked aircraft: three fighters in the hangar (noses to the apron), a fighter, a strike jet and a bomber on the apron. */
+		/** Parked aircraft: three fighters in the hangar (noses to the apron), a strike jet and a bomber on the apron, an alert fighter at the head of the runway. */
 		private void aircraft() {
 			float intoHangarYaw = left.toYRot();
 			for (int f : new int[] {-46, -34, -22}) {
@@ -724,10 +725,22 @@ public final class BaseBuilder {
 					level.addFreshEntity(jet);
 				}
 			}
-			FighterJetEntity fighter = spawn(ModEntities.FIGHTER_JET, -6, 0, -8, facing.toYRot());
+			// the alert fighter stands at the head of the runway (the aircraft on the apron cannot taxi): its pilot scrambles when a
+			// foe comes near and lands on the same runway afterwards
+			FighterJetEntity fighter = spawn(ModEntities.FIGHTER_JET, -46, 0, -20, facing.toYRot());
 			if (fighter != null) {
 				fighter.setStores(4, 2);
-				level.addFreshEntity(fighter);
+				fighter.setStrip(Vec3.atBottomCenterOf(at(0, 0, -20)), facing.toYRot(), 44.0);
+				SoldierEntity pilot = spawn(ModEntities.SOLDIER, -46, 0, -20, facing.toYRot());
+				if (pilot != null) {
+					pilot.setup(team, SoldierEntity.Role.RIFLEMAN);
+					pilot.setGarrison(true);
+					// the pilot must sit in the cockpit before the aircraft is saved into the chunk
+					if (fighter.seatPilot(pilot)) {
+						pilot.orderGuard(at(-46, 0, -20), SoldierEntity.DEFAULT_GUARD_RADIUS);
+					}
+				}
+				level.addFreshEntityWithPassengers(fighter);
 			}
 			FighterJetEntity strike = spawn(ModEntities.STRIKE_JET, 18, 0, -8, facing.toYRot());
 			if (strike != null) {

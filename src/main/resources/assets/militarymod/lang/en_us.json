@@ -830,5 +830,13 @@
   "screen.militarymod.radar.point": "Point",
   "screen.militarymod.radar.picked": "Picked: %s (X %s Z %s)",
   "screen.militarymod.radar.pick_hint": "Click a contact or a point on the radar, then copy it onto the target memory",
-  "screen.militarymod.strike_radar.store": "Selection → target memory"
+  "screen.militarymod.strike_radar.store": "Selection → target memory",
+  "tooltip.militarymod.soldier_hint3": "Right-click on a parked jet or plane: the soldier becomes its pilot (command tablet: fly, patrol, guard, attack, land)",
+  "message.militarymod.pilot_seated": "The soldier is the pilot now. Send them off with the command tablet.",
+  "message.militarymod.pilot_taken": "There is already a pilot in the cockpit (sneak + empty hand: the pilot climbs out).",
+  "message.militarymod.pilot_airborne": "That only works while the aircraft stands on the ground.",
+  "message.militarymod.pilot_takeoff": "Pilot: taking off!",
+  "message.militarymod.pilot_landed": "Pilot: landed safely.",
+  "message.militarymod.pilot_no_runway": "Pilot: no clear way to take off - I stay on the ground.",
+  "message.militarymod.pilot_no_landing": "Pilot: no clear approach to land - I keep circling."
 }

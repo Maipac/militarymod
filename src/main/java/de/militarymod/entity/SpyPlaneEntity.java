@@ -85,6 +85,16 @@ public class SpyPlaneEntity extends FighterJetEntity {
 	// ------------------------------------------------------------------ stores: none
 
 	@Override
+	public boolean aiHasCannon() {
+		return false;
+	}
+
+	@Override
+	public int aiOrdnance() {
+		return 0;
+	}
+
+	@Override
 	protected boolean loadStores(Player player, ItemStack held) {
 		if (held.is(ModItems.ROCKET) || held.is(ModItems.AIRCRAFT_BOMB) || held.is(ModItems.CRUISE_MISSILE)) {
 			if (!this.level().isClientSide()) {
