@@ -818,7 +818,7 @@
   "tooltip.militarymod.target_memory2": "Im Inventar tragen (Hand oder Rucksack): Raketenkonsolen, Raketen-LKW, Mörser, Haubitzen und der Raketenkreuzer übernehmen das Ziel von selbst, sobald du sie benutzt",
   "tooltip.militarymod.target_memory3": "Das Ziel bleibt nach dem Übertragen gespeichert · ein neues Ziel überschreibt das alte · mehrere Ziele: mehrere Speicher tragen",
   "tooltip.militarymod.target_memory4": "Rechtsklick zeigt das Ziel, Schleichen + Rechtsklick löscht es",
-  "message.militarymod.memory_stored": "Ziel auf den Zielspeicher übertragen: X %s Y %s Z %s · %s m entfernt",
+  "message.militarymod.memory_stored": "Ziel gespeichert: X %s Y %s Z %s · %s m",
   "message.militarymod.memory_missing": "Du brauchst einen Zielspeicher im Inventar",
   "message.militarymod.memory_cleared": "Zielspeicher gelöscht",
   "message.militarymod.memory_shown": "Gespeichertes Ziel: X %s Y %s Z %s",
