@@ -354,16 +354,17 @@ public class GunItem extends Item implements Reloadable {
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
 		builder.accept(Component.translatable("tooltip.militarymod.ammo", ammo(stack), stats.capacity()).withStyle(ChatFormatting.GOLD));
 		String dmg = stats.pellets() > 1 ? stats.pellets() + "×" + fmt(stats.damage()) : fmt(stats.damage());
-		builder.accept(Component.translatable("tooltip.militarymod.damage", dmg).withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod.rate", fmt(20.0F / stats.fireInterval()),
-			Component.translatable(stats.automatic() ? "tooltip.militarymod.auto" : "tooltip.militarymod.semi")).withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod.range", (int) stats.effectiveRange()).withStyle(ChatFormatting.GRAY));
-		if (stats.magazineFed()) {
-			builder.accept(Component.translatable("tooltip.militarymod.uses", stats.magazine().get().getDefaultInstance().getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
-		} else {
-			builder.accept(Component.translatable("tooltip.militarymod.uses", stats.ammo().get().getDefaultInstance().getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
-		}
-		builder.accept(Component.translatable("tooltip.militarymod.reload_hint").withStyle(ChatFormatting.DARK_GRAY));
+		ModTooltips.add(builder, ModTooltips.gray("damage", dmg), out -> {
+			out.accept(Component.translatable("tooltip.militarymod.rate", fmt(20.0F / stats.fireInterval()),
+				Component.translatable(stats.automatic() ? "tooltip.militarymod.auto" : "tooltip.militarymod.semi")).withStyle(ChatFormatting.GRAY));
+			out.accept(Component.translatable("tooltip.militarymod.range", (int) stats.effectiveRange()).withStyle(ChatFormatting.GRAY));
+			if (stats.magazineFed()) {
+				out.accept(Component.translatable("tooltip.militarymod.uses", stats.magazine().get().getDefaultInstance().getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
+			} else {
+				out.accept(Component.translatable("tooltip.militarymod.uses", stats.ammo().get().getDefaultInstance().getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
+			}
+			out.accept(Component.translatable("tooltip.militarymod.reload_hint").withStyle(ChatFormatting.DARK_GRAY));
+		});
 	}
 
 	static String fmt(float f) {

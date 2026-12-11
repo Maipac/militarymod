@@ -53,7 +53,7 @@ public class ArtilleryRadioItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
-		builder.accept(Component.translatable("tooltip.militarymod.radio_hint", SALVO).withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod.uses", ModItems.ARTILLERY_ROCKET.getDefaultInstance().getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
+		ModTooltips.add(builder, ModTooltips.gray("radio_hint", SALVO),
+			out -> out.accept(Component.translatable("tooltip.militarymod.uses", ModItems.ARTILLERY_ROCKET.getDefaultInstance().getHoverName()).withStyle(ChatFormatting.DARK_GRAY)));
 	}
 }

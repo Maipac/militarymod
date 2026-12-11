@@ -58,8 +58,10 @@ public class DroneItem extends Item {
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
 		String key = kamikaze ? "kamikaze_drone" : "recon_drone";
-		builder.accept(Component.translatable("tooltip.militarymod." + key + "1").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod." + key + "2").withStyle(ChatFormatting.DARK_GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod.drone_hint").withStyle(ChatFormatting.DARK_GRAY));
+		ModTooltips.add(builder, ModTooltips.brief(key), out -> {
+			out.accept(Component.translatable("tooltip.militarymod." + key + "1").withStyle(ChatFormatting.GRAY));
+			out.accept(Component.translatable("tooltip.militarymod." + key + "2").withStyle(ChatFormatting.DARK_GRAY));
+			out.accept(Component.translatable("tooltip.militarymod.drone_hint").withStyle(ChatFormatting.DARK_GRAY));
+		});
 	}
 }

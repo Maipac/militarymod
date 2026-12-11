@@ -25,17 +25,19 @@ public class MissileItem extends Item {
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
 		if (type == MissileType.SATELLITE) {
-			builder.accept(Component.translatable("tooltip.militarymod.satellite_hint1").withStyle(ChatFormatting.GRAY));
-			builder.accept(Component.translatable("tooltip.militarymod.satellite_hint2").withStyle(ChatFormatting.DARK_GRAY));
+			ModTooltips.add(builder, ModTooltips.brief("satellite"), out -> ModTooltips.numbered(out, "satellite_hint", 2));
 			return;
 		}
 		builder.accept(Component.translatable("tooltip.militarymod.missile.range", type.minRange, type.maxRange).withStyle(ChatFormatting.GRAY));
 		if (type.nuclear()) {
 			builder.accept(Component.translatable("tooltip.militarymod.missile.nuclear").withStyle(ChatFormatting.RED));
-		} else {
-			builder.accept(Component.translatable("tooltip.militarymod.missile.warhead", String.valueOf((int) type.power)).withStyle(ChatFormatting.GRAY));
 		}
-		builder.accept(Component.translatable("tooltip.militarymod.missile.speed", (int) Math.round(type.speed * 20)).withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.translatable(type.strategic() ? "tooltip.militarymod.missile.icbm_hint" : "tooltip.militarymod.missile.hint").withStyle(ChatFormatting.DARK_GRAY));
+		ModTooltips.add(builder, null, out -> {
+			if (!type.nuclear()) {
+				out.accept(Component.translatable("tooltip.militarymod.missile.warhead", String.valueOf((int) type.power)).withStyle(ChatFormatting.GRAY));
+			}
+			out.accept(Component.translatable("tooltip.militarymod.missile.speed", (int) Math.round(type.speed * 20)).withStyle(ChatFormatting.GRAY));
+			out.accept(Component.translatable(type.strategic() ? "tooltip.militarymod.missile.icbm_hint" : "tooltip.militarymod.missile.hint").withStyle(ChatFormatting.DARK_GRAY));
+		});
 	}
 }

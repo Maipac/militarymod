@@ -70,8 +70,10 @@ public class ShipItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
-		builder.accept(Component.translatable("tooltip.militarymod.ship_" + type.key() + "_hint1").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod.ship_" + type.key() + "_hint2").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod.ship_hint3").withStyle(ChatFormatting.DARK_GRAY));
+		ModTooltips.add(builder, ModTooltips.brief("ship_" + type.key()), out -> {
+			out.accept(Component.translatable("tooltip.militarymod.ship_" + type.key() + "_hint1").withStyle(ChatFormatting.GRAY));
+			out.accept(Component.translatable("tooltip.militarymod.ship_" + type.key() + "_hint2").withStyle(ChatFormatting.GRAY));
+			out.accept(Component.translatable("tooltip.militarymod.ship_hint3").withStyle(ChatFormatting.DARK_GRAY));
+		});
 	}
 }

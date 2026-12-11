@@ -57,8 +57,10 @@ public class ArtilleryPieceItem extends Item {
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
 		String key = "tooltip.militarymod." + type.key();
-		builder.accept(Component.translatable(key + "1", (int) type.minRange, (int) type.maxRange).withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.translatable(key + "2", type.capacity).withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod.artillery_hint").withStyle(ChatFormatting.DARK_GRAY));
+		ModTooltips.add(builder, ModTooltips.brief(type.key(), (int) type.minRange, (int) type.maxRange), out -> {
+			out.accept(Component.translatable(key + "1", (int) type.minRange, (int) type.maxRange).withStyle(ChatFormatting.GRAY));
+			out.accept(Component.translatable(key + "2", type.capacity).withStyle(ChatFormatting.GRAY));
+			out.accept(Component.translatable("tooltip.militarymod.artillery_hint").withStyle(ChatFormatting.DARK_GRAY));
+		});
 	}
 }

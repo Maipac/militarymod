@@ -63,8 +63,10 @@ public class SoldierItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
-		builder.accept(Component.translatable("tooltip.militarymod.soldier." + role.getSerializedName()).withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod.soldier_hint1").withStyle(ChatFormatting.DARK_GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod.soldier_hint2").withStyle(ChatFormatting.DARK_GRAY));
+		ModTooltips.add(builder, ModTooltips.brief("soldier." + role.getSerializedName()), out -> {
+			out.accept(Component.translatable("tooltip.militarymod.soldier." + role.getSerializedName()).withStyle(ChatFormatting.GRAY));
+			out.accept(Component.translatable("tooltip.militarymod.soldier_hint1").withStyle(ChatFormatting.DARK_GRAY));
+			out.accept(Component.translatable("tooltip.militarymod.soldier_hint2").withStyle(ChatFormatting.DARK_GRAY));
+		});
 	}
 }
