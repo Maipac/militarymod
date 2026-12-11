@@ -180,14 +180,9 @@ public class CommandTabletItem extends Item {
 			&& (player.isCreative() || Teams.isFriend(s.team(), player)));
 	}
 
+	/** The target on the target memory the player carries: soldiers in assault mode go there. */
 	private static @Nullable BlockPos designatorTarget(Player player) {
-		for (ItemStack s : player.getInventory().getNonEquipmentItems()) {
-			if (s.is(ModItems.TARGET_DESIGNATOR) && s.has(ModComponents.TARGET)) {
-				return s.get(ModComponents.TARGET);
-			}
-		}
-		ItemStack off = player.getOffhandItem();
-		return off.is(ModItems.TARGET_DESIGNATOR) ? off.get(ModComponents.TARGET) : null;
+		return TargetMemoryItem.target(player);
 	}
 
 	/** The creature under the crosshair, if it is nearer than the block the crosshair hits. */

@@ -63,6 +63,7 @@ public final class ModItems {
 	public static final Item CRUISE_MISSILE = register("cruise_missile", p -> new MissileItem(de.militarymod.missile.MissileType.CRUISE, p), new Item.Properties().stacksTo(4).rarity(Rarity.RARE));
 	public static final Item BALLISTIC_MISSILE = register("ballistic_missile", p -> new MissileItem(de.militarymod.missile.MissileType.BALLISTIC, p), new Item.Properties().stacksTo(2).rarity(Rarity.EPIC));
 	public static final Item TARGET_DESIGNATOR = register("target_designator", TargetDesignatorItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+	public static final Item TARGET_MEMORY = register("target_memory", TargetMemoryItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 
 	// --- air defense, mobile launcher, strategic weapons
 	public static final Item INTERCEPTOR = register("interceptor", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));

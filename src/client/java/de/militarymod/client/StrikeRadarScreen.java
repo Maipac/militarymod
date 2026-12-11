@@ -6,7 +6,6 @@ import de.militarymod.entity.FighterJetEntity;
 import de.militarymod.entity.SpyPlaneEntity;
 import de.militarymod.entity.StrikeJetEntity;
 import de.militarymod.network.ModNetworking;
-import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -88,6 +87,11 @@ public class StrikeRadarScreen extends Screen {
 				}
 			}).bounds(l, bottom - 64, PANEL_W, 20).build());
 		} else {
+			this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.strike_radar.store"), b -> {
+				if (jet() != null && !StrikeRadar.marks.isEmpty()) {
+					StrikeRadar.storeSelected(mc, jet(), false);
+				}
+			}).bounds(l, bottom - 108, PANEL_W, 20).build());
 			this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.strike_radar.fire"), b -> {
 				if (jet() instanceof StrikeJetEntity j && !StrikeRadar.marks.isEmpty()) {
 					StrikeRadar.fireNext(mc, j);
@@ -304,12 +308,12 @@ public class StrikeRadarScreen extends Screen {
 			g.text(this.font, Component.translatable("screen.militarymod.strike_radar.missiles", missiles, StrikeJetEntity.MAX_MISSILES), l, y,
 				missiles > 0 ? 0xFFFFFFFF : 0xFFFF5050, false);
 		} else {
-			var designator = mc().player != null ? de.militarymod.item.TargetDesignatorItem.find(mc().player) : null;
-			net.minecraft.core.BlockPos held = designator != null ? designator.get(de.militarymod.ModComponents.TARGET) : null;
-			Component line = designator == null ? Component.translatable("screen.militarymod.spy_radar.no_designator")
+			var memory = mc().player != null ? de.militarymod.item.TargetMemoryItem.findForStore(mc().player) : null;
+			net.minecraft.core.BlockPos held = memory != null ? memory.get(de.militarymod.ModComponents.TARGET) : null;
+			Component line = memory == null ? Component.translatable("screen.militarymod.spy_radar.no_designator")
 				: held == null ? Component.translatable("screen.militarymod.spy_radar.designator_empty")
 				: Component.translatable("screen.militarymod.spy_radar.designator", held.getX(), held.getZ());
-			g.text(this.font, this.font.plainSubstrByWidth(line.getString(), PANEL_W), l, y, designator != null ? 0xFF60FF60 : 0xFFFF5050, false);
+			g.text(this.font, this.font.plainSubstrByWidth(line.getString(), PANEL_W), l, y, memory != null ? 0xFF60FF60 : 0xFFFF5050, false);
 		}
 		y += 14;
 		g.text(this.font, Component.translatable(spy ? "screen.militarymod.spy_radar.marks" : "screen.militarymod.strike_radar.marks"), l, y, 0xFF60FF60, false);
@@ -328,12 +332,22 @@ public class StrikeRadarScreen extends Screen {
 			y += 10;
 		}
 		y += 6;
+		// the answer to "copy onto the target memory" sits above the first button
+		int statusY = top + size - (spy ? 64 : 108) - 22;
 		for (var hintLine : this.font.split(Component.translatable(spy ? "screen.militarymod.spy_radar.hint" : "screen.militarymod.strike_radar.hint"), PANEL_W)) {
-			if (y > top + size - 100) {
+			if (y > statusY - 14) {
 				break;
 			}
 			g.text(this.font, hintLine, l, y, 0xFF90B090, false);
 			y += 10;
+		}
+		int answerY = statusY;
+		for (var part : TransferStatus.lines(this.font, PANEL_W)) {
+			if (answerY > statusY + 10) {
+				break;
+			}
+			g.text(this.font, part, l, answerY, TransferStatus.color(), false);
+			answerY += 10;
 		}
 		super.extractRenderState(g, mouseX, mouseY, a);
 		if (hover != null) {

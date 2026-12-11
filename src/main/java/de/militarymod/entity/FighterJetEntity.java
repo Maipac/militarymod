@@ -507,6 +507,36 @@ public class FighterJetEntity extends Mob {
 
 	// ------------------------------------------------------------------ weapons (server)
 
+	/**
+	 * The pilot of a radar plane (spy plane, strike fighter) copies a marked target onto the target memory, like the
+	 * satellite terminal does. {@code entityId} is the marked contact (-1 for a point); {@code point} its last known
+	 * position (y may be NaN).
+	 */
+	public void designate(net.minecraft.server.level.ServerPlayer pilot, int entityId, Vec3 point) {
+		if (!(this.level() instanceof ServerLevel level) || pilot != this.getControllingPassenger()) {
+			return;
+		}
+		Entity e = entityId >= 0 ? level.getEntity(entityId) : null;
+		Vec3 aim = point;
+		boolean flying = false;
+		if (e != null && e.isAlive() && e != this && e.getRootVehicle() != this) {
+			aim = e.position();
+			flying = de.militarymod.block.SamSiteBlockEntity.isAircraft(e);
+		}
+		if (!Double.isFinite(aim.x) || !Double.isFinite(aim.z) || !level.getWorldBorder().isWithinBounds(aim.x, aim.z)) {
+			return;
+		}
+		int x = Mth.floor(aim.x);
+		int z = Mth.floor(aim.z);
+		int y;
+		if (flying || !Double.isFinite(aim.y)) {
+			y = level.hasChunk(x >> 4, z >> 4) ? level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z) : level.getSeaLevel();
+		} else {
+			y = Mth.floor(aim.y);
+		}
+		de.militarymod.item.TargetMemoryItem.storeAndSay(pilot, new BlockPos(x, y, z));
+	}
+
 	public void control(Player pilot, int action) {
 		if (!(this.level() instanceof ServerLevel level) || pilot != this.getControllingPassenger()) {
 			return;

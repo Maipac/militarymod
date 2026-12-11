@@ -1,7 +1,6 @@
 package de.militarymod.block;
 
-import de.militarymod.ModComponents;
-import de.militarymod.item.ModItems;
+import de.militarymod.item.TargetMemoryItem;
 import de.militarymod.missile.MissileType;
 import de.militarymod.network.ModNetworking;
 import java.util.ArrayList;
@@ -14,10 +13,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -57,21 +54,6 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 	@Override
 	public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
 		return new CommandCenterBlockEntity(pos, state);
-	}
-
-	@Override
-	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-		if (stack.is(ModItems.TARGET_DESIGNATOR) && stack.has(ModComponents.TARGET)) {
-			if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CommandCenterBlockEntity be) {
-				BlockPos t = stack.get(ModComponents.TARGET);
-				be.setTarget(t.getX(), t.getZ());
-				player.sendOverlayMessage(Component.translatable("message.militarymod.target_transferred", t.getX(), t.getZ()).withStyle(ChatFormatting.GREEN));
-				level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.BLOCKS, 1.0F, 1.6F);
-				openConsole((ServerPlayer) player, (ServerLevel) level, pos);
-			}
-			return InteractionResult.SUCCESS;
-		}
-		return InteractionResult.TRY_WITH_EMPTY_HAND;
 	}
 
 	@Override
@@ -126,18 +108,15 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 			if (t == MissileType.ICBM) icbm++;
 			if (t == MissileType.SATELLITE) satellites++;
 		}
+		// a target on the target memory the player carries is taken over by the console, every time it is opened
+		BlockPos stored = TargetMemoryItem.target(player);
+		if (stored != null && (!be.hasTarget() || be.targetX() != stored.getX() || be.targetZ() != stored.getZ())) {
+			be.setTarget(stored.getX(), stored.getZ());
+			player.sendOverlayMessage(Component.translatable("message.militarymod.target_transferred", stored.getX(), stored.getZ()).withStyle(ChatFormatting.GREEN));
+			level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.BLOCKS, 1.0F, 1.6F);
+		}
 		int tx = be.hasTarget() ? be.targetX() : pos.getX();
 		int tz = be.hasTarget() ? be.targetZ() : pos.getZ();
-		// a target marked with a designator in the player's inventory pre-fills the console
-		if (!be.hasTarget()) {
-			for (ItemStack s : player.getInventory().getNonEquipmentItems()) {
-				if (s.is(ModItems.TARGET_DESIGNATOR) && s.has(ModComponents.TARGET)) {
-					tx = s.get(ModComponents.TARGET).getX();
-					tz = s.get(ModComponents.TARGET).getZ();
-					break;
-				}
-			}
-		}
 		var block = level.getBlockState(pos).getBlock();
 		int mode = block instanceof MissileSiloBlock ? ModNetworking.MODE_SILO
 			: block instanceof IcbmComplexBlock ? ModNetworking.MODE_ICBM_COMPLEX : ModNetworking.MODE_COMMAND_CENTER;

@@ -172,16 +172,16 @@ public class SatelliteScreen extends Screen {
 		return x == null || z == null ? null : new int[] {x, z};
 	}
 
-	private static boolean hasDesignator() {
+	private static boolean hasMemory() {
 		var player = Minecraft.getInstance().player;
 		if (player == null) {
 			return false;
 		}
-		if (player.getOffhandItem().is(de.militarymod.item.ModItems.TARGET_DESIGNATOR)) {
+		if (player.getOffhandItem().is(de.militarymod.item.ModItems.TARGET_MEMORY)) {
 			return true;
 		}
 		for (var stack : player.getInventory().getNonEquipmentItems()) {
-			if (stack.is(de.militarymod.item.ModItems.TARGET_DESIGNATOR)) {
+			if (stack.is(de.militarymod.item.ModItems.TARGET_MEMORY)) {
 				return true;
 			}
 		}
@@ -193,7 +193,7 @@ public class SatelliteScreen extends Screen {
 		if (t == null) {
 			return;
 		}
-		if (!hasDesignator()) {
+		if (!hasMemory()) {
 			showStatus(Component.translatable("message.militarymod.satellite_no_designator"), 0xFFFF6060);
 			return;
 		}

@@ -107,6 +107,11 @@
         },
         {
           "type": "minecraft:item",
+          "name": "militarymod:target_memory",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
           "name": "militarymod:catapult",
           "weight": 4,
           "functions": [

@@ -1,8 +1,6 @@
 package de.militarymod.block;
 
-import de.militarymod.ModComponents;
 import de.militarymod.entity.LongRangeMissile;
-import de.militarymod.item.ModItems;
 import de.militarymod.missile.MissileType;
 import java.util.ArrayList;
 import java.util.List;
@@ -188,15 +186,6 @@ public abstract class StrategicLauncherBlock extends HorizontalDirectionalBlock 
 				player.sendOverlayMessage(Component.translatable("message.militarymod.needs_launch_pad").withStyle(ChatFormatting.RED));
 			}
 			return InteractionResult.FAIL;
-		}
-		if (stack.is(ModItems.TARGET_DESIGNATOR) && stack.has(ModComponents.TARGET)) {
-			if (!level.isClientSide() && level.getBlockEntity(pos) instanceof IcbmComplexBlockEntity be) {
-				BlockPos t = stack.get(ModComponents.TARGET);
-				be.setTarget(t.getX(), t.getZ());
-				player.sendOverlayMessage(Component.translatable("message.militarymod.target_transferred", t.getX(), t.getZ()).withStyle(ChatFormatting.GREEN));
-				CommandCenterBlock.openConsole((ServerPlayer) player, (ServerLevel) level, pos);
-			}
-			return InteractionResult.SUCCESS;
 		}
 		return InteractionResult.TRY_WITH_EMPTY_HAND;
 	}

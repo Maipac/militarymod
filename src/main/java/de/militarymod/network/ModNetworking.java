@@ -453,6 +453,40 @@ public final class ModNetworking {
 		}
 	}
 
+	/** Client -> server: the transfer key was pressed, copy the mark of the laser designator onto the target memory. */
+	public record TransferTargetPayload() implements CustomPacketPayload {
+		public static final TransferTargetPayload INSTANCE = new TransferTargetPayload();
+		public static final Type<TransferTargetPayload> TYPE = new Type<>(MilitaryMod.id("transfer_target"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, TransferTargetPayload> CODEC = StreamCodec.unit(INSTANCE);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * Client -> server: copy a point picked on a radar scope onto the target memory. The radar is the station at
+	 * {@code pos} ({@code entityId} < 0) or the radar vehicle {@code entityId}; {@code ground} says the point lies
+	 * under a flying contact, so the height of the ground there is taken instead of {@code y}.
+	 */
+	public record RadarStorePayload(BlockPos pos, int entityId, int x, int y, int z, boolean ground) implements CustomPacketPayload {
+		public static final Type<RadarStorePayload> TYPE = new Type<>(MilitaryMod.id("radar_store"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, RadarStorePayload> CODEC = StreamCodec.composite(
+			BlockPos.STREAM_CODEC, RadarStorePayload::pos,
+			ByteBufCodecs.VAR_INT, RadarStorePayload::entityId,
+			ByteBufCodecs.VAR_INT, RadarStorePayload::x,
+			ByteBufCodecs.VAR_INT, RadarStorePayload::y,
+			ByteBufCodecs.VAR_INT, RadarStorePayload::z,
+			ByteBufCodecs.BOOL, RadarStorePayload::ground,
+			RadarStorePayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Server -> client: a SAM site has locked on to the aircraft the player sits in (repeated while it holds the lock). */
 	public record SamLockPayload(BlockPos site) implements CustomPacketPayload {
 		public static final Type<SamLockPayload> TYPE = new Type<>(MilitaryMod.id("sam_lock"));
@@ -527,6 +561,8 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(SamLockPayload.TYPE, SamLockPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CarrierApproachPayload.TYPE, CarrierApproachPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SpyDesignatePayload.TYPE, SpyDesignatePayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(TransferTargetPayload.TYPE, TransferTargetPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(RadarStorePayload.TYPE, RadarStorePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(DroneLinkPayload.TYPE, DroneLinkPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(DroneInputPayload.TYPE, DroneInputPayload.CODEC);
 
@@ -608,10 +644,16 @@ public final class ModNetworking {
 		});
 
 		ServerPlayNetworking.registerGlobalReceiver(SpyDesignatePayload.TYPE, (payload, context) -> {
-			if (context.player().getVehicle() instanceof de.militarymod.entity.SpyPlaneEntity plane) {
-				plane.designate(context.player(), payload.entityId(), payload.point());
+			// the radar planes (spy plane, strike fighter) copy a marked contact onto the target memory
+			if (context.player().getVehicle() instanceof de.militarymod.entity.FighterJetEntity jet
+				&& (jet instanceof de.militarymod.entity.SpyPlaneEntity || jet instanceof de.militarymod.entity.StrikeJetEntity)) {
+				jet.designate(context.player(), payload.entityId(), payload.point());
 			}
 		});
+		ServerPlayNetworking.registerGlobalReceiver(TransferTargetPayload.TYPE, (payload, context) ->
+			de.militarymod.item.TargetDesignatorItem.transferToMemory(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(RadarStorePayload.TYPE, (payload, context) ->
+			de.militarymod.block.RadarStationBlockEntity.storeTarget(context.player(), payload.pos(), payload.entityId(), payload.x(), payload.y(), payload.z(), payload.ground()));
 
 		ServerPlayNetworking.registerGlobalReceiver(ConsoleActionPayload.TYPE, (payload, context) ->
 			CommandCenterBlock.handleAction(context.player(), payload.pos(), payload.vehicleId(), payload.targetX(), payload.targetZ(), payload.action()));

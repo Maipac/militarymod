@@ -1,8 +1,7 @@
 package de.militarymod.entity;
 
-import de.militarymod.ModComponents;
 import de.militarymod.item.ModItems;
-import de.militarymod.item.TargetDesignatorItem;
+import de.militarymod.item.TargetMemoryItem;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -102,12 +101,18 @@ public class SelfPropelledHowitzerEntity extends ConvoyVehicleEntity {
 		if (held.is(ModItems.HOWITZER_SHELL)) {
 			return load(player, held, CAPACITY);
 		}
-		if (held.is(ModItems.TARGET_DESIGNATOR)) {
-			setTargetFrom(player, held.get(ModComponents.TARGET));
+		// a new target on the target memory the player carries is taken over (that click does nothing else)
+		BlockPos stored = TargetMemoryItem.target(player);
+		if (stored != null && !stored.equals(offeredTarget) && !player.isSecondaryUseActive()) {
+			offeredTarget = stored.immutable();
+			setTargetFrom(player, stored);
 			return InteractionResult.SUCCESS;
 		}
 		return null;
 	}
+
+	/** The target memory last offered to this vehicle, so that every stored target is taken over once. */
+	private @Nullable BlockPos offeredTarget;
 
 	@Override
 	protected void refund(Player player) {
@@ -144,16 +149,14 @@ public class SelfPropelledHowitzerEntity extends ConvoyVehicleEntity {
 
 	// ------------------------------------------------------------------ fire control
 
-	/** Left click: fire order. The designator in the driver's inventory supplies the target when none is set. */
+	/** Left click: fire order. The target memory in the driver's inventory supplies the target. */
 	@Override
 	protected void onPrimary(ServerPlayer player, int seat) {
-		ItemStack designator = TargetDesignatorItem.find(player);
-		if (designator != null && designator.has(ModComponents.TARGET)) {
-			// a freshly marked target on the designator wins over the one the vehicle already has
-			BlockPos marked = designator.get(ModComponents.TARGET);
-			if (marked != null && !marked.equals(target)) {
-				setTargetFrom(player, marked);
-			}
+		// a freshly stored target on the target memory wins over the one the vehicle already has
+		BlockPos marked = TargetMemoryItem.target(player);
+		if (marked != null && !marked.equals(target)) {
+			offeredTarget = marked.immutable();
+			setTargetFrom(player, marked);
 		}
 		if (target == null) {
 			player.sendOverlayMessage(Component.translatable("message.militarymod.artillery_no_target", this.getName()).withStyle(ChatFormatting.RED));

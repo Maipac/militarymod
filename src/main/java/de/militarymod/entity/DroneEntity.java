@@ -1,8 +1,7 @@
 package de.militarymod.entity;
 
-import de.militarymod.ModComponents;
 import de.militarymod.item.ModItems;
-import de.militarymod.item.TargetDesignatorItem;
+import de.militarymod.item.TargetMemoryItem;
 import de.militarymod.network.ModNetworking;
 import java.util.UUID;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -628,7 +627,7 @@ public class DroneEntity extends Mob {
 		}
 	}
 
-	/** Reconnaissance: whatever the camera looks at gets marked, spotted for everybody and copied to the target designator. */
+	/** Reconnaissance: whatever the camera looks at gets marked, spotted for everybody and copied onto the target memory. */
 	private void mark(ServerLevel level, ServerPlayer p) {
 		Vec3 from = this.getEyePosition();
 		Vec3 dir = Vec3.directionFromRotation(inPitch, inYaw);
@@ -655,12 +654,8 @@ public class DroneEntity extends Mob {
 			return;
 		}
 		BlockPos target = BlockPos.containing(aim);
-		ItemStack designator = TargetDesignatorItem.find(p);
-		if (designator != null) {
-			designator.set(ModComponents.TARGET, target);
-			p.getInventory().setChanged();
-		}
-		p.sendOverlayMessage(Component.translatable(designator != null ? "message.militarymod.drone_marked" : "message.militarymod.drone_marked_free",
+		boolean stored = TargetMemoryItem.store(p, target, false);
+		p.sendOverlayMessage(Component.translatable(stored ? "message.militarymod.drone_marked" : "message.militarymod.drone_marked_free",
 			what, target.getX(), target.getY(), target.getZ(), (int) aim.distanceTo(p.position())).withStyle(ChatFormatting.GREEN));
 		level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.8F, 1.8F);
 	}

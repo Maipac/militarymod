@@ -1,7 +1,5 @@
 package de.militarymod.block;
 
-import de.militarymod.ModComponents;
-import de.militarymod.item.ModItems;
 import de.militarymod.missile.SatelliteNetwork;
 import de.militarymod.missile.SatelliteScanner;
 import de.militarymod.network.ModNetworking;
@@ -15,7 +13,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -68,15 +65,11 @@ public class SatelliteTerminalBlock extends Block {
 			ServerLevel level = (ServerLevel) player.level();
 			int y = level.hasChunk(x >> 4, z >> 4) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) : level.getSeaLevel();
 			BlockPos target = new BlockPos(x, y, z);
-			ItemStack designator = de.militarymod.item.TargetDesignatorItem.find(player);
-			if (designator == null) {
+			if (!de.militarymod.item.TargetMemoryItem.store(player, target)) {
 				feedback(player, Component.translatable("message.militarymod.satellite_no_designator"), false);
 				return;
 			}
-			designator.set(ModComponents.TARGET, target);
-			player.getInventory().setChanged();
 			feedback(player, Component.translatable("message.militarymod.satellite_designated", x, z), true);
-			level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.8F, 1.8F);
 		}
 	}
 
