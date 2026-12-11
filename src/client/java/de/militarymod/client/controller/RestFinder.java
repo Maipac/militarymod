@@ -58,14 +58,16 @@ public final class RestFinder {
 			left = TICKS;
 		}
 		for (int i = 0; i < raw.length; i++) {
+			Channel ch = cal.channelOf(i);
+			float v = ch == null ? raw[i] : cal.axis(ch).unwrap(raw[i]);
 			if (count == 0) {
 				sum[i] = 0.0F;
-				lo[i] = raw[i];
-				hi[i] = raw[i];
+				lo[i] = v;
+				hi[i] = v;
 			}
-			sum[i] += raw[i];
-			lo[i] = Math.min(lo[i], raw[i]);
-			hi[i] = Math.max(hi[i], raw[i]);
+			sum[i] += v;
+			lo[i] = Math.min(lo[i], v);
+			hi[i] = Math.max(hi[i], v);
 		}
 		count++;
 		if (--left > 0) {
@@ -78,7 +80,7 @@ public final class RestFinder {
 				continue;
 			}
 			float avg = sum[a.index] / count;
-			float off = Math.abs(a.scale(avg));
+			float off = Math.abs(a.scaleUnwrapped(avg));
 			if (hi[a.index] - lo[a.index] <= STILL && off <= NEAR) {
 				a.rest = Math.max(a.min, Math.min(a.max, avg));
 				moved |= off > 0.01F;

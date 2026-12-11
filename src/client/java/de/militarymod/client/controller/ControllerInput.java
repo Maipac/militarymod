@@ -95,7 +95,13 @@ public final class ControllerInput {
 			smooth = raw.clone();
 		}
 		for (int i = 0; i < raw.length; i++) {
-			smooth[i] += (raw[i] - smooth[i]) * 0.25F;
+			// smoothed after the wrap-around of the axis has been taken out
+			Channel ch = calibration.channelOf(i);
+			float v = ch == null ? raw[i] : calibration.axis(ch).unwrap(raw[i]);
+			if (Math.abs(v - smooth[i]) > 1.0F) {
+				smooth[i] = v;
+			}
+			smooth[i] += (v - smooth[i]) * 0.25F;
 		}
 		trackTrigger();
 		trackRest();

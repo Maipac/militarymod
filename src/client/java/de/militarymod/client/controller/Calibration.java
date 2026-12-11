@@ -40,6 +40,23 @@ public final class Calibration {
 		 * with the trim sliders, so the radio is re-centred at the start of every link. Not saved.
 		 */
 		public float rest = Float.NaN;
+		/**
+		 * Some radios announce their axes as signed although they send unsigned bytes (or the other way round), so
+		 * that the reading jumps from one end of the range to the other in the middle of the stick's travel. This is
+		 * the place where the circle of readings is cut open again (NaN = the axis does not wrap): readings from here
+		 * upwards count as they are, readings below are moved down by 2, so that the travel is one piece.
+		 * {@code min}, {@code center} and {@code max} are in these straightened values.
+		 */
+		public float cut = Float.NaN;
+
+		public boolean wraps() {
+			return !Float.isNaN(cut);
+		}
+
+		/** A raw reading with the wrap-around taken out. */
+		public float unwrap(float r) {
+			return Float.isNaN(cut) || r < cut ? r : r - 2.0F;
+		}
 
 		/** The middle that counts right now. */
 		public float middle() {
@@ -59,6 +76,11 @@ public final class Calibration {
 		}
 
 		public float scale(float r) {
+			return scaleUnwrapped(unwrap(r));
+		}
+
+		/** Like {@link #scale(float)} for a reading that has been through {@link #unwrap} already. */
+		public float scaleUnwrapped(float r) {
 			float mid = middle();
 			float v;
 			if (r >= mid) {
@@ -75,7 +97,7 @@ public final class Calibration {
 			if (index < 0 || index >= raw.length || max <= min + 1.0E-4F) {
 				return 0.0F;
 			}
-			return Math.max(0.0F, Math.min(1.0F, (raw[index] - min) / (max - min)));
+			return Math.max(0.0F, Math.min(1.0F, (unwrap(raw[index]) - min) / (max - min)));
 		}
 
 		Axis copy() {
@@ -85,6 +107,7 @@ public final class Calibration {
 			a.center = center;
 			a.max = max;
 			a.invert = invert;
+			a.cut = cut;
 			return a;
 		}
 	}
@@ -207,6 +230,7 @@ public final class Calibration {
 				a.center = number(o, "center", 0.0F);
 				a.max = number(o, "max", 1.0F);
 				a.invert = o.has("invert") && o.get("invert").getAsBoolean();
+				a.cut = o.has("wrap") ? number(o, "wrap", Float.NaN) : Float.NaN;
 				if (a.index < 0 || !(a.min < a.max)) {
 					a.index = -1;
 				}
@@ -234,6 +258,9 @@ public final class Calibration {
 			o.addProperty("center", a.center);
 			o.addProperty("max", a.max);
 			o.addProperty("invert", a.invert);
+			if (a.wraps()) {
+				o.addProperty("wrap", a.cut);
+			}
 			channels.add(c.id, o);
 		}
 		root.add("channels", channels);
