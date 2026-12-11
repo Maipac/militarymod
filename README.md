@@ -186,6 +186,13 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - **Brandbombe**: kleinere Explosion, setzt Boden und alles darauf im Umkreis von 10 Blöcken in Brand.
 - **Bunkerbrecher**: gräbt sich durch bis zu 16 Blöcke Gestein und geht erst tief unter der Erde los.
 
+**A-10 Warthog (Erdkampfflugzeug)**
+- Langsam (Höchsttempo etwa 105 km/h, der Kampfjet schafft 158), wendig und zäh: 160 Rumpf, Panzerung 10, Handfeuerwaffen richten nur 12 % ihres Schadens an. Fliegt wie der Kampfjet (Maus = Kurs, W/S = Schub), braucht aber eine Piste und landet nicht auf dem Träger.
+- **Rotationskanone**: Linksklick halten. Die Läufe laufen erst an (etwa 0,4 Sekunden, das HUD zeigt den Anlauf), dann verlässt alle zwei Ticks eine Salve von 6 panzerbrechenden Granaten die Nase (zehn Salven pro Sekunde, 3 Schaden je Granate). Verbraucht .50 BMG, eine Patrone je Salve. Die Granaten haben eine eigene Schadensart (Bordkanone) und werden von Panzern und Fahrzeugen nicht wie Handfeuerwaffen abgeschwächt.
+- **Rechtsklick** feuert die gewählte Waffe, **V** wechselt: Raketen (bis 14), Bomben (bis 8, mit Bombenzielgerät im HUD) und **Maverick-Lenkraketen** (bis 4). Beladen: das Flugzeug mit Raketen, Fliegerbomben oder Lenkraketen rechtsklicken. **B** stößt Täuschkörper aus. Ein Eisenblock repariert, Schleichen + leere Hand packt es mit der Ladung ein.
+- **Maverick und Zielspeicher**: Die Rakete schaltet auf das Lebewesen oder Fahrzeug auf, das im Fadenkreuz liegt (Kegel von 5 Grad, 24 bis 240 Blöcke, Sichtlinie nötig; ein Rahmen im HUD zeigt die Aufschaltung, Mitglieder deines Teams werden übersprungen). Liegt nichts im Fadenkreuz, nimmt sie das Ziel vom **Zielspeicher** im Inventar (bis 380 Blöcke): Steht dort ein Fahrzeug oder Lebewesen in 10 Blöcken Umkreis, verfolgt sie es, sonst fliegt sie zum gespeicherten Punkt. Im HUD erscheint das gespeicherte Ziel als grüne Raute mit Entfernung. Ohne Speicher und ohne Aufschaltung fliegt sie geradeaus.
+- Raketen, Bomben und Lenkraketen sind am Flugzeug unter den Flügeln zu sehen, solange sie geladen sind; die Läufe der Kanone drehen sich beim Feuern. Stürzt das Flugzeug ab oder wird zerstört, explodiert die Ladung mit.
+
 **Drohnen**
 - Rechtsklick mit der Drohne startet sie vor dir, und du schaust durch ihre Kamera. Dein Körper steht währenddessen still und schutzlos da: Nimmt er Schaden, bricht die Verbindung ab, die Drohne schwebt dann auf der Stelle.
 - Steuerung: **WASD** fliegen, **Leertaste / Schleichen** hoch und runter, **Sprint** Turbo, **R** zurück in den eigenen Körper (die Drohne schwebt). Ein Rechtsklick auf die Drohne übernimmt sie wieder, Schleichen + Rechtsklick packt sie ein.
@@ -250,6 +257,7 @@ Alle Rezepte des Mods schalten sich wie in Vanilla im Rezeptbuch der Werkbank fr
 - **Aufklärungs-Jeep**: Waffenlauf, Fernrohr, Elektronik, 2 Stahl, Schmelzofen, 2 Eisenbarren
 - **Spionageflugzeug**: 4 Phantommembranen, Radarstation, 2 Elektronik, Kampfjet
 - **Schwerer Bomber**: 5 Eisenblöcke, 2 Kampfjets, Glocke, Stahl
+- **A-10 Warthog**: 2 Eisenblöcke, 3 Stahl, 2 Waffenläufe, Kampfjet, Elektronik
 - **Riesenbombe**: 4 Stahl, Eisenblock, 3 TNT, Netherit-Splitter
 - **Brandbombe** (×2): 4 Stahl, Lohenpulver, 3 Feuerkugeln, TNT
 - **Bunkerbrecher**: 4 Stahl, Diamant, TNT, 2 Eisenblöcke, Schwarzpulver

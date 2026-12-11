@@ -54,6 +54,8 @@ public final class ModEntities {
 		EntityType.Builder.of(SpyPlaneEntity::new, MobCategory.MISC).sized(4.0F, 2.0F).eyeHeight(1.6F).clientTrackingRange(16).updateInterval(1).fireImmune());
 	public static final EntityType<HeavyBomberEntity> HEAVY_BOMBER = register("heavy_bomber",
 		EntityType.Builder.of(HeavyBomberEntity::new, MobCategory.MISC).sized(6.0F, 3.0F).eyeHeight(2.4F).clientTrackingRange(24).updateInterval(1).fireImmune());
+	public static final EntityType<WarthogEntity> WARTHOG = register("warthog",
+		EntityType.Builder.of(WarthogEntity::new, MobCategory.MISC).sized(4.0F, 2.2F).eyeHeight(1.6F).clientTrackingRange(20).updateInterval(1).fireImmune());
 	public static final EntityType<SamMissile> SAM_MISSILE = register("sam_missile",
 		EntityType.Builder.<SamMissile>of(SamMissile::new, MobCategory.MISC).noLootTable().noSave().sized(0.4F, 0.4F).clientTrackingRange(16).updateInterval(1).fireImmune());
 
@@ -126,6 +128,7 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(SOLDIER, SoldierEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(SPY_PLANE, SpyPlaneEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(HEAVY_BOMBER, HeavyBomberEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(WARTHOG, WarthogEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(DESTROYER, ShipEntity.createAttributes(ShipEntity.Type.DESTROYER));
 		FabricDefaultAttributeRegistry.register(MISSILE_CRUISER, ShipEntity.createAttributes(ShipEntity.Type.CRUISER));
 		FabricDefaultAttributeRegistry.register(CARRIER_SHIP, ShipEntity.createAttributes(ShipEntity.Type.CARRIER));
