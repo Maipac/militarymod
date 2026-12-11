@@ -9,6 +9,10 @@ import java.util.List;
  * Walks through the calibration without knowing which axis is which: for each channel the pilot moves the matching
  * stick, switch or knob, and the wizard picks the axis that moved the most. The end position the pilot leaves the
  * control in (for sticks the last extreme reached) tells which direction is positive. Free of any Minecraft code.
+ * <p>
+ * Some radios send readings that jump from one end of the range to the other in the middle of a stick's travel
+ * (signed against unsigned bytes). The wizard follows each axis from tick to tick, takes such a jump out, and
+ * remembers where the circle of readings has to be cut open ({@link Calibration.Axis#cut}).
  */
 public final class CalibrationWizard {
 	/** An axis has to move at least this far for a stick or a knob (the full travel is about 2). */
@@ -17,6 +21,16 @@ public final class CalibrationWizard {
 	public static final float MIN_RANGE_SWITCH = 0.3F;
 	private static final int CENTER_SAMPLES = 10;
 	private static final float EXTREME = 0.15F;
+	/**
+	 * From one tick to the next a stick cannot travel this far (two thirds of the whole range): that is a wrap-around.
+	 * A real jump is 2 minus the distance the stick moved in that tick, so it is found up to a third of the travel per tick.
+	 */
+	private static final float WRAP_JUMP = 1.3F;
+	/**
+	 * A travel as long as the whole circle has no place left to cut. A byte axis whose reading wraps in the middle of
+	 * the travel leaves a gap of one step (0.008) between its two ends, which is enough.
+	 */
+	private static final float MAX_ARC = 1.999F;
 
 	/** A step is the middle position of the sticks (null channel) or one channel. */
 	private record Step(Channel channel) {}
@@ -32,6 +46,10 @@ public final class CalibrationWizard {
 	private int[] lastLo = new int[0];
 	private int[] lastHi = new int[0];
 	private float[] now = new float[0];
+	/** The previous reading and the number of wrap-arounds so far, per axis. */
+	private float[] prev = new float[0];
+	private int[] turns = new int[0];
+	private boolean[] wrapped = new boolean[0];
 
 	/** The whole calibration; the old values are discarded. */
 	public CalibrationWizard(Calibration base) {
@@ -95,19 +113,34 @@ public final class CalibrationWizard {
 		while (recent.size() > CENTER_SAMPLES) {
 			recent.removeFirst();
 		}
+		// a switch really does jump from one end to the other; for everything else that is a wrap-around
+		Channel ch = channel();
+		boolean follow = ch == null || !ch.isSwitch();
 		for (int i = 0; i < raw.length; i++) {
-			if (raw[i] < lo[i]) {
-				lo[i] = raw[i];
+			if (follow) {
+				float d = raw[i] - prev[i];
+				if (d < -WRAP_JUMP) {
+					turns[i]++;
+					wrapped[i] = true;
+				} else if (d > WRAP_JUMP) {
+					turns[i]--;
+					wrapped[i] = true;
+				}
 			}
-			if (raw[i] > hi[i]) {
-				hi[i] = raw[i];
+			prev[i] = raw[i];
+			float u = raw[i] + 2.0F * turns[i];
+			if (u < lo[i]) {
+				lo[i] = u;
+			}
+			if (u > hi[i]) {
+				hi[i] = u;
 			}
 			float range = hi[i] - lo[i];
 			if (range > MIN_RANGE_SWITCH) {
-				if (raw[i] >= hi[i] - EXTREME * range) {
+				if (u >= hi[i] - EXTREME * range) {
 					lastHi[i] = ticks;
 				}
-				if (raw[i] <= lo[i] + EXTREME * range) {
+				if (u <= lo[i] + EXTREME * range) {
 					lastLo[i] = ticks;
 				}
 			}
@@ -120,6 +153,9 @@ public final class CalibrationWizard {
 		lastLo = new int[raw.length];
 		lastHi = new int[raw.length];
 		now = raw.clone();
+		prev = raw.clone();
+		turns = new int[raw.length];
+		wrapped = new boolean[raw.length];
 		ticks = 0;
 		recent.clear();
 	}
@@ -177,29 +213,74 @@ public final class CalibrationWizard {
 		}
 		if (centerStep()) {
 			centerRaw = new float[now.length];
-			for (float[] sample : recent) {
-				for (int i = 0; i < centerRaw.length && i < sample.length; i++) {
-					centerRaw[i] += sample[i] / recent.size();
-				}
+			for (int i = 0; i < centerRaw.length; i++) {
+				centerRaw[i] = mean(i);
 			}
 		} else {
 			Channel c = channel();
 			int i = candidate();
 			Calibration.Axis a = result.axis(c);
 			a.index = i;
-			a.min = lo[i];
-			a.max = hi[i];
+			a.cut = Float.NaN;
+			float low = lo[i];
+			float high = hi[i];
+			if (wrapped[i] && !c.isSwitch()) {
+				if (high - low >= MAX_ARC) {
+					// jumps all over the circle: that is a glitch, not a wrap-around
+					low = Math.max(low, -1.0F);
+					high = Math.min(high, 1.0F);
+				} else {
+					// the travel crosses the jump: cut the circle open in the middle of the part that is not used
+					float cutU = (low + high) / 2.0F + 1.0F;
+					float cut = cutU - 2.0F * (float) Math.floor((cutU + 1.0F) / 2.0F);
+					float shift = cutU - cut;
+					a.cut = cut;
+					low -= shift;
+					high -= shift;
+				}
+			}
+			a.min = low;
+			a.max = high;
 			a.invert = !c.isSwitch() && lastLo[i] > lastHi[i];
 			if (c.sprung() && i < centerRaw.length) {
-				a.center = Math.max(lo[i], Math.min(hi[i], centerRaw[i]));
+				a.center = Math.max(low, Math.min(high, a.unwrap(centerRaw[i])));
 			} else {
 				// throttle, knob and switch do not spring back: their middle is the middle of the travel
-				a.center = (lo[i] + hi[i]) / 2.0F;
+				a.center = (low + high) / 2.0F;
 			}
 		}
 		step++;
 		restartStep();
 		return true;
+	}
+
+	/**
+	 * The average of the last readings of an axis. A reading that sits on the jump of a wrapping axis flickers between
+	 * the two ends, so the average is taken on the circle in that case.
+	 */
+	private float mean(int axis) {
+		float min = Float.MAX_VALUE;
+		float max = -Float.MAX_VALUE;
+		for (float[] sample : recent) {
+			if (axis < sample.length) {
+				min = Math.min(min, sample[axis]);
+				max = Math.max(max, sample[axis]);
+			}
+		}
+		double sum = 0.0;
+		double sin = 0.0;
+		double cos = 0.0;
+		for (float[] sample : recent) {
+			if (axis < sample.length) {
+				sum += sample[axis];
+				sin += Math.sin(Math.PI * sample[axis]);
+				cos += Math.cos(Math.PI * sample[axis]);
+			}
+		}
+		if (max - min <= 1.0F) {
+			return (float) (sum / recent.size());
+		}
+		return (float) (Math.atan2(sin, cos) / Math.PI);
 	}
 
 	/** Leaves an optional channel unassigned. */
