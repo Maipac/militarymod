@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "militarymod:bullet"
+    "militarymod:bullet",
+    "militarymod:cannon"
   ]
 }

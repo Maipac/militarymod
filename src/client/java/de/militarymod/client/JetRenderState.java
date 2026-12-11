@@ -10,4 +10,6 @@ public class JetRenderState extends LivingEntityRenderState {
 	public int rockets;
 	public int bombs;
 	public int missiles;
+	/** Angle of the rotary cannon's barrel cluster (degrees). */
+	public float gunAngle;
 }
