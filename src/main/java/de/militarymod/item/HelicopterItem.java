@@ -50,9 +50,6 @@ public class HelicopterItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
-		for (int i = 1; i <= TOOLTIP_LINES; i++) {
-			builder.accept(Component.translatable("tooltip.militarymod.attack_helicopter_hint" + i)
-				.withStyle(i == TOOLTIP_LINES ? ChatFormatting.DARK_GRAY : ChatFormatting.GRAY));
-		}
+		ModTooltips.add(builder, ModTooltips.brief("attack_helicopter"), out -> ModTooltips.numbered(out, "attack_helicopter_hint", TOOLTIP_LINES));
 	}
 }

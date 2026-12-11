@@ -224,8 +224,10 @@ public class CommandTabletItem extends Item {
 		if (mode(stack) == Mode.PATROL) {
 			builder.accept(Component.translatable("tooltip.militarymod.tablet.route", route(stack).size(), SoldierEntity.MAX_ROUTE).withStyle(ChatFormatting.GRAY));
 		}
-		builder.accept(Component.translatable("tooltip.militarymod.tablet.hint1").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod.tablet.hint2").withStyle(ChatFormatting.DARK_GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod.tablet.hint3").withStyle(ChatFormatting.DARK_GRAY));
+		ModTooltips.add(builder, ModTooltips.brief("tablet"), out -> {
+			out.accept(Component.translatable("tooltip.militarymod.tablet.hint1").withStyle(ChatFormatting.GRAY));
+			out.accept(Component.translatable("tooltip.militarymod.tablet.hint2").withStyle(ChatFormatting.DARK_GRAY));
+			out.accept(Component.translatable("tooltip.militarymod.tablet.hint3").withStyle(ChatFormatting.DARK_GRAY));
+		});
 	}
 }

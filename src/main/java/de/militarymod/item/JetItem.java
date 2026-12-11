@@ -60,8 +60,6 @@ public class JetItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
-		for (int i = 1; i <= tooltipLines; i++) {
-			builder.accept(Component.translatable("tooltip.militarymod." + tooltip + "_hint" + i).withStyle(i == tooltipLines ? ChatFormatting.DARK_GRAY : ChatFormatting.GRAY));
-		}
+		ModTooltips.add(builder, ModTooltips.brief(tooltip), out -> ModTooltips.numbered(out, tooltip + "_hint", tooltipLines));
 	}
 }

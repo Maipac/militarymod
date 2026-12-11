@@ -1,7 +1,6 @@
 package de.militarymod.item;
 
 import java.util.function.Consumer;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -21,8 +20,6 @@ public class TooltipItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
-		for (int i = 1; i <= lines; i++) {
-			builder.accept(Component.translatable("tooltip.militarymod." + key + i).withStyle(i == lines ? ChatFormatting.DARK_GRAY : ChatFormatting.GRAY));
-		}
+		ModTooltips.add(builder, ModTooltips.brief(key), out -> ModTooltips.numbered(out, key, lines));
 	}
 }

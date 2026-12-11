@@ -85,7 +85,6 @@ public class DetonatorItem extends Item {
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
 		builder.accept(Component.translatable("tooltip.militarymod.detonator.linked", Detonators.charges(stack).size(), Detonators.MAX_CHARGES).withStyle(ChatFormatting.GREEN));
-		builder.accept(Component.translatable("tooltip.militarymod.detonator1").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod.detonator2").withStyle(ChatFormatting.DARK_GRAY));
+		ModTooltips.add(builder, ModTooltips.brief("detonator"), out -> ModTooltips.numbered(out, "detonator", 2));
 	}
 }

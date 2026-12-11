@@ -138,6 +138,7 @@ public class TargetDesignatorItem extends Item {
 		} else {
 			builder.accept(Component.translatable("tooltip.militarymod.designator.none").withStyle(ChatFormatting.GRAY));
 		}
-		builder.accept(Component.translatable("tooltip.militarymod.designator.hint").withStyle(ChatFormatting.DARK_GRAY));
+		ModTooltips.add(builder, ModTooltips.brief("designator"),
+			out -> out.accept(Component.translatable("tooltip.militarymod.designator.hint").withStyle(ChatFormatting.DARK_GRAY)));
 	}
 }

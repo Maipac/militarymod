@@ -47,8 +47,10 @@ public class TankItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
-		builder.accept(Component.translatable("tooltip.militarymod.tank_hint1").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod.tank_hint2").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod.tank_hint3").withStyle(ChatFormatting.DARK_GRAY));
+		ModTooltips.add(builder, ModTooltips.brief("tank"), out -> {
+			out.accept(Component.translatable("tooltip.militarymod.tank_hint1").withStyle(ChatFormatting.GRAY));
+			out.accept(Component.translatable("tooltip.militarymod.tank_hint2").withStyle(ChatFormatting.GRAY));
+			out.accept(Component.translatable("tooltip.militarymod.tank_hint3").withStyle(ChatFormatting.DARK_GRAY));
+		});
 	}
 }

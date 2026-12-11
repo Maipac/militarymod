@@ -72,7 +72,6 @@ public class TeamBadgeItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
-		builder.accept(Component.translatable("tooltip.militarymod.team_badge1").withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod.team_badge2").withStyle(ChatFormatting.DARK_GRAY));
+		ModTooltips.add(builder, ModTooltips.brief("team_badge"), out -> ModTooltips.numbered(out, "team_badge", 2));
 	}
 }

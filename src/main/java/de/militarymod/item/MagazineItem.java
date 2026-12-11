@@ -81,7 +81,9 @@ public class MagazineItem extends Item implements Reloadable {
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
 		builder.accept(Component.translatable("tooltip.militarymod.ammo", GunItem.ammo(stack), capacity).withStyle(ChatFormatting.GOLD));
-		builder.accept(Component.translatable("tooltip.militarymod.uses", ammo.get().getDefaultInstance().getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
-		builder.accept(Component.translatable("tooltip.militarymod.fill_hint").withStyle(ChatFormatting.DARK_GRAY));
+		ModTooltips.add(builder, null, out -> {
+			out.accept(Component.translatable("tooltip.militarymod.uses", ammo.get().getDefaultInstance().getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
+			out.accept(Component.translatable("tooltip.militarymod.fill_hint").withStyle(ChatFormatting.DARK_GRAY));
+		});
 	}
 }

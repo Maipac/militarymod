@@ -218,8 +218,10 @@ public class LauncherItem extends Item implements Reloadable {
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
 		builder.accept(Component.translatable(GunItem.ammo(stack) > 0 ? "tooltip.militarymod.loaded" : "tooltip.militarymod.unloaded")
 			.withStyle(GunItem.ammo(stack) > 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
-		builder.accept(Component.translatable("tooltip.militarymod.uses", ammoItem().getDefaultInstance().getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
-		builder.accept(Component.translatable(guided ? "tooltip.militarymod.guided_hint" : "tooltip.militarymod.launcher_hint").withStyle(ChatFormatting.DARK_GRAY));
+		ModTooltips.add(builder, null, out -> {
+			out.accept(Component.translatable("tooltip.militarymod.uses", ammoItem().getDefaultInstance().getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
+			out.accept(Component.translatable(guided ? "tooltip.militarymod.guided_hint" : "tooltip.militarymod.launcher_hint").withStyle(ChatFormatting.DARK_GRAY));
+		});
 	}
 
 	static float clampPitch(float p) {

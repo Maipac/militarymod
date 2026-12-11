@@ -48,8 +48,6 @@ public class GunshipItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
-		for (int i = 1; i <= 5; i++) {
-			builder.accept(Component.translatable("tooltip.militarymod.gunship_hint" + i).withStyle(i == 5 ? ChatFormatting.DARK_GRAY : ChatFormatting.GRAY));
-		}
+		ModTooltips.add(builder, ModTooltips.brief("gunship"), out -> ModTooltips.numbered(out, "gunship_hint", 5));
 	}
 }

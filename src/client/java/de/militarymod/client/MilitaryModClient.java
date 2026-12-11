@@ -12,6 +12,7 @@ import de.militarymod.entity.FighterJetEntity;
 import de.militarymod.item.GunItem;
 import de.militarymod.item.LauncherItem;
 import de.militarymod.item.MagazineItem;
+import de.militarymod.item.ModTooltips;
 import de.militarymod.item.AmmoHelper;
 import de.militarymod.ModComponents;
 import de.militarymod.network.ModNetworking;
@@ -43,6 +44,8 @@ public class MilitaryModClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		// Item tooltips stay short; the details appear while Shift is held (see ModTooltips).
+		ModTooltips.setShiftDown(() -> Minecraft.getInstance().hasShiftDown());
 		reloadKey = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.militarymod.reload", InputConstants.Type.KEYBOARD, InputConstants.KEY_R, CATEGORY));
 		jetWeaponKey = KeyMappingHelper.registerKeyMapping(

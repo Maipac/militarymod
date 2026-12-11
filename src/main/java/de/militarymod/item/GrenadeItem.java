@@ -2,7 +2,6 @@ package de.militarymod.item;
 
 import de.militarymod.entity.GrenadeEntity;
 import java.util.function.Consumer;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -44,8 +43,7 @@ public class GrenadeItem extends Item {
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
 		if (stack.is(ModItems.SMOKE_GRENADE)) {
-			builder.accept(Component.translatable("tooltip.militarymod.smoke_grenade1").withStyle(ChatFormatting.GRAY));
-			builder.accept(Component.translatable("tooltip.militarymod.smoke_grenade2").withStyle(ChatFormatting.DARK_GRAY));
+			ModTooltips.add(builder, ModTooltips.brief("smoke_grenade"), out -> ModTooltips.numbered(out, "smoke_grenade", 2));
 		}
 	}
 }
