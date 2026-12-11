@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "minecraft:iron_block",
+    "S": "militarymod:steel_ingot",
+    "E": "militarymod:electronics",
+    "J": "militarymod:fighter_jet",
+    "B": "militarymod:gun_barrel"
+  },
+  "pattern": [
+    "ISI",
+    "BJB",
+    "SES"
+  ],
+  "result": {
+    "id": "militarymod:warthog",
+    "count": 1
+  }
+}

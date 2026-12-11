@@ -113,6 +113,12 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - Trefferchance pro Abfangrakete: Marschflugkörper 85 %, ballistisch 60 %, ICBM 30 %. Gegen schwere Raketen setzt sie mehrere Abfangraketen ein.
 - Schießt auch auf scharfe Kamikaze-Drohnen und Falken, die gesteuert auf die Batterie zufliegen (bis 110 Blöcke). Drohnen des Besitzers und seines Teams lässt sie in Ruhe. Batterien ohne Besitzer (Weltgenerierung, ältere Spielstände) schießen auf alle.
 
+**C-RAM-Nahbereichsabwehr** (schnelle Gatling zum Hinstellen)
+- Mit .50-BMG-Patronen laden (Rechtsklick mit den Patronen, 1 Item = 4 Schuss, bis 1000 Schuss). Danach arbeitet sie selbstständig, ihr Radar sucht alle 4 Ticks neu. Rechtsklick ohne Item (Besitzer) schaltet den Modus um (Raketen, Granaten und Drohnen / nur Raketen und Granaten / aus), Schleichen + Rechtsklick entlädt. Sie schießt 40 Schuss pro Sekunde, die Läufe drehen sich beim Feuern.
+- Ziele im Umkreis von 80 Blöcken: Raketen, Lenkflugkörper, Artillerieraketen, Haubitzen- und Mörsergranaten, die im Umkreis von 40 Blöcken herunterkommen, Marschflugkörper im Endanflug auf diese Zone (brauchen 3 Treffer) sowie gesteuerte scharfe Drohnen, die auf sie zufliegen, und zuletzt Aufklärungsdrohnen. Sie nimmt zuerst, was am schnellsten ankommt.
+- Die Trefferchance pro Schuss sinkt mit der Entfernung (bis 50 % nah, 18 % am Rand). Sie muss sich auf jedes neue Ziel erst drehen: Ein einzelnes Geschoss holt sie meist herunter, bei einer großen Salve kommt etwas durch. Abgeschossene Raketen und Granaten platzen in der Luft ohne Blockschaden, eine scharfe Drohne geht an Ort und Stelle hoch. Sie braucht freie Sicht aufs Ziel.
+- Eigene Drohnen und Geschosse von dir und deinem Team lässt sie in Ruhe. Sie ergänzt die Raketenabwehr-Batterie (die kommt mit Langstreckenraketen zurecht) und ersetzt sie nicht. Craftbar: 2 Gewehrläufe, Radarstation, 2 Elektronik, Waffenmechanismus, 2 Stahl, Eisenblock.
+
 **Raketen-LKW (mobiler Werfer)**
 - Fährt wie der Panzer und trägt 2 Marschflugkörper oder ballistische Raketen.
 - Linksklick öffnet den Feuerleitstand. Zum Starten muss der LKW stehen, dann richtet er die Startschiene auf.
@@ -190,6 +196,13 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - **Brandbombe**: kleinere Explosion, setzt Boden und alles darauf im Umkreis von 10 Blöcken in Brand.
 - **Bunkerbrecher**: gräbt sich durch bis zu 16 Blöcke Gestein und geht erst tief unter der Erde los.
 
+**A-10 Warthog (Erdkampfflugzeug)**
+- Langsam (Höchsttempo etwa 105 km/h, der Kampfjet schafft 158), wendig und zäh: 160 Rumpf, Panzerung 10, Handfeuerwaffen richten nur 12 % ihres Schadens an. Fliegt wie der Kampfjet (Maus = Kurs, W/S = Schub), braucht aber eine Piste und landet nicht auf dem Träger.
+- **Rotationskanone**: Linksklick halten. Die Läufe laufen erst an (etwa 0,4 Sekunden, das HUD zeigt den Anlauf), dann verlässt alle zwei Ticks eine Salve von 6 panzerbrechenden Granaten die Nase (zehn Salven pro Sekunde, 3 Schaden je Granate). Verbraucht .50 BMG, eine Patrone je Salve. Die Granaten haben eine eigene Schadensart (Bordkanone) und werden von Panzern und Fahrzeugen nicht wie Handfeuerwaffen abgeschwächt.
+- **Rechtsklick** feuert die gewählte Waffe, **V** wechselt: Raketen (bis 14), Bomben (bis 8, mit Bombenzielgerät im HUD) und **Maverick-Lenkraketen** (bis 4). Beladen: das Flugzeug mit Raketen, Fliegerbomben oder Lenkraketen rechtsklicken. **B** stößt Täuschkörper aus. Ein Eisenblock repariert, Schleichen + leere Hand packt es mit der Ladung ein.
+- **Maverick und Zielspeicher**: Die Rakete schaltet auf das Lebewesen oder Fahrzeug auf, das im Fadenkreuz liegt (Kegel von 5 Grad, 24 bis 240 Blöcke, Sichtlinie nötig; ein Rahmen im HUD zeigt die Aufschaltung, Mitglieder deines Teams werden übersprungen). Liegt nichts im Fadenkreuz, nimmt sie das Ziel vom **Zielspeicher** im Inventar (bis 380 Blöcke): Steht dort ein Fahrzeug oder Lebewesen in 10 Blöcken Umkreis, verfolgt sie es, sonst fliegt sie zum gespeicherten Punkt. Im HUD erscheint das gespeicherte Ziel als grüne Raute mit Entfernung. Ohne Speicher und ohne Aufschaltung fliegt sie geradeaus.
+- Raketen, Bomben und Lenkraketen sind am Flugzeug unter den Flügeln zu sehen, solange sie geladen sind; die Läufe der Kanone drehen sich beim Feuern. Stürzt das Flugzeug ab oder wird zerstört, explodiert die Ladung mit.
+
 **Drohnen**
 - Rechtsklick mit der Drohne startet sie vor dir, und du schaust durch ihre Kamera. Dein Körper steht währenddessen still und schutzlos da: Nimmt er Schaden, bricht die Verbindung ab, die Drohne schwebt dann auf der Stelle.
 - Steuerung: **WASD** fliegen, **Leertaste / Schleichen** hoch und runter, **Sprint** Turbo, **R** zurück in den eigenen Körper (die Drohne schwebt). Ein Rechtsklick auf die Drohne übernimmt sie wieder, Schleichen + Rechtsklick packt sie ein.
@@ -254,6 +267,7 @@ Alle Rezepte des Mods schalten sich wie in Vanilla im Rezeptbuch der Werkbank fr
 - **Aufklärungs-Jeep**: Waffenlauf, Fernrohr, Elektronik, 2 Stahl, Schmelzofen, 2 Eisenbarren
 - **Spionageflugzeug**: 4 Phantommembranen, Radarstation, 2 Elektronik, Kampfjet
 - **Schwerer Bomber**: 5 Eisenblöcke, 2 Kampfjets, Glocke, Stahl
+- **A-10 Warthog**: 2 Eisenblöcke, 3 Stahl, 2 Waffenläufe, Kampfjet, Elektronik
 - **Riesenbombe**: 4 Stahl, Eisenblock, 3 TNT, Netherit-Splitter
 - **Brandbombe** (×2): 4 Stahl, Lohenpulver, 3 Feuerkugeln, TNT
 - **Bunkerbrecher**: 4 Stahl, Diamant, TNT, 2 Eisenblöcke, Schwarzpulver
@@ -291,6 +305,10 @@ Die Texturen und JSON-Ressourcen werden mit Skripten erzeugt:
 python3 tools/gen_textures.py
 python3 tools/gen_resources.py
 ```
+
+Die Soundeffekte (Drohnen, Triebwerke, Booster, Funk-Warntöne) sind selbst synthetisiert, nichts ist aufgenommen oder
+fremd lizenziert. Sie entstehen mit `python3 tools/gen_sounds.py` (braucht numpy und ffmpeg mit libvorbis) und
+stehen unter derselben MIT-Lizenz wie die Mod; Details in [docs/SOUNDS.md](docs/SOUNDS.md).
 
 ## Lizenz
 

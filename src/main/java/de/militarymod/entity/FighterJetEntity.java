@@ -183,8 +183,32 @@ public class FighterJetEntity extends Mob {
 
 	/** Loads rockets and bombs without a player: for aircraft that stand parked in the world (bases). */
 	public void setStores(int rockets, int bombs) {
-		this.entityData.set(DATA_ROCKETS, Mth.clamp(rockets, 0, MAX_ROCKETS));
-		this.entityData.set(DATA_BOMBS, Mth.clamp(bombs, 0, MAX_BOMBS));
+		this.entityData.set(DATA_ROCKETS, Mth.clamp(rockets, 0, maxRockets()));
+		this.entityData.set(DATA_BOMBS, Mth.clamp(bombs, 0, maxBombs()));
+	}
+
+	/** How many rockets the pylons take (the ground attacker carries more). */
+	public int maxRockets() {
+		return MAX_ROCKETS;
+	}
+
+	/** How many bombs the pylons take. */
+	public int maxBombs() {
+		return MAX_BOMBS;
+	}
+
+	/** What the right click fires right now: the number of rockets or bombs, depending on the selected weapon. */
+	public int selectedStores() {
+		return weapon() == WEAPON_BOMBS ? bombs() : rockets();
+	}
+
+	/** The weapon V switches to, after {@code current} (the fighter has rockets and bombs). */
+	protected int nextWeapon(int current) {
+		return current == WEAPON_ROCKETS ? WEAPON_BOMBS : WEAPON_ROCKETS;
+	}
+
+	protected void setWeapon(int weapon) {
+		this.entityData.set(DATA_WEAPON, weapon);
 	}
 
 	// Flight characteristics: subclasses (spy plane, bomber) fly differently.
@@ -395,7 +419,7 @@ public class FighterJetEntity extends Mob {
 		if (!this.level().isClientSide()) {
 			boolean rockets = held.is(ModItems.ROCKET);
 			EntityDataAccessor<Integer> data = rockets ? DATA_ROCKETS : DATA_BOMBS;
-			int cap = rockets ? MAX_ROCKETS : MAX_BOMBS;
+			int cap = rockets ? maxRockets() : maxBombs();
 			int taken = Math.min(held.getCount(), cap - this.entityData.get(data));
 			if (taken > 0) {
 				this.entityData.set(data, this.entityData.get(data) + taken);
@@ -404,7 +428,7 @@ public class FighterJetEntity extends Mob {
 				}
 				this.playSound(SoundEvents.IRON_DOOR_CLOSE, 1.0F, 1.3F);
 			}
-			player.sendOverlayMessage(Component.translatable("message.militarymod.jet_stores", rockets(), MAX_ROCKETS, bombs(), MAX_BOMBS).withStyle(ChatFormatting.GREEN));
+			player.sendOverlayMessage(Component.translatable("message.militarymod.jet_stores", rockets(), maxRockets(), bombs(), maxBombs()).withStyle(ChatFormatting.GREEN));
 		}
 		return true;
 	}
@@ -681,7 +705,7 @@ public class FighterJetEntity extends Mob {
 			case ModNetworking.JET_CANNON -> fireCannon(level, pilot);
 			case ModNetworking.JET_SECONDARY -> fireSecondary(level, pilot);
 			case ModNetworking.JET_SWITCH -> {
-				int w = weapon() == WEAPON_ROCKETS ? WEAPON_BOMBS : WEAPON_ROCKETS;
+				int w = nextWeapon(weapon());
 				this.entityData.set(DATA_WEAPON, w);
 				pilot.sendOverlayMessage(Component.translatable("message.militarymod.jet_weapon." + w).withStyle(ChatFormatting.YELLOW));
 				this.playSound(SoundEvents.LEVER_CLICK, 0.8F, 1.4F);
@@ -707,7 +731,7 @@ public class FighterJetEntity extends Mob {
 		return this.position().add(0, 0.8, 0).add(this.getLookAngle().scale(3.8));
 	}
 
-	private void fireCannon(ServerLevel level, Player pilot) {
+	protected void fireCannon(ServerLevel level, Player pilot) {
 		if (cannonCooldown > 0) {
 			return;
 		}
@@ -756,7 +780,7 @@ public class FighterJetEntity extends Mob {
 		level.playSound(null, from.x, from.y, from.z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1.5F, 0.8F);
 	}
 
-	private void fireSecondary(ServerLevel level, Player pilot) {
+	protected void fireSecondary(ServerLevel level, Player pilot) {
 		if (secondaryCooldown > 0) {
 			return;
 		}
@@ -778,7 +802,7 @@ public class FighterJetEntity extends Mob {
 				return;
 			}
 			releaseBomb(level, pilot);
-			pilot.sendOverlayMessage(Component.translatable("message.militarymod.jet_bomb_away", bombs(), MAX_BOMBS).withStyle(ChatFormatting.YELLOW));
+			pilot.sendOverlayMessage(Component.translatable("message.militarymod.jet_bomb_away", bombs(), maxBombs()).withStyle(ChatFormatting.YELLOW));
 		}
 	}
 

@@ -1,5 +1,6 @@
 package de.militarymod.entity;
 
+import de.militarymod.ModSounds;
 import de.militarymod.item.ModItems;
 import de.militarymod.missile.MissileStrikes;
 import de.militarymod.missile.MissileType;
@@ -311,8 +312,7 @@ public class MissileTruckEntity extends Mob {
 		drone.launchFrom(dir);
 		level.addFreshEntity(drone);
 		flownDrone = drone.getUUID();
-		level.playSound(null, pivot.x, pivot.y, pivot.z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.NEUTRAL, 5.0F, 0.6F);
-		level.playSound(null, pivot.x, pivot.y, pivot.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 2.0F, 0.9F);
+		level.playSound(null, pivot.x, pivot.y, pivot.z, ModSounds.FALCON_BOOSTER, SoundSource.NEUTRAL, 4.0F, 1.0F);
 		level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, pivot.x, pivot.y + 0.4, pivot.z, 25, 0.8, 0.3, 0.8, 0.04);
 		level.sendParticles(ParticleTypes.FLAME, pivot.x, pivot.y + 0.4, pivot.z, 20, 0.4, 0.2, 0.4, 0.1);
 		if (pilot != null && pilot.getVehicle() == this) {

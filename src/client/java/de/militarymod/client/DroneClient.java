@@ -34,6 +34,7 @@ public final class DroneClient {
 
 	public static void onLink(ModNetworking.DroneLinkPayload payload) {
 		Minecraft mc = Minecraft.getInstance();
+		DroneAudio.onLink(payload.entityId() >= 0);
 		if (payload.entityId() < 0) {
 			reset(mc);
 			return;
@@ -91,6 +92,9 @@ public final class DroneClient {
 		}
 		if (mc.getCameraEntity() != e) {
 			mc.setCameraEntity(e);
+		}
+		if (e instanceof DroneEntity drone) {
+			DroneAudio.tick(mc, drone);
 		}
 		Options o = mc.options;
 		int keys = 0;

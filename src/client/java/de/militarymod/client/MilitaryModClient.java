@@ -28,6 +28,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 
@@ -89,6 +90,8 @@ public class MilitaryModClient implements ClientModInitializer {
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.ICBM_COMPLEX_ENTITY, IcbmComplexRenderer::new);
 		ModelLayerRegistry.registerModelLayer(TurretModel.LAYER, TurretModel::createLayer);
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.SENTRY_TURRET_ENTITY, TurretRenderer::new);
+		ModelLayerRegistry.registerModelLayer(CramModel.LAYER, CramModel::createLayer);
+		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.CRAM_ENTITY, CramRenderer::new);
 		ModelLayerRegistry.registerModelLayer(RadarDishModel.LAYER, RadarDishModel::createLayer);
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.RADAR_STATION_ENTITY, RadarRenderer::new);
 		ModelLayerRegistry.registerModelLayer(JetModel.LAYER, JetModel::createLayer);
@@ -114,6 +117,8 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.STRIKE_JET, StrikeJetRenderer::new);
 		ModelLayerRegistry.registerModelLayer(HeavyBomberModel.LAYER, HeavyBomberModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.HEAVY_BOMBER, HeavyBomberRenderer::new);
+		ModelLayerRegistry.registerModelLayer(WarthogModel.LAYER, WarthogModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.WARTHOG, WarthogRenderer::new);
 		EntityRendererRegistry.register(ModEntities.GIANT_BOMB, ctx -> new ThrownItemRenderer<>(ctx, 2.6F, false));
 		EntityRendererRegistry.register(ModEntities.INCENDIARY_BOMB, ctx -> new ThrownItemRenderer<>(ctx, 1.8F, false));
 		EntityRendererRegistry.register(ModEntities.BUNKER_BUSTER, ctx -> new ThrownItemRenderer<>(ctx, 2.2F, false));
@@ -130,9 +135,22 @@ public class MilitaryModClient implements ClientModInitializer {
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.SAM_SITE_ENTITY, SamSiteRenderer::new);
 
 		FighterJetEntity.clientCrashReporter = () -> ClientPlayNetworking.send(new ModNetworking.JetControlPayload(ModNetworking.JET_CRASH));
-		FighterJetEntity.clientSoundStarter = jet -> Minecraft.getInstance().getSoundManager().play(new JetSoundInstance(jet));
-		de.militarymod.entity.GunshipEntity.clientSoundStarter = ship -> Minecraft.getInstance().getSoundManager().play(new GunshipSoundInstance(ship));
-		de.militarymod.entity.AttackHelicopterEntity.clientSoundStarter = heli -> Minecraft.getInstance().getSoundManager().play(new HelicopterSoundInstance(heli));
+		// (a loop that the sound engine skips because the aircraft is too far away is tried again on the next tick)
+		FighterJetEntity.clientSoundStarter = jet -> {
+			if (Minecraft.getInstance().getSoundManager().play(new JetSoundInstance(jet)) == SoundEngine.PlayResult.NOT_STARTED) {
+				jet.soundPlaying = false;
+			}
+		};
+		de.militarymod.entity.GunshipEntity.clientSoundStarter = ship -> {
+			if (Minecraft.getInstance().getSoundManager().play(new GunshipSoundInstance(ship)) == SoundEngine.PlayResult.NOT_STARTED) {
+				ship.soundPlaying = false;
+			}
+		};
+		de.militarymod.entity.AttackHelicopterEntity.clientSoundStarter = heli -> {
+			if (Minecraft.getInstance().getSoundManager().play(new HelicopterSoundInstance(heli)) == SoundEngine.PlayResult.NOT_STARTED) {
+				heli.soundPlaying = false;
+			}
+		};
 
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.OpenConsolePayload.TYPE, (payload, context) ->
 			context.client().gui.setScreen(new CommandCenterScreen(payload)));
@@ -161,6 +179,7 @@ public class MilitaryModClient implements ClientModInitializer {
 		ClientTickEvents.START_CLIENT_TICK.register(ControllerInput::tick);
 		ClientTickEvents.START_CLIENT_TICK.register(DroneClient::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(DroneClient::afterTick);
+		ClientTickEvents.END_CLIENT_TICK.register(DroneSounds::tick);
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
 			// transfer key: the mark of the laser designator goes onto the target memory
 			while (transferKey.consumeClick()) {
@@ -456,7 +475,7 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 			ThreatWarning.draw(graphics, mc);
 			if (mc.player.getVehicle() instanceof FighterJetEntity lander && !(lander instanceof de.militarymod.entity.HeavyBomberEntity)
-				|| mc.player.getVehicle() instanceof de.militarymod.entity.AttackHelicopterEntity) {
+				&& !(lander instanceof de.militarymod.entity.WarthogEntity) || mc.player.getVehicle() instanceof de.militarymod.entity.AttackHelicopterEntity) {
 				CarrierApproach.draw(graphics, mc, delta.getGameTimeDeltaPartialTick(true));
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.ShipEntity warship) {
@@ -473,6 +492,10 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.HeavyBomberEntity bomber) {
 				BomberHud.draw(graphics, mc, bomber, delta.getGameTimeDeltaPartialTick(true));
+				return;
+			}
+			if (mc.player.getVehicle() instanceof de.militarymod.entity.WarthogEntity warthog) {
+				WarthogHud.draw(graphics, mc, warthog, delta.getGameTimeDeltaPartialTick(true));
 				return;
 			}
 			if (mc.player.getVehicle() instanceof FighterJetEntity radarJet && StrikeRadar.isRadarJet(radarJet)) {
