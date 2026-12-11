@@ -18,7 +18,7 @@ final class DroneHud {
 	static void draw(GuiGraphicsExtractor g, Minecraft mc, DroneEntity drone) {
 		int w = g.guiWidth();
 		int h = g.guiHeight();
-		double dist = drone.distanceTo(mc.player);
+		double dist = drone.linkDistance(mc.player);
 		double signal = Mth.clamp(1.0 - (dist / drone.range() - 0.6) / 0.4, 0.0, 1.0);
 		int batteryPercent = Math.round(100.0F * drone.battery() / drone.maxBattery());
 		boolean kamikaze = drone.armed();

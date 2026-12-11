@@ -16,6 +16,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -38,6 +39,7 @@ import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
@@ -82,8 +84,8 @@ public class DroneEntity extends Mob {
 	public static final float WARHEAD_POWER = 3.5F;
 
 	public static final int FALCON_FUEL = 20 * 45;
-	/** Inside the area the server keeps loaded around the pilot (the drone freezes outside of it). */
-	public static final double FALCON_RANGE = 150.0;
+	/** Radio range in blocks, measured from where the pilot started (the pilot's body follows the drone, see {@link RemoteView}). */
+	public static final double FALCON_RANGE = 450.0;
 	public static final float FALCON_WARHEAD_POWER = 5.0F;
 	public static final double FALCON_CRUISE = 2.8;
 	public static final double FALCON_BOOST = 3.8;
@@ -98,8 +100,8 @@ public class DroneEntity extends Mob {
 
 	private static final EntityDataAccessor<Integer> DATA_BATTERY = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> DATA_PILOTED = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BOOLEAN);
-	/** Falcon: radio range chosen at launch (0 = default), so it never flies out of the ticking area. */
-	private static final EntityDataAccessor<Integer> DATA_RANGE = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.INT);
+	/** Falcon: where the pilot's body started (block position); {@code BlockPos.ZERO} while nobody flies it. */
+	private static final EntityDataAccessor<BlockPos> DATA_HOME = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BLOCK_POS);
 
 	/** Set by the client: the player who looks through a drone, and the drone's id; the camera then follows his view. */
 	public static @Nullable Player clientPilot;
@@ -164,11 +166,20 @@ public class DroneEntity extends Mob {
 	}
 
 	public double range() {
-		if (falcon()) {
-			int r = this.entityData.get(DATA_RANGE);
-			return r > 0 ? r : FALCON_RANGE;
+		return falcon() ? FALCON_RANGE : kamikaze() ? KAMIKAZE_RANGE : RECON_RANGE;
+	}
+
+	/** Server and client: how far the radio link is stretched. The falcon's pilot is moved along with it, so it counts from the pilot's start. */
+	public double linkDistance(Entity viewer) {
+		BlockPos home = this.entityData.get(DATA_HOME);
+		if (falcon() && !BlockPos.ZERO.equals(home)) {
+			return this.position().distanceTo(Vec3.atCenterOf(home));
 		}
-		return kamikaze() ? KAMIKAZE_RANGE : RECON_RANGE;
+		return this.distanceTo(viewer);
+	}
+
+	void setHome(BlockPos home) {
+		this.entityData.set(DATA_HOME, home);
 	}
 
 	public int maxBattery() {
@@ -183,12 +194,6 @@ public class DroneEntity extends Mob {
 	public void launchFrom(Vec3 direction) {
 		this.launchTicks = FALCON_LAUNCH_TICKS;
 		this.flightSpeed = 1.2;
-		if (this.level() instanceof ServerLevel sl) {
-			// the server only simulates the chunks around the players: stay clearly inside that area
-			var players = sl.getServer().getPlayerList();
-			int chunks = Math.min(players.getSimulationDistance(), players.getViewDistance());
-			this.entityData.set(DATA_RANGE, (int) Mth.clamp(chunks * 16 - 48, 80, (int) FALCON_RANGE));
-		}
 		this.setYRot((float) (Mth.atan2(-direction.x, direction.z) * Mth.RAD_TO_DEG));
 		this.setXRot((float) (-Math.asin(Mth.clamp(direction.y, -1.0, 1.0)) * Mth.RAD_TO_DEG));
 		this.yRotO = this.getYRot();
@@ -223,7 +228,7 @@ public class DroneEntity extends Mob {
 		super.defineSynchedData(builder);
 		builder.define(DATA_BATTERY, RECON_BATTERY);
 		builder.define(DATA_PILOTED, false);
-		builder.define(DATA_RANGE, 0);
+		builder.define(DATA_HOME, BlockPos.ZERO);
 	}
 
 	public void initBattery() {
@@ -281,6 +286,10 @@ public class DroneEntity extends Mob {
 		this.warned = false;
 		this.entityData.set(DATA_PILOTED, true);
 		ServerPlayNetworking.send(player, new ModNetworking.DroneLinkPayload(this.getId()));
+		if (falcon()) {
+			// the pilot's body follows the camera, so the chunks and the drone stay with the pilot however far it flies
+			RemoteView.begin(player, this);
+		}
 	}
 
 	private @Nullable ServerPlayer pilotPlayer() {
@@ -305,7 +314,21 @@ public class DroneEntity extends Mob {
 				player.sendOverlayMessage(Component.translatable(falcon() ? "message.militarymod.drone_released_falcon" : "message.militarymod.drone_released")
 					.withStyle(ChatFormatting.YELLOW));
 			}
+			if (falcon()) {
+				RemoteView.end(player);
+			}
 		}
+		if (falcon()) {
+			this.entityData.set(DATA_HOME, BlockPos.ZERO);
+			if (this.level() instanceof ServerLevel level && !this.isRemoved()) {
+				keepLoaded(level);
+			}
+		}
+	}
+
+	/** Nobody is near an unpiloted falcon far away: a chunk ticket keeps it flying (and eventually burning out) there. */
+	private void keepLoaded(ServerLevel level) {
+		level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, ChunkPos.containing(this.blockPosition()), 2);
 	}
 
 	@Override
@@ -530,6 +553,9 @@ public class DroneEntity extends Mob {
 			}
 		}
 		if (falcon()) {
+			if (pilot == null && this.tickCount % 40 == 0) {
+				keepLoaded(level);
+			}
 			falconEffects(level);
 		} else if (this.tickCount % 12 == 0 && battery() > 0) {
 			level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BEE_LOOP, SoundSource.NEUTRAL, piloted() ? 0.5F : 0.3F, 1.5F);
@@ -565,7 +591,7 @@ public class DroneEntity extends Mob {
 			release(p, false);
 			return;
 		}
-		double d = this.distanceTo(p);
+		double d = linkDistance(p);
 		if (d > range()) {
 			p.sendOverlayMessage(Component.translatable("message.militarymod.drone_signal_lost").withStyle(ChatFormatting.RED));
 			release(p, false);
