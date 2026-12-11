@@ -113,6 +113,12 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - Trefferchance pro Abfangrakete: Marschflugkörper 85 %, ballistisch 60 %, ICBM 30 %. Gegen schwere Raketen setzt sie mehrere Abfangraketen ein.
 - Schießt auch auf scharfe Kamikaze-Drohnen und Falken, die gesteuert auf die Batterie zufliegen (bis 110 Blöcke). Drohnen des Besitzers und seines Teams lässt sie in Ruhe. Batterien ohne Besitzer (Weltgenerierung, ältere Spielstände) schießen auf alle.
 
+**C-RAM-Nahbereichsabwehr** (schnelle Gatling zum Hinstellen)
+- Mit .50-BMG-Patronen laden (Rechtsklick mit den Patronen, 1 Item = 4 Schuss, bis 1000 Schuss). Danach arbeitet sie selbstständig, ihr Radar sucht alle 4 Ticks neu. Rechtsklick ohne Item (Besitzer) schaltet den Modus um (Raketen, Granaten und Drohnen / nur Raketen und Granaten / aus), Schleichen + Rechtsklick entlädt. Sie schießt 40 Schuss pro Sekunde, die Läufe drehen sich beim Feuern.
+- Ziele im Umkreis von 80 Blöcken: Raketen, Lenkflugkörper, Artillerieraketen, Haubitzen- und Mörsergranaten, die im Umkreis von 40 Blöcken herunterkommen, Marschflugkörper im Endanflug auf diese Zone (brauchen 3 Treffer) sowie gesteuerte scharfe Drohnen, die auf sie zufliegen, und zuletzt Aufklärungsdrohnen. Sie nimmt zuerst, was am schnellsten ankommt.
+- Die Trefferchance pro Schuss sinkt mit der Entfernung (bis 50 % nah, 18 % am Rand). Sie muss sich auf jedes neue Ziel erst drehen: Ein einzelnes Geschoss holt sie meist herunter, bei einer großen Salve kommt etwas durch. Abgeschossene Raketen und Granaten platzen in der Luft ohne Blockschaden, eine scharfe Drohne geht an Ort und Stelle hoch. Sie braucht freie Sicht aufs Ziel.
+- Eigene Drohnen und Geschosse von dir und deinem Team lässt sie in Ruhe. Sie ergänzt die Raketenabwehr-Batterie (die kommt mit Langstreckenraketen zurecht) und ersetzt sie nicht. Craftbar: 2 Gewehrläufe, Radarstation, 2 Elektronik, Waffenmechanismus, 2 Stahl, Eisenblock.
+
 **Raketen-LKW (mobiler Werfer)**
 - Fährt wie der Panzer und trägt 2 Marschflugkörper oder ballistische Raketen.
 - Linksklick öffnet den Feuerleitstand. Zum Starten muss der LKW stehen, dann richtet er die Startschiene auf.
