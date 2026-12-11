@@ -1,0 +1,164 @@
+{
+  "drone_recon_loop": {
+    "sounds": [
+      {
+        "name": "militarymod:drone_recon_loop",
+        "attenuation_distance": 30
+      }
+    ],
+    "subtitle": "subtitles.militarymod.drone_recon"
+  },
+  "drone_kamikaze_loop": {
+    "sounds": [
+      {
+        "name": "militarymod:drone_kamikaze_loop",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.militarymod.drone_kamikaze"
+  },
+  "drone_falcon_loop": {
+    "sounds": [
+      {
+        "name": "militarymod:drone_falcon_loop",
+        "attenuation_distance": 96
+      }
+    ],
+    "subtitle": "subtitles.militarymod.drone_falcon"
+  },
+  "drone_wind_loop": {
+    "sounds": [
+      {
+        "name": "militarymod:drone_wind_loop"
+      }
+    ],
+    "subtitle": "subtitles.militarymod.drone_wind"
+  },
+  "jet_engine_loop": {
+    "sounds": [
+      {
+        "name": "militarymod:jet_engine_loop",
+        "attenuation_distance": 96
+      }
+    ],
+    "subtitle": "subtitles.militarymod.jet_engine"
+  },
+  "helicopter_rotor_loop": {
+    "sounds": [
+      {
+        "name": "militarymod:helicopter_rotor_loop",
+        "attenuation_distance": 80
+      }
+    ],
+    "subtitle": "subtitles.militarymod.helicopter_rotor"
+  },
+  "gunship_engine_loop": {
+    "sounds": [
+      {
+        "name": "militarymod:gunship_engine_loop",
+        "attenuation_distance": 96
+      }
+    ],
+    "subtitle": "subtitles.militarymod.gunship_engine"
+  },
+  "drone_spin_up": {
+    "sounds": [
+      {
+        "name": "militarymod:drone_spin_up"
+      }
+    ],
+    "subtitle": "subtitles.militarymod.drone_spin_up"
+  },
+  "drone_engine_start": {
+    "sounds": [
+      {
+        "name": "militarymod:drone_engine_start",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.militarymod.drone_engine_start"
+  },
+  "drone_spin_down": {
+    "sounds": [
+      {
+        "name": "militarymod:drone_spin_down"
+      }
+    ],
+    "subtitle": "subtitles.militarymod.drone_spin_down"
+  },
+  "falcon_booster": {
+    "sounds": [
+      {
+        "name": "militarymod:falcon_booster"
+      }
+    ],
+    "subtitle": "subtitles.militarymod.falcon_booster"
+  },
+  "drone_hit": {
+    "sounds": [
+      {
+        "name": "militarymod:drone_hit",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.militarymod.drone_hit"
+  },
+  "drone_crash": {
+    "sounds": [
+      {
+        "name": "militarymod:drone_crash",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.militarymod.drone_crash"
+  },
+  "drone_link_up": {
+    "sounds": [
+      {
+        "name": "militarymod:drone_link_up"
+      }
+    ],
+    "subtitle": "subtitles.militarymod.drone_link"
+  },
+  "drone_link_weak": {
+    "sounds": [
+      {
+        "name": "militarymod:drone_link_weak"
+      }
+    ],
+    "subtitle": "subtitles.militarymod.drone_link"
+  },
+  "drone_link_lost": {
+    "sounds": [
+      {
+        "name": "militarymod:drone_link_lost"
+      }
+    ],
+    "subtitle": "subtitles.militarymod.drone_link"
+  },
+  "drone_battery_low": {
+    "sounds": [
+      {
+        "name": "militarymod:drone_battery_low"
+      }
+    ],
+    "subtitle": "subtitles.militarymod.drone_link"
+  },
+  "drone_target_mark": {
+    "sounds": [
+      {
+        "name": "militarymod:drone_target_mark",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.militarymod.drone_mark"
+  },
+  "drone_warhead_armed": {
+    "sounds": [
+      {
+        "name": "militarymod:drone_warhead_armed"
+      }
+    ],
+    "subtitle": "subtitles.militarymod.drone_armed"
+  }
+}

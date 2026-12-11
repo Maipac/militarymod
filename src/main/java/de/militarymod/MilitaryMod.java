@@ -20,6 +20,7 @@ public class MilitaryMod implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		ModSounds.init();
 		ModComponents.init();
 		ModGameRules.init();
 		ModEntities.init();

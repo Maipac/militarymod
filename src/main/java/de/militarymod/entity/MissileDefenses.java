@@ -1,5 +1,6 @@
 package de.militarymod.entity;
 
+import de.militarymod.missile.MissileType;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -82,6 +83,64 @@ public final class MissileDefenses {
 		return best;
 	}
 
+	/** Close-in defence: how many ticks a threat needs to hurt before the next one is more urgent. Reconnaissance drones come last. */
+	private static final double RECON_URGENCY = 1000.0;
+	/** The target the gun is already on counts this many ticks more urgent, so it does not jump between two similar threats. */
+	private static final double KEEP_BONUS = 8.0;
+
+	/**
+	 * Threat picking of the close-in gun (C-RAM): rockets and shells that will come down on the zone around {@code center},
+	 * cruise missiles in their final approach, armed drones that are flown at it and, last, reconnaissance drones. The most urgent
+	 * one wins. Only what is closer than {@code range} (in all three directions), not hidden from the gun and not the own
+	 * side's is considered. {@code keep} is the target the gun is on right now.
+	 */
+	public static @Nullable Entity pickClose(ServerLevel level, Vec3 center, double range, double zone, boolean drones, @Nullable Entity keep,
+		Predicate<Entity> reachable, Predicate<ExplosiveProjectile> friendlyShot, Predicate<DroneEntity> friendlyDrone) {
+		Entity best = null;
+		double bestUrgency = Double.MAX_VALUE;
+		for (EntityType<ExplosiveProjectile> shellType : SHOOT_DOWN) {
+			for (ExplosiveProjectile p : level.getEntities(shellType, p -> p.position().distanceToSqr(center) < range * range && !friendlyShot.test(p))) {
+				double ticks = ticksToZone(p, center, zone, range);
+				if (ticks >= 0 && urgency(ticks, p, keep) < bestUrgency && reachable.test(p)) {
+					bestUrgency = urgency(ticks, p, keep);
+					best = p;
+				}
+			}
+		}
+		for (LongRangeMissile m : level.getEntities(ModEntities.LONG_RANGE_MISSILE, m -> m.missileType() == MissileType.CRUISE && m.phase() == LongRangeMissile.DIRECT
+			&& m.tickCount > 10 && m.position().distanceToSqr(center) < range * range && horizontalDistance(m.target(), center) < zone)) {
+			double ticks = horizontalDistance(m.position(), m.target()) / LongRangeMissile.DIRECT_SPEED;
+			if (urgency(ticks, m, keep) < bestUrgency && reachable.test(m)) {
+				bestUrgency = urgency(ticks, m, keep);
+				best = m;
+			}
+		}
+		if (drones) {
+			for (EntityType<DroneEntity> type : List.of(ModEntities.KAMIKAZE_DRONE, ModEntities.FALCON_DRONE, ModEntities.RECON_DRONE)) {
+				for (DroneEntity d : level.getEntities(type, drone -> drone.piloted() && drone.position().distanceToSqr(center) < range * range && !friendlyDrone.test(drone))) {
+					double ticks;
+					if (d.armed()) {
+						if (!attacks(d, center)) {
+							continue;
+						}
+						ticks = d.position().distanceTo(center) / Math.max(DRONE_MIN_SPEED, d.getDeltaMovement().length());
+					} else {
+						ticks = RECON_URGENCY + d.position().distanceTo(center);
+					}
+					if (urgency(ticks, d, keep) < bestUrgency && reachable.test(d)) {
+						bestUrgency = urgency(ticks, d, keep);
+						best = d;
+					}
+				}
+			}
+		}
+		return best;
+	}
+
+	private static double urgency(double ticks, Entity e, @Nullable Entity keep) {
+		return e == keep ? ticks - KEEP_BONUS : ticks;
+	}
+
 	/** Flying fast enough and in a direction that brings it past {@code center} closer than {@link #DRONE_MISS}. */
 	private static boolean attacks(DroneEntity d, Vec3 center) {
 		Vec3 v = d.getDeltaMovement();
@@ -95,7 +154,12 @@ public final class MissileDefenses {
 
 	/** Ticks until the shell would be over the zone and low enough to hit, or -1 when it passes by. */
 	private static double ticksToZone(ExplosiveProjectile p, Vec3 center, double radius) {
-		if (horizontalDistance(p.position(), center) > RANGE) {
+		return ticksToZone(p, center, radius, RANGE);
+	}
+
+	/** Same, for a shell that is only looked at when it is closer than {@code range} (horizontally). */
+	private static double ticksToZone(ExplosiveProjectile p, Vec3 center, double radius, double range) {
+		if (horizontalDistance(p.position(), center) > range) {
 			return -1.0;
 		}
 		Vec3 pos = p.position();

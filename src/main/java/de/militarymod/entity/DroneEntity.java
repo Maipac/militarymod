@@ -1,5 +1,6 @@
 package de.militarymod.entity;
 
+import de.militarymod.ModSounds;
 import de.militarymod.item.ModItems;
 import de.militarymod.item.TargetMemoryItem;
 import de.militarymod.network.ModNetworking;
@@ -17,7 +18,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -372,7 +372,7 @@ public class DroneEntity extends Mob {
 			if (!player.getInventory().add(stack)) {
 				player.spawnAtLocation((ServerLevel) this.level(), stack);
 			}
-			this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.NEUTRAL, 0.8F, 1.2F);
+			this.level().playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.DRONE_SPIN_DOWN, SoundSource.NEUTRAL, 0.8F, 1.0F);
 			this.discard();
 			return InteractionResult.SUCCESS;
 		}
@@ -571,22 +571,24 @@ public class DroneEntity extends Mob {
 			}
 			if (this.onGround() || this.isInWater()) {
 				level.sendParticles(ParticleTypes.LARGE_SMOKE, this.getX(), this.getY() + 0.2, this.getZ(), 8, 0.2, 0.1, 0.2, 0.02);
-				level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ANVIL_LAND, SoundSource.NEUTRAL, 0.4F, 1.6F);
+				level.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.DRONE_CRASH, SoundSource.NEUTRAL, 0.6F, 1.25F);
 				this.discard();
 				return;
 			}
+		}
+		if (armed() && this.tickCount == (falcon() ? FALCON_ARMING_TICKS : ARMING_TICKS) + 1 && battery() > 0) {
+			level.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.DRONE_WARHEAD_ARMED, SoundSource.NEUTRAL, 0.8F, 1.0F);
 		}
 		if (falcon()) {
 			if (pilot == null && this.tickCount % 40 == 0) {
 				keepLoaded(level);
 			}
 			falconEffects(level);
-		} else if (this.tickCount % 12 == 0 && battery() > 0) {
-			level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BEE_LOOP, SoundSource.NEUTRAL, piloted() ? 0.5F : 0.3F, 1.5F);
 		}
+		// (the drone's engine itself is a loop that every client plays: see DroneSounds)
 	}
 
-	/** Booster flame after the launch, a hot exhaust when the pilot boosts, and the engine drone. */
+	/** Booster flame after the launch and a hot exhaust when the pilot boosts. */
 	private void falconEffects(ServerLevel level) {
 		Vec3 back = this.position().subtract(this.getLookAngle().scale(0.9));
 		if (launchTicks > 0) {
@@ -594,9 +596,6 @@ public class DroneEntity extends Mob {
 			level.sendParticles(ParticleTypes.LARGE_SMOKE, back.x, back.y, back.z, 2, 0.1, 0.1, 0.1, 0.01);
 		} else if (pilot != null && falconThrottle() > 0.5 && battery() > 0) {
 			level.sendParticles(ParticleTypes.FLAME, back.x, back.y, back.z, 1, 0.04, 0.04, 0.04, 0.01);
-		}
-		if (this.tickCount % 6 == 0 && battery() > 0) {
-			level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BEE_LOOP_AGGRESSIVE, SoundSource.NEUTRAL, 1.2F, launchTicks > 0 ? 0.9F : 0.6F);
 		}
 	}
 
@@ -657,7 +656,7 @@ public class DroneEntity extends Mob {
 		boolean stored = TargetMemoryItem.store(p, target, false);
 		p.sendOverlayMessage(Component.translatable(stored ? "message.militarymod.drone_marked" : "message.militarymod.drone_marked_free",
 			what, target.getX(), target.getY(), target.getZ(), (int) aim.distanceTo(p.position())).withStyle(ChatFormatting.GREEN));
-		level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.8F, 1.8F);
+		level.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.DRONE_TARGET_MARK, SoundSource.NEUTRAL, 0.9F, 1.0F);
 	}
 
 	/** Kamikaze drone and falcon: the warhead goes off. */
@@ -734,17 +733,18 @@ public class DroneEntity extends Mob {
 
 	@Override
 	protected SoundEvent getHurtSound(DamageSource source) {
-		return SoundEvents.ANVIL_PLACE;
+		return ModSounds.DRONE_HIT;
 	}
 
+	/** A drone with a warhead goes off right after (and makes its own bang); a quadcopter falls and crashes. */
 	@Override
 	protected SoundEvent getDeathSound() {
-		return SoundEvents.GENERIC_EXPLODE.value();
+		return armed() ? ModSounds.DRONE_HIT : ModSounds.DRONE_CRASH;
 	}
 
 	@Override
 	protected float getSoundVolume() {
-		return 0.4F;
+		return 0.9F;
 	}
 
 	/** Item this drone folds back into. */

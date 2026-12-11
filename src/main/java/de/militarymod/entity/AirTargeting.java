@@ -90,6 +90,10 @@ public final class AirTargeting {
 				|| Teams.isFriend(ownerTeam, player))) {
 				return true;
 			}
+			// a soldier at the controls of an aircraft: the owner's, or the team's
+			if (p instanceof SoldierEntity soldier && (owner != null && owner.equals(soldier.owner()) || Teams.isFriend(ownerTeam, soldier))) {
+				return true;
+			}
 		}
 		return false;
 	}

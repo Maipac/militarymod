@@ -1,5 +1,6 @@
 package de.militarymod.item;
 
+import de.militarymod.ModSounds;
 import de.militarymod.entity.DroneEntity;
 import de.militarymod.entity.ModEntities;
 import java.util.function.Consumer;
@@ -7,7 +8,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -49,7 +49,7 @@ public class DroneItem extends Item {
 		drone.setOwner(player.getUUID());
 		drone.initBattery();
 		server.addFreshEntity(drone);
-		server.playSound(null, pos.x, pos.y, pos.z, SoundEvents.BEE_LOOP_AGGRESSIVE, SoundSource.NEUTRAL, 0.8F, 1.6F);
+		server.playSound(null, pos.x, pos.y, pos.z, kamikaze ? ModSounds.DRONE_ENGINE_START : ModSounds.DRONE_SPIN_UP, SoundSource.NEUTRAL, kamikaze ? 1.3F : 0.9F, 1.0F);
 		drone.takeControl(sp);
 		player.getItemInHand(hand).consume(1, player);
 		return InteractionResult.SUCCESS;

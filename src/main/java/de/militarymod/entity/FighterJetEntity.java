@@ -98,11 +98,23 @@ public class FighterJetEntity extends Mob {
 	// server state
 	private int cannonCooldown;
 	private int secondaryCooldown;
+	/** The nose pitch of an aircraft flown by a soldier (see travel). */
+	private float aiPitch;
 	private int flareCooldown;
 	private int launchTimer;
 	private Vec3 lastServerPos;
 	private Vec3 serverVelocity = Vec3.ZERO;
 	private double prevServerVy;
+
+	// AI pilot (a soldier in the cockpit): see AirPilot
+	private @Nullable AirPilot brain;
+	/** Where the aircraft is parked and takes off from (set when a pilot gets in), and the heading it points to. */
+	private @Nullable Vec3 home;
+	private float homeYaw;
+	/** Where a pilot touches down: the runway of a base; without one the aircraft lands at {@link #home}. */
+	private @Nullable Vec3 strip;
+	private float stripYaw;
+	private float stripHalf = 8.0F;
 
 	public FighterJetEntity(EntityType<? extends FighterJetEntity> type, Level level) {
 		super(type, level);
@@ -171,8 +183,32 @@ public class FighterJetEntity extends Mob {
 
 	/** Loads rockets and bombs without a player: for aircraft that stand parked in the world (bases). */
 	public void setStores(int rockets, int bombs) {
-		this.entityData.set(DATA_ROCKETS, Mth.clamp(rockets, 0, MAX_ROCKETS));
-		this.entityData.set(DATA_BOMBS, Mth.clamp(bombs, 0, MAX_BOMBS));
+		this.entityData.set(DATA_ROCKETS, Mth.clamp(rockets, 0, maxRockets()));
+		this.entityData.set(DATA_BOMBS, Mth.clamp(bombs, 0, maxBombs()));
+	}
+
+	/** How many rockets the pylons take (the ground attacker carries more). */
+	public int maxRockets() {
+		return MAX_ROCKETS;
+	}
+
+	/** How many bombs the pylons take. */
+	public int maxBombs() {
+		return MAX_BOMBS;
+	}
+
+	/** What the right click fires right now: the number of rockets or bombs, depending on the selected weapon. */
+	public int selectedStores() {
+		return weapon() == WEAPON_BOMBS ? bombs() : rockets();
+	}
+
+	/** The weapon V switches to, after {@code current} (the fighter has rockets and bombs). */
+	protected int nextWeapon(int current) {
+		return current == WEAPON_ROCKETS ? WEAPON_BOMBS : WEAPON_ROCKETS;
+	}
+
+	protected void setWeapon(int weapon) {
+		this.entityData.set(DATA_WEAPON, weapon);
 	}
 
 	// Flight characteristics: subclasses (spy plane, bomber) fly differently.
@@ -245,6 +281,85 @@ public class FighterJetEntity extends Mob {
 		return serverVelocity.length();
 	}
 
+	// ------------------------------------------------------------------ AI pilot (a soldier in the cockpit)
+
+	/** The soldier who flies this aircraft, if one sits in it. */
+	public @Nullable SoldierEntity aiPilot() {
+		return this.getFirstPassenger() instanceof SoldierEntity s ? s : null;
+	}
+
+	/** What the autopilot is doing (for logs). */
+	public String aiStatus() {
+		return brain == null ? "no brain" : brain.describe();
+	}
+
+	/** Whether the server flies the aircraft (a soldier sits in it). */
+	public boolean isAiFlown() {
+		return aiPilot() != null;
+	}
+
+	@Nullable Vec3 home() {
+		return home;
+	}
+
+	float homeYaw() {
+		return homeYaw;
+	}
+
+	void setHome(Vec3 pos, float yaw) {
+		this.home = pos;
+		this.homeYaw = yaw;
+	}
+
+	/** Touchdown point and heading for a landing: the runway of a base (default: the home spot, facing the way it took off). */
+	@Nullable Vec3 strip() {
+		return strip != null ? strip : home;
+	}
+
+	float stripYaw() {
+		return strip != null ? stripYaw : homeYaw;
+	}
+
+	/** Half the usable length of the strip: touchdown is this far in from either end of the centre point. */
+	double stripHalf() {
+		return strip != null ? stripHalf : 8.0;
+	}
+
+	/** Marks the runway a pilot of this aircraft lands on: its centre, its heading and half the length that may be used. */
+	public void setStrip(Vec3 centre, float yaw, double half) {
+		this.strip = centre;
+		this.stripYaw = yaw;
+		this.stripHalf = (float) half;
+	}
+
+	/** Seats a soldier as the pilot; the spot where the aircraft stands now becomes its home. Returns false if the cockpit is taken. */
+	public boolean seatPilot(SoldierEntity soldier) {
+		if (!this.getPassengers().isEmpty() || !this.isAlive()) {
+			return false;
+		}
+		if (!soldier.startRiding(this, true, true)) {
+			return false;
+		}
+		soldier.orderIdle();
+		this.home = this.position();
+		this.homeYaw = this.getYRot();
+		this.brain = null;
+		return true;
+	}
+
+	/** The pilot climbs out and stands next to the aircraft. */
+	public void dismountPilot() {
+		SoldierEntity crew = aiPilot();
+		if (crew == null) {
+			return;
+		}
+		Vec3 spot = getDismountLocationForPassenger(crew);
+		crew.stopRiding();
+		crew.snapTo(spot.x, spot.y, spot.z, crew.getYRot(), 0.0F);
+		crew.orderIdle();
+		this.brain = null;
+	}
+
 	// ------------------------------------------------------------------ interaction
 
 	@Override
@@ -258,6 +373,21 @@ public class FighterJetEntity extends Mob {
 				this.heal(20.0F);
 				held.consume(1, player);
 				this.playSound(SoundEvents.ANVIL_USE, 0.8F, 1.2F);
+			}
+			return InteractionResult.SUCCESS;
+		}
+		SoldierEntity crew = aiPilot();
+		if (crew != null) {
+			if (!this.level().isClientSide()) {
+				if (player.isSecondaryUseActive() && held.isEmpty() && crew.canCommand(player)) {
+					if (this.onGround() && speed < 0.2) {
+						dismountPilot();
+					} else {
+						player.sendOverlayMessage(Component.translatable("message.militarymod.pilot_airborne").withStyle(ChatFormatting.RED));
+					}
+				} else if (held.isEmpty()) {
+					crew.sendStatus(player);
+				}
 			}
 			return InteractionResult.SUCCESS;
 		}
@@ -289,7 +419,7 @@ public class FighterJetEntity extends Mob {
 		if (!this.level().isClientSide()) {
 			boolean rockets = held.is(ModItems.ROCKET);
 			EntityDataAccessor<Integer> data = rockets ? DATA_ROCKETS : DATA_BOMBS;
-			int cap = rockets ? MAX_ROCKETS : MAX_BOMBS;
+			int cap = rockets ? maxRockets() : maxBombs();
 			int taken = Math.min(held.getCount(), cap - this.entityData.get(data));
 			if (taken > 0) {
 				this.entityData.set(data, this.entityData.get(data) + taken);
@@ -298,7 +428,7 @@ public class FighterJetEntity extends Mob {
 				}
 				this.playSound(SoundEvents.IRON_DOOR_CLOSE, 1.0F, 1.3F);
 			}
-			player.sendOverlayMessage(Component.translatable("message.militarymod.jet_stores", rockets(), MAX_ROCKETS, bombs(), MAX_BOMBS).withStyle(ChatFormatting.GREEN));
+			player.sendOverlayMessage(Component.translatable("message.militarymod.jet_stores", rockets(), maxRockets(), bombs(), maxBombs()).withStyle(ChatFormatting.GREEN));
 		}
 		return true;
 	}
@@ -355,11 +485,11 @@ public class FighterJetEntity extends Mob {
 		if (this.level() instanceof ServerLevel && !this.isRemoved()) {
 			// keep the momentum when the pilot bails out
 			this.setDeltaMovement(serverVelocity);
-			if (passenger instanceof Player p && !groundBelow(4)) {
+			if (passenger instanceof LivingEntity crew && (passenger instanceof Player || passenger instanceof SoldierEntity) && !groundBelow(4)) {
 				// ejection seat
-				p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 400, 0));
-				p.setDeltaMovement(p.getDeltaMovement().add(0, 1.2, 0));
-				p.needsSync = true;
+				crew.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 400, 0));
+				crew.setDeltaMovement(crew.getDeltaMovement().add(0, 1.2, 0));
+				crew.needsSync = true;
 				this.playSound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 2.0F, 0.6F);
 			}
 		}
@@ -396,32 +526,57 @@ public class FighterJetEntity extends Mob {
 	@Override
 	public void travel(Vec3 input) {
 		LivingEntity pilot = this.getControllingPassenger();
-		if (!(pilot instanceof Player player) || !this.isVehicle()) {
-			super.travel(input);
+		if (pilot instanceof Player player && this.isVehicle()) {
+			// throttle
+			if (input.z > 0) {
+				throttle = Math.min(1.0F, throttle + 0.02F);
+			} else if (input.z < 0) {
+				throttle = Math.max(0.0F, throttle - 0.03F);
+			}
+			// steering: turn towards where the pilot looks, rate limited
+			flightStep(player.getYRot(), player.getXRot(), input.z < 0, false);
 			return;
 		}
-		boolean ground = this.onGround();
-		// throttle
-		if (input.z > 0) {
-			throttle = Math.min(1.0F, throttle + 0.02F);
-		} else if (input.z < 0) {
-			throttle = Math.max(0.0F, throttle - 0.03F);
+		SoldierEntity crew = aiPilot();
+		if (crew != null && this.level() instanceof ServerLevel level) {
+			// a soldier flies: the server runs the same flight model, the autopilot supplies the "mouse" and the throttle
+			if (brain == null) {
+				brain = new AirPilot(this);
+			}
+			// the look control of a mob resets the pitch to 0 every tick: keep the aircraft's own (the weapons aim along it)
+			this.setXRot(aiPitch);
+			brain.think(level, crew);
+			this.throttle = brain.throttle();
+			flightStep(brain.yaw(), brain.pitch(), brain.brake(), true);
+			aiPitch = this.getXRot();
+			this.setYRot(Mth.wrapDegrees(this.getYRot()));
+			return;
 		}
-		// steering: turn towards where the pilot looks, rate limited
+		super.travel(input);
+	}
+
+	/**
+	 * One tick of the flight model, the same for a human pilot (on their client) and for a soldier (on the server): the nose
+	 * turns towards {@code wantedYaw} / {@code wantedPitch} at the turn rate, the speed follows the throttle.
+	 *
+	 * @param serverFlown true when the server flies it: crashes are then handled here instead of being reported by a client
+	 */
+	private void flightStep(float wantedYaw, float wantedPitch, boolean brake, boolean serverFlown) {
+		boolean ground = this.onGround();
 		float rate = (float) (ground ? 3.0 : 2.0 + 3.0 * Math.min(1.0, speed / 1.2)) * agility();
 		float yaw = this.getYRot();
-		float dYaw = Mth.clamp(Mth.wrapDegrees(player.getYRot() - yaw), -rate, rate);
+		float dYaw = Mth.clamp(Mth.wrapDegrees(wantedYaw - yaw), -rate, rate);
 		if (ground && speed < 0.05) {
 			dYaw = 0.0F;
 		}
 		float pitch = this.getXRot();
 		float pitchLimit = Math.min(60.0F, maxPitch());
-		float wantedPitch = Mth.clamp(player.getXRot(), -pitchLimit, pitchLimit);
+		float pitchWanted = Mth.clamp(wantedPitch, -pitchLimit, pitchLimit);
 		if (ground) {
 			// on the runway the nose can only come up once rotation speed is reached
-			wantedPitch = speed >= takeoffSpeed() ? Math.min(0.0F, wantedPitch) : 0.0F;
+			pitchWanted = speed >= takeoffSpeed() ? Math.min(0.0F, pitchWanted) : 0.0F;
 		}
-		float dPitch = Mth.clamp(wantedPitch - pitch, -rate, rate);
+		float dPitch = Mth.clamp(pitchWanted - pitch, -rate, rate);
 		if (!ground && speed < stallSpeed()) {
 			// stall: the nose drops
 			dPitch = Math.max(dPitch, 2.0F);
@@ -438,7 +593,7 @@ public class FighterJetEntity extends Mob {
 		speed += Math.sin(pitch * Mth.DEG_TO_RAD) * 0.03;
 		if (ground) {
 			if (throttle < 0.05F) {
-				speed *= input.z < 0 ? 0.88 : 0.97;
+				speed *= brake ? 0.88 : 0.97;
 			}
 			BlockPos below = BlockPos.containing(this.getX(), this.getY() - 0.2, this.getZ());
 			if (throttle > 0.5F && this.level().getBlockState(below).is(ModBlocks.CATAPULT) && speed < takeoffSpeed() + 0.3) {
@@ -467,12 +622,17 @@ public class FighterJetEntity extends Mob {
 		Vec3 actual = this.getDeltaMovement();
 		lastVy = motion.y;
 
-		if (!crashed && this.level().isClientSide()) {
+		if (!crashed && (serverFlown || this.level().isClientSide())) {
 			boolean wall = this.horizontalCollision && speed > 0.6 && !this.minorHorizontalCollision;
 			boolean hardLanding = this.onGround() && !ground && (vyBefore < -0.65 || pitch > 25.0F && speed > 0.6);
 			if (wall || hardLanding) {
 				crashed = true;
-				if (clientCrashReporter != null) {
+				if (serverFlown) {
+					if (this.level() instanceof ServerLevel level) {
+						crash(level);
+						return;
+					}
+				} else if (clientCrashReporter != null) {
 					clientCrashReporter.run();
 				}
 			}
@@ -545,7 +705,7 @@ public class FighterJetEntity extends Mob {
 			case ModNetworking.JET_CANNON -> fireCannon(level, pilot);
 			case ModNetworking.JET_SECONDARY -> fireSecondary(level, pilot);
 			case ModNetworking.JET_SWITCH -> {
-				int w = weapon() == WEAPON_ROCKETS ? WEAPON_BOMBS : WEAPON_ROCKETS;
+				int w = nextWeapon(weapon());
 				this.entityData.set(DATA_WEAPON, w);
 				pilot.sendOverlayMessage(Component.translatable("message.militarymod.jet_weapon." + w).withStyle(ChatFormatting.YELLOW));
 				this.playSound(SoundEvents.LEVER_CLICK, 0.8F, 1.4F);
@@ -571,7 +731,7 @@ public class FighterJetEntity extends Mob {
 		return this.position().add(0, 0.8, 0).add(this.getLookAngle().scale(3.8));
 	}
 
-	private void fireCannon(ServerLevel level, Player pilot) {
+	protected void fireCannon(ServerLevel level, Player pilot) {
 		if (cannonCooldown > 0) {
 			return;
 		}
@@ -581,23 +741,32 @@ public class FighterJetEntity extends Mob {
 			cannonCooldown = 10;
 			return;
 		}
+		shootCannon(level, pilot, 0.8, 1.0F);
+	}
+
+	/**
+	 * One 20 mm round along the nose. {@code spreadDeg} is the scatter of the shots; a soldier at the controls never hits
+	 * somebody of the pilot's own side that happens to be in the line of fire.
+	 */
+	private void shootCannon(ServerLevel level, LivingEntity shooter, double spreadDeg, float damageFactor) {
 		Vec3 from = nose();
 		Vec3 dir = this.getLookAngle();
-		double spread = Math.toRadians(0.8);
+		double spread = Math.toRadians(spreadDeg);
 		dir = dir.add(this.random.nextGaussian() * spread, this.random.nextGaussian() * spread, this.random.nextGaussian() * spread).normalize();
 		Vec3 to = from.add(dir.scale(CANNON_RANGE));
 		BlockHitResult blockHit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
 		if (blockHit.getType() != HitResult.Type.MISS) {
 			to = blockHit.getLocation();
 		}
+		boolean soldier = shooter instanceof SoldierEntity;
 		EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(level, this, from, to, new AABB(from, to).inflate(1.0),
-			e -> e != this && e != pilot && e.isPickable() && !e.isSpectator(), 0.3F);
+			e -> e != this && e != shooter && e.isPickable() && !e.isSpectator() && !(soldier && de.militarymod.team.Teams.isFriend(de.militarymod.team.Teams.of(shooter), e)), 0.3F);
 		Vec3 end = to;
 		if (entityHit != null) {
 			end = entityHit.getLocation();
 			Entity target = entityHit.getEntity();
 			target.setInvulnerableTime(0);
-			target.hurtServer(level, ModDamageTypes.bullet(level, pilot), CANNON_DAMAGE);
+			target.hurtServer(level, ModDamageTypes.bullet(level, shooter), CANNON_DAMAGE * damageFactor);
 		} else if (blockHit.getType() == HitResult.Type.BLOCK) {
 			level.sendParticles(ParticleTypes.EXPLOSION, end.x, end.y, end.z, 1, 0, 0, 0, 0);
 		}
@@ -611,7 +780,7 @@ public class FighterJetEntity extends Mob {
 		level.playSound(null, from.x, from.y, from.z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1.5F, 0.8F);
 	}
 
-	private void fireSecondary(ServerLevel level, Player pilot) {
+	protected void fireSecondary(ServerLevel level, Player pilot) {
 		if (secondaryCooldown > 0) {
 			return;
 		}
@@ -621,15 +790,7 @@ public class FighterJetEntity extends Mob {
 				pilot.sendOverlayMessage(Component.translatable("message.militarymod.jet_empty.0").withStyle(ChatFormatting.RED));
 				return;
 			}
-			this.entityData.set(DATA_ROCKETS, rockets() - 1);
-			Vec3 dir = this.getLookAngle();
-			Vec3 side = new Vec3(rockets() % 2 == 0 ? 1.6 : -1.6, 0, 0).yRot(-this.getYRot() * Mth.DEG_TO_RAD);
-			Vec3 pos = this.position().add(0, 0.5, 0).add(dir.scale(2.5)).add(side);
-			ExplosiveProjectile rocket = ExplosiveProjectile.create(ModEntities.ROCKET, level, ExplosiveProjectile.Kind.ROCKET, pilot, pos);
-			rocket.setDeltaMovement(dir.scale(serverVelocity.length() + 3.0));
-			level.addFreshEntity(rocket);
-			level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 2.0F, 0.6F);
-			level.sendParticles(ParticleTypes.LARGE_SMOKE, pos.x, pos.y, pos.z, 6, 0.2, 0.2, 0.2, 0.02);
+			launchRocket(level, pilot);
 		} else {
 			if (bombs() <= 0) {
 				pilot.sendOverlayMessage(Component.translatable("message.militarymod.jet_empty.1").withStyle(ChatFormatting.RED));
@@ -640,14 +801,90 @@ public class FighterJetEntity extends Mob {
 				pilot.sendOverlayMessage(Component.translatable("message.militarymod.jet_bomb_ground").withStyle(ChatFormatting.RED));
 				return;
 			}
-			this.entityData.set(DATA_BOMBS, bombs() - 1);
-			Vec3 pos = this.position().add(0, BOMB_DROP_Y, 0);
-			ExplosiveProjectile bomb = ExplosiveProjectile.create(ModEntities.AIRCRAFT_BOMB, level, ExplosiveProjectile.Kind.BOMB, pilot, pos);
-			bomb.setDeltaMovement(serverVelocity.add(0, BOMB_DROP_VY, 0));
-			level.addFreshEntity(bomb);
-			level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 1.5F, 0.5F);
-			level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.0F, 0.4F);
-			pilot.sendOverlayMessage(Component.translatable("message.militarymod.jet_bomb_away", bombs(), MAX_BOMBS).withStyle(ChatFormatting.YELLOW));
+			releaseBomb(level, pilot);
+			pilot.sendOverlayMessage(Component.translatable("message.militarymod.jet_bomb_away", bombs(), maxBombs()).withStyle(ChatFormatting.YELLOW));
+		}
+	}
+
+	private void launchRocket(ServerLevel level, LivingEntity shooter) {
+		this.entityData.set(DATA_ROCKETS, rockets() - 1);
+		Vec3 dir = this.getLookAngle();
+		Vec3 side = new Vec3(rockets() % 2 == 0 ? 1.6 : -1.6, 0, 0).yRot(-this.getYRot() * Mth.DEG_TO_RAD);
+		Vec3 pos = this.position().add(0, 0.5, 0).add(dir.scale(2.5)).add(side);
+		ExplosiveProjectile rocket = ExplosiveProjectile.create(ModEntities.ROCKET, level, ExplosiveProjectile.Kind.ROCKET, shooter, pos);
+		rocket.setDeltaMovement(dir.scale(serverVelocity.length() + 3.0));
+		level.addFreshEntity(rocket);
+		level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 2.0F, 0.6F);
+		level.sendParticles(ParticleTypes.LARGE_SMOKE, pos.x, pos.y, pos.z, 6, 0.2, 0.2, 0.2, 0.02);
+	}
+
+	private void releaseBomb(ServerLevel level, LivingEntity shooter) {
+		this.entityData.set(DATA_BOMBS, bombs() - 1);
+		Vec3 pos = this.position().add(0, BOMB_DROP_Y, 0);
+		ExplosiveProjectile bomb = ExplosiveProjectile.create(ModEntities.AIRCRAFT_BOMB, level, ExplosiveProjectile.Kind.BOMB, shooter, pos);
+		bomb.setDeltaMovement(serverVelocity.add(0, BOMB_DROP_VY, 0));
+		level.addFreshEntity(bomb);
+		level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 1.5F, 0.5F);
+		level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.0F, 0.4F);
+	}
+
+	// ------------------------------------------------------------------ weapons of a soldier at the controls (see AirPilot)
+
+	/** Whether the aircraft has a gun for its AI pilot to shoot with. */
+	public boolean aiHasCannon() {
+		return true;
+	}
+
+	/** Air-to-ground stores left (rockets and bombs): when they are gone an assault is over. */
+	public int aiOrdnance() {
+		return rockets() + bombs();
+	}
+
+	/** Bombs a soldier at the controls can still drop. */
+	public int aiBombsLeft() {
+		return bombs();
+	}
+
+	/** Burst of cannon fire from an AI pilot: unlimited ammunition, but less accurate and weaker than a player's gun. */
+	public boolean aiFireCannon(ServerLevel level, SoldierEntity pilot) {
+		if (cannonCooldown > 0 || !aiHasCannon()) {
+			return false;
+		}
+		cannonCooldown = 2;
+		shootCannon(level, pilot, 1.5, 0.8F);
+		return true;
+	}
+
+	/** AI pilot: fires one unguided rocket (if any is left). */
+	public boolean aiRocket(ServerLevel level, SoldierEntity pilot) {
+		if (secondaryCooldown > 0 || rockets() <= 0) {
+			return false;
+		}
+		secondaryCooldown = 10;
+		launchRocket(level, pilot);
+		return true;
+	}
+
+	/** AI pilot: drops one bomb (if any is left) while flying over its target. */
+	public boolean aiBomb(ServerLevel level, SoldierEntity pilot) {
+		if (secondaryCooldown > 0 || bombs() <= 0 || this.onGround() || groundBelow(2)) {
+			return false;
+		}
+		secondaryCooldown = 14;
+		releaseBomb(level, pilot);
+		return true;
+	}
+
+	/** AI pilot: fires a cruise missile at a point or creature (only the strike fighter has them). */
+	public boolean aiMissile(ServerLevel level, SoldierEntity pilot, Vec3 point, int entityId) {
+		return false;
+	}
+
+	/** AI pilot: releases decoy flares when a missile is homing in. */
+	public void aiFlares(ServerLevel level) {
+		if (flareCooldown <= 0) {
+			flareCooldown = Flares.COOLDOWN;
+			Flares.release(level, this, 0.65F);
 		}
 	}
 
@@ -738,6 +975,15 @@ public class FighterJetEntity extends Mob {
 		output.putInt("Rockets", rockets());
 		output.putInt("Bombs", bombs());
 		output.putInt("Weapon", weapon());
+		if (home != null) {
+			output.store("Home", Vec3.CODEC, home);
+			output.putFloat("HomeYaw", homeYaw);
+		}
+		if (strip != null) {
+			output.store("Strip", Vec3.CODEC, strip);
+			output.putFloat("StripYaw", stripYaw);
+			output.putFloat("StripHalf", stripHalf);
+		}
 	}
 
 	@Override
@@ -746,6 +992,11 @@ public class FighterJetEntity extends Mob {
 		this.entityData.set(DATA_ROCKETS, input.getIntOr("Rockets", 0));
 		this.entityData.set(DATA_BOMBS, input.getIntOr("Bombs", 0));
 		this.entityData.set(DATA_WEAPON, input.getIntOr("Weapon", WEAPON_ROCKETS));
+		home = input.read("Home", Vec3.CODEC).orElse(null);
+		homeYaw = input.getFloatOr("HomeYaw", this.getYRot());
+		strip = input.read("Strip", Vec3.CODEC).orElse(null);
+		stripYaw = input.getFloatOr("StripYaw", homeYaw);
+		stripHalf = input.getFloatOr("StripHalf", 8.0F);
 	}
 
 	@Override

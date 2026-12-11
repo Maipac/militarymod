@@ -164,9 +164,10 @@ public class ShipEntity extends Mob {
 	public static final double DRAFT = 1.2;
 	public static final int VLS_CELLS = 8;
 	public static final int HANGAR = 6;
-	/** Kinds of aircraft the hangar takes: fighter, strike jet, spy plane, attack helicopter. */
-	public static final int AIRCRAFT_KINDS = 4;
+	/** Kinds of aircraft the hangar takes: fighter, strike jet, spy plane, attack helicopter, ground attacker. */
+	public static final int AIRCRAFT_KINDS = 5;
 	public static final int KIND_HELICOPTER = 3;
+	public static final int KIND_WARTHOG = 4;
 	public static final int GUN_RELOAD = 50;
 	public static final int AA_RELOAD = 5;
 	private static final int SAM_RELOAD = 50;
@@ -209,6 +210,7 @@ public class ShipEntity extends Mob {
 	private static final EntityDataAccessor<Integer> DATA_STRIKERS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_SPIES = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_HELIS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_WARTHOGS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 	/** Cruiser: the marked target (synched for the HUD). */
 	private static final EntityDataAccessor<java.util.Optional<BlockPos>> DATA_TARGET = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
 	/** Air-defence mode, the same four as the SAM site ({@link SamSiteBlockEntity#MODE_FOREIGN} ... {@link SamSiteBlockEntity#MODE_OFF}). */
@@ -244,12 +246,12 @@ public class ShipEntity extends Mob {
 	private int engineSound;
 	private final Map<UUID, Long> launched = new HashMap<>();
 	/**
-	 * Carrier: every aircraft in the hangar with what it carries. The four counts in the synched data are only a copy of this
+	 * Carrier: every aircraft in the hangar with what it carries. The five counts in the synched data are only a copy of this
 	 * for the HUD ({@link #syncHangar()}).
 	 */
 	private final List<Aircraft> bay = new ArrayList<>();
 
-	/** An aircraft below deck: its kind (0 fighter, 1 strike jet, 2 spy plane, 3 attack helicopter) and its loadout. */
+	/** An aircraft below deck: its kind (0 fighter, 1 strike jet, 2 spy plane, 3 attack helicopter, 4 A-10) and its loadout. */
 	private record Aircraft(int kind, FighterJetEntity.Loadout loadout) {
 		static final Codec<Aircraft> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.optionalFieldOf("Kind", 0).forGetter(Aircraft::kind),
@@ -297,6 +299,7 @@ public class ShipEntity extends Mob {
 		builder.define(DATA_STRIKERS, 0);
 		builder.define(DATA_SPIES, 0);
 		builder.define(DATA_HELIS, 0);
+		builder.define(DATA_WARTHOGS, 0);
 		builder.define(DATA_TARGET, java.util.Optional.empty());
 		builder.define(DATA_AA_MODE, SamSiteBlockEntity.MODE_FOREIGN);
 		for (EntityDataAccessor<Integer> station : DATA_STATION) {
@@ -342,13 +345,13 @@ public class ShipEntity extends Mob {
 		return this.entityData.get(DATA_SELECTED) == 0 ? MissileType.CRUISE : MissileType.BALLISTIC;
 	}
 
-	/** Aircraft in the hangar: 0 fighters, 1 strike jets, 2 spy planes, 3 attack helicopters. */
+	/** Aircraft in the hangar: 0 fighters, 1 strike jets, 2 spy planes, 3 attack helicopters, 4 A-10s. */
 	public int hangar(int kind) {
-		return this.entityData.get(kind == 0 ? DATA_FIGHTERS : kind == 1 ? DATA_STRIKERS : kind == 2 ? DATA_SPIES : DATA_HELIS);
+		return this.entityData.get(kind == 0 ? DATA_FIGHTERS : kind == 1 ? DATA_STRIKERS : kind == 2 ? DATA_SPIES : kind == KIND_HELICOPTER ? DATA_HELIS : DATA_WARTHOGS);
 	}
 
 	public int hangarTotal() {
-		return hangar(0) + hangar(1) + hangar(2) + hangar(3);
+		return hangar(0) + hangar(1) + hangar(2) + hangar(3) + hangar(KIND_WARTHOG);
 	}
 
 	/** The kind of aircraft the next launch takes (carrier): the selected one, or the next that is there. */
@@ -560,7 +563,7 @@ public class ShipEntity extends Mob {
 		player.sendOverlayMessage(Component.translatable("message.militarymod.ship_cells", cruise(), ballistic(), VLS_CELLS).withStyle(ChatFormatting.GREEN));
 	}
 
-	/** Which kind of aircraft an item is: 0 fighter, 1 strike jet, 2 spy plane, 3 attack helicopter, -1 something else. */
+	/** Which kind of aircraft an item is: 0 fighter, 1 strike jet, 2 spy plane, 3 attack helicopter, 4 A-10, -1 something else. */
 	public static int hangarKind(ItemStack stack) {
 		if (stack.is(ModItems.FIGHTER_JET)) {
 			return 0;
@@ -571,21 +574,25 @@ public class ShipEntity extends Mob {
 		if (stack.is(ModItems.ATTACK_HELICOPTER)) {
 			return KIND_HELICOPTER;
 		}
+		if (stack.is(ModItems.WARTHOG)) {
+			return KIND_WARTHOG;
+		}
 		return stack.is(ModItems.SPY_PLANE) ? 2 : -1;
 	}
 
-	/** The jet of a kind 0 to 2 (the helicopter is no {@link FighterJetEntity}, see {@link #launchHelicopter}). */
+	/** The jet of a kind 0 to 2 or 4 (the helicopter is no {@link FighterJetEntity}, see {@link #launchHelicopter}). */
 	public static EntityType<? extends FighterJetEntity> aircraftType(int kind) {
-		return kind == 0 ? ModEntities.FIGHTER_JET : kind == 1 ? ModEntities.STRIKE_JET : ModEntities.SPY_PLANE;
+		return kind == 0 ? ModEntities.FIGHTER_JET : kind == 1 ? ModEntities.STRIKE_JET : kind == KIND_WARTHOG ? ModEntities.WARTHOG : ModEntities.SPY_PLANE;
 	}
 
 	private static Item aircraftItem(int kind) {
-		return kind == 0 ? ModItems.FIGHTER_JET : kind == 1 ? ModItems.STRIKE_JET : kind == 2 ? ModItems.SPY_PLANE : ModItems.ATTACK_HELICOPTER;
+		return kind == 0 ? ModItems.FIGHTER_JET : kind == 1 ? ModItems.STRIKE_JET : kind == 2 ? ModItems.SPY_PLANE
+			: kind == KIND_WARTHOG ? ModItems.WARTHOG : ModItems.ATTACK_HELICOPTER;
 	}
 
-	/** What the {@code missiles} of a loadout are: cruise missiles on the strike jet, guided missiles on the helicopter. */
+	/** What the {@code missiles} of a loadout are: cruise missiles on the strike jet, guided missiles on the helicopter and the A-10. */
 	private static Item missileItem(int kind) {
-		return kind == KIND_HELICOPTER ? ModItems.GUIDED_MISSILE : ModItems.CRUISE_MISSILE;
+		return kind == KIND_HELICOPTER || kind == KIND_WARTHOG ? ModItems.GUIDED_MISSILE : ModItems.CRUISE_MISSILE;
 	}
 
 	/** Lowers an aircraft into the hangar together with the rockets, bombs or missiles it still carries. */
@@ -616,6 +623,7 @@ public class ShipEntity extends Mob {
 		this.entityData.set(DATA_STRIKERS, counts[1]);
 		this.entityData.set(DATA_SPIES, counts[2]);
 		this.entityData.set(DATA_HELIS, counts[KIND_HELICOPTER]);
+		this.entityData.set(DATA_WARTHOGS, counts[KIND_WARTHOG]);
 	}
 
 	private void loadAircraft(Player player, ItemStack held, int kind) {
@@ -1085,7 +1093,8 @@ public class ShipEntity extends Mob {
 			if (!(pilot.getVehicle() instanceof FighterJetEntity jet) || jet instanceof HeavyBomberEntity || jet.getControllingPassenger() != pilot) {
 				continue;
 			}
-			int kind = jet.getType() == ModEntities.FIGHTER_JET ? 0 : jet.getType() == ModEntities.STRIKE_JET ? 1 : jet.getType() == ModEntities.SPY_PLANE ? 2 : -1;
+			int kind = jet.getType() == ModEntities.FIGHTER_JET ? 0 : jet.getType() == ModEntities.STRIKE_JET ? 1 : jet.getType() == ModEntities.SPY_PLANE ? 2
+				: jet.getType() == ModEntities.WARTHOG ? KIND_WARTHOG : -1;
 			Long since = launched.get(jet.getUUID());
 			if (kind < 0 || since != null && level.getGameTime() - since < RECOVERY_GRACE) {
 				continue;
@@ -1396,6 +1405,9 @@ public class ShipEntity extends Mob {
 		aircraft.getIndirectPassengers().forEach(people::add);
 		for (Entity p : people) {
 			if (p instanceof Player player && (player.getUUID().equals(owner) || this.getPassengers().contains(player) || Teams.isFriend(mine, player))) {
+				return true;
+			}
+			if (p instanceof SoldierEntity soldier && (owner != null && owner.equals(soldier.owner()) || Teams.isFriend(mine, soldier))) {
 				return true;
 			}
 		}

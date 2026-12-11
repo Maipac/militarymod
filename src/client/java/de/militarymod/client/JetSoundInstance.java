@@ -1,19 +1,19 @@
 package de.militarymod.client;
 
+import de.militarymod.ModSounds;
 import de.militarymod.entity.FighterJetEntity;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 
-/** Engine roar that follows a jet; louder and higher the faster it flies. */
+/** Turbofan roar and whine that follow a jet; louder and higher the faster it flies. */
 public class JetSoundInstance extends AbstractTickableSoundInstance {
 	private final FighterJetEntity jet;
 	private int quiet;
 
 	public JetSoundInstance(FighterJetEntity jet) {
-		super(SoundEvents.ELYTRA_FLYING, SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
+		super(ModSounds.JET_ENGINE_LOOP, SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
 		this.jet = jet;
 		this.looping = true;
 		this.delay = 0;
@@ -49,6 +49,6 @@ public class JetSoundInstance extends AbstractTickableSoundInstance {
 			quiet = 0;
 		}
 		this.volume = Mth.clamp((0.25F + s * 0.6F) * jet.engineLoudness(), 0.0F, 1.4F);
-		this.pitch = Mth.clamp(0.5F + s * 0.35F, 0.5F, 1.4F);
+		this.pitch = Mth.clamp(0.62F + s * 0.30F, 0.6F, 1.5F);
 	}
 }

@@ -27,7 +27,8 @@ import v17  # convoy vehicles
 import v18  # attack helicopter
 import v19  # falcon loitering drone
 import v20  # USB radio control (texts only)
-OTHER += v15.ITEMS + v16.ITEMS + v17.ITEMS + v18.ITEMS + v19.ITEMS + v20.ITEMS
+import v21  # subtitles of the sound effects (texts only)
+OTHER += v15.ITEMS + v16.ITEMS + v17.ITEMS + v18.ITEMS + v19.ITEMS + v20.ITEMS + v21.ITEMS
 
 # --- models
 write(f'assets/{NS}/models/item/gun.json', {
@@ -388,10 +389,12 @@ names.update(v17.NAMES)
 names.update(v18.NAMES)
 names.update(v19.NAMES)
 names.update(v20.NAMES)
+names.update(v21.NAMES)
 extra.update(v17.EXTRA)
 extra.update(v18.EXTRA)
 extra.update(v19.EXTRA)
 extra.update(v20.EXTRA)
+extra.update(v21.EXTRA)
 en, de = {}, {}
 for k, (e, d) in names.items():
     en[f'item.{NS}.{k}'] = e

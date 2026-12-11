@@ -71,7 +71,7 @@ Die Waffen werden über Magazine nachgeladen (Pistole, MP, STANAG, Scharfschütz
 **Riesige Militärbasis**
 - Eine sehr seltene, riesige Struktur an Land, die sich die Plätze mit den Außenposten teilt (sie erscheint also nie auf einem Außenposten). Nur in Ebenen, Wäldern, Taiga, Savanne, Wüste und Mesa, nie am Wasser und nie nahe Dörfern. Das Gelände darf etwas hügelig sein, die Basis planiert den Boden selbst. Finden mit `/locate structure militarymod:military_base`.
 - Etwa 114 × 66 Blöcke, gehört einem zufälligen Team (Farbe an Tor, Bannern und Betten). Sie hat einen Zaun mit Mauer und vier Wachtürmen, ein **Rollfeld** mit Mittellinie und Randlichtern, ein Vorfeld, einen großen **Hangar**, einen **Kontrollturm** mit Radar und Ausblick, zwei Kasernen, ein Hauptquartier, ein Depot, einen Fuhrpark, Geschützturm-Nester, drei SAM-Stellungen und eine Raketenabwehr-Batterie. Außen herum liegt ein Minenfeld, nur die Gasse vor dem Tor und das Rollfeld sind frei.
-- **Flugzeuge**: Im Hangar stehen drei Kampfjets, auf dem Vorfeld ein Kampfjet, ein Jagdbomber und ein schwerer Bomber. Sie sind bewaffnet, fliegen aber nicht von selbst: Wer einsteigt, kann sie klauen und vom Rollfeld starten.
+- **Flugzeuge**: Im Hangar stehen drei Kampfjets, auf dem Vorfeld ein Jagdbomber und ein schwerer Bomber. Sie sind bewaffnet, fliegen aber nicht von selbst: Wer einsteigt, kann sie klauen und vom Rollfeld starten. Am Anfang des Rollfelds wartet ein **Alarmjäger** mit einem Piloten im Cockpit: Kommt ein Feind (auch ein Spieler ohne Team) näher als etwa 135 Blöcke, startet er, bekämpft ihn und landet danach wieder auf dem Rollfeld.
 - **Panzer**: Drei Panzer im Fuhrpark bewachen die Basis. Sie drehen den Turm selbst, zielen mit Vorhalt auf alle Fremden (auch Spieler ohne Team) und feuern alle fünf Sekunden. Sobald ein Spieler einsteigt, ist der Panzer übernommen und gehört dir.
 - Die Besatzung besteht aus etwa 20 Soldaten (Scharfschützen auf den Türmen, Schützen, MG-Schützen, Sanitäter). Wer im Team der Basis ist, wird von Soldaten, Panzern, SAM-Stellungen, Geschützturm-Nestern und Minen in Ruhe gelassen.
 - Drei Kisten (Hangar, Hauptquartier) enthalten Munition für alles von der Pistole bis zum Panzer, Bomben, Raketen, Flugabwehrraketen, Sprengstoff, Waffen, Soldaten und Verpflegung.
@@ -121,6 +121,12 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - Trefferchance pro Abfangrakete: Marschflugkörper 85 %, ballistisch 60 %, ICBM 30 %. Gegen schwere Raketen setzt sie mehrere Abfangraketen ein.
 - Schießt auch auf scharfe Kamikaze-Drohnen und Falken, die gesteuert auf die Batterie zufliegen (bis 110 Blöcke). Drohnen des Besitzers und seines Teams lässt sie in Ruhe. Batterien ohne Besitzer (Weltgenerierung, ältere Spielstände) schießen auf alle.
 
+**C-RAM-Nahbereichsabwehr** (schnelle Gatling zum Hinstellen)
+- Mit .50-BMG-Patronen laden (Rechtsklick mit den Patronen, 1 Item = 4 Schuss, bis 1000 Schuss). Danach arbeitet sie selbstständig, ihr Radar sucht alle 4 Ticks neu. Rechtsklick ohne Item (Besitzer) schaltet den Modus um (Raketen, Granaten und Drohnen / nur Raketen und Granaten / aus), Schleichen + Rechtsklick entlädt. Sie schießt 40 Schuss pro Sekunde, die Läufe drehen sich beim Feuern.
+- Ziele im Umkreis von 80 Blöcken: Raketen, Lenkflugkörper, Artillerieraketen, Haubitzen- und Mörsergranaten, die im Umkreis von 40 Blöcken herunterkommen, Marschflugkörper im Endanflug auf diese Zone (brauchen 3 Treffer) sowie gesteuerte scharfe Drohnen, die auf sie zufliegen, und zuletzt Aufklärungsdrohnen. Sie nimmt zuerst, was am schnellsten ankommt.
+- Die Trefferchance pro Schuss sinkt mit der Entfernung (bis 50 % nah, 18 % am Rand). Sie muss sich auf jedes neue Ziel erst drehen: Ein einzelnes Geschoss holt sie meist herunter, bei einer großen Salve kommt etwas durch. Abgeschossene Raketen und Granaten platzen in der Luft ohne Blockschaden, eine scharfe Drohne geht an Ort und Stelle hoch. Sie braucht freie Sicht aufs Ziel.
+- Eigene Drohnen und Geschosse von dir und deinem Team lässt sie in Ruhe. Sie ergänzt die Raketenabwehr-Batterie (die kommt mit Langstreckenraketen zurecht) und ersetzt sie nicht. Craftbar: 2 Gewehrläufe, Radarstation, 2 Elektronik, Waffenmechanismus, 2 Stahl, Eisenblock.
+
 **Raketen-LKW (mobiler Werfer)**
 - Fährt wie der Panzer und trägt 2 Marschflugkörper oder ballistische Raketen.
 - Linksklick öffnet den Feuerleitstand. Zum Starten muss der LKW stehen, dann richtet er die Startschiene auf.
@@ -149,7 +155,7 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 
 **Teams**
 - Es gibt vier Mod-Teams: **Rot, Blau, Grün, Gelb**. Sie sind unabhängig von den Scoreboard-Teams von Minecraft.
-- **Team-Abzeichen**: Rechtsklick in die Luft wechselt dein Team (Rot → Blau → Grün → Gelb → keins), Rechtsklick auf einen deiner Soldaten steckt den Soldaten in das aktuell gewählte Team (Rolle, Leben und Waffe bleiben). Alternativ: `/arsenal team <Farbe>`.
+- **Team-Abzeichen**: Rechtsklick in die Luft wechselt dein Team (Rot → Blau → Grün → Gelb → keins), Rechtsklick auf einen deiner Soldaten steckt den Soldaten in das aktuell gewählte Team (Rolle, Leben und Waffe bleiben). Rechtsklick auf einen eigenen Abwehrturm (MG-Turm, SAM-Stellung, Raketenabwehr, C-RAM) gibt ihm ein festes Team: jeder Klick schaltet weiter (Rot → Blau → Grün → Gelb → folgt wieder dem Besitzer), Schleichen zeigt nur das Team. Ein Turm mit festem Team verschont nur noch dieses Team und greift dich an, wenn du nicht dazugehörst (zum Beispiel zum Testen). Alternativ: `/arsenal team <Farbe>`.
 - Gleiche Farbe ist Freund, jede andere Farbe ist Feind. Monster sind für alle Feinde. Spieler und Fahrzeuge ohne Team sind neutral.
 - Die Teams gelten für Soldaten, Minen, Claymores, Geschützturm, Radarstation, Raketenabwehr und die Konvoi-Fahrzeuge: Sie greifen nur Feinde an.
 
@@ -159,7 +165,7 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - Dazu kommt eine **Raketenabwehr**: Mit **Abfangraketen** beladen (Rechtsklick mit dem Item, 8 beim Zerstörer und Träger, 16 beim Raketenkreuzer) schießt das Schiff auf anfliegende Marschflugkörper, ballistische Raketen, Raketen, Lenkflugkörper, Haubitzen- und Mörsergranaten, die auf den Rumpf herunterkommen. Eigene Geschosse (Besatzung, Besitzer, Team) werden in Ruhe gelassen. Die Besatzung bekommt eine rote Warnung, sobald eine Rakete bekämpft wird, und das HUD zeigt die verbleibenden Abfangraketen. Die Raketenabwehr arbeitet immer, solange Abfangraketen geladen sind, und hängt nicht am SAM-Modus.
 - **Zerstörer** (schnell): Wie beim Gunship gibt es feste Plätze, die du mit **G** durchwechselst (der nächste freie Platz): **Brücke** (Steuerstand), **Hauptgeschütz** und **Flak**. An den beiden Geschützen schaust du in Ego-Ansicht durch das Visier und zielst mit der Maus. Das **Mausrad zoomt** (1x/2x/4x/8x). Linksklick feuert das 127-mm-Hauptgeschütz (Haubitzgranaten aus dem Inventar), an der Flak hältst du Linksklick gedrückt (40-mm-Granaten). Der Kapitän, also der erste Spieler an Bord, steuert von jedem Platz aus mit W/S/A/D, so kannst du auch allein fahren und feuern. Jedes Geschütz dreht sich nach dem Blick seines Schützen. Zwei Spieler können also gleichzeitig mit beiden Geschützen schießen.
 - **Raketenkreuzer**: 8 Senkrechtstartzellen im Vorschiff. Marschflugkörper und ballistische Raketen von Hand in die Zellen laden, das Ziel kommt vom **Zielspeicher** im Inventar (Rechtsklick aufs Schiff übernimmt es, ebenso beim Abschuss), Linksklick startet die Rakete (Mindest- und Höchstreichweite wie bei der Startrampe), **V** wählt die Raketenart. Die Raketen steigen senkrecht auf und stürzen aus großer Höhe aufs Ziel.
-- **Flugzeugträger** (groß, langsam, zäh): Der Hangar fasst 6 Flugzeuge (Kampfjets, Jagdbomber, Spionageflugzeuge, Kampfhubschrauber). Jet mit dem Flugzeug in der Hand rechtsklicken lädt ihn in den Hangar, die geparkten Maschinen stehen sichtbar auf dem Deck. Linksklick katapultiert das gewählte Flugzeug vom Bug, du sitzt schon am Steuer und fliegst mit Startgeschwindigkeit los (**V** wählt die Art, die Geschwindigkeit des Trägers kommt obendrauf). **Landen**: Wer langsam und niedrig über das Deck fliegt, wird von den Fangseilen geholt, das Flugzeug kommt zurück in den Hangar und du an Bord. Ein frisch gestartetes Flugzeug wird 7 Sekunden lang nicht wieder eingefangen. Das **Landehilfe-HUD** erscheint im Umkreis von 320 Blöcken: ein Rahmen markiert die Deckmitte („Deck 96 m“), das Statusfeld oben zeigt Entfernung, Höhe über dem Deck und die Geschwindigkeit *relativ zum Träger* (bis 86 km/h) sowie den Zustand (Anflug, **FREI – Fangseil**, zu schnell, zu hoch (über 9 m), zu tief, Hangar voll, fremder Träger). Das Seil fängt dich ab, sobald du über dem Deck bist (Länge/2 + 6 Blöcke, Breite/2 + 3 Blöcke) und der Zustand auf FREI steht. Entscheidend ist der Geschwindigkeitsunterschied zum Schiff, einen fahrenden Träger fliegst du also am besten von hinten an. Das Deck ist nicht begehbar, man fährt auf den festen Plätzen mit.
+- **Flugzeugträger** (groß, langsam, zäh): Der Hangar fasst 6 Flugzeuge (Kampfjets, Jagdbomber, Spionageflugzeuge, Kampfhubschrauber, A-10 Warthog). Jet mit dem Flugzeug in der Hand rechtsklicken lädt ihn in den Hangar, die geparkten Maschinen stehen sichtbar auf dem Deck. Linksklick katapultiert das gewählte Flugzeug vom Bug, du sitzt schon am Steuer und fliegst mit Startgeschwindigkeit los (**V** wählt die Art, die Geschwindigkeit des Trägers kommt obendrauf). **Landen**: Wer langsam und niedrig über das Deck fliegt, wird von den Fangseilen geholt, das Flugzeug kommt zurück in den Hangar und du an Bord. Ein frisch gestartetes Flugzeug wird 7 Sekunden lang nicht wieder eingefangen. Das **Landehilfe-HUD** erscheint im Umkreis von 320 Blöcken: ein Rahmen markiert die Deckmitte („Deck 96 m“), das Statusfeld oben zeigt Entfernung, Höhe über dem Deck und die Geschwindigkeit *relativ zum Träger* (bis 86 km/h) sowie den Zustand (Anflug, **FREI – Fangseil**, zu schnell, zu hoch (über 9 m), zu tief, Hangar voll, fremder Träger). Das Seil fängt dich ab, sobald du über dem Deck bist (Länge/2 + 6 Blöcke, Breite/2 + 3 Blöcke) und der Zustand auf FREI steht. Entscheidend ist der Geschwindigkeitsunterschied zum Schiff, einen fahrenden Träger fliegst du also am besten von hinten an. Das Deck ist nicht begehbar, man fährt auf den festen Plätzen mit.
 - Der Schiffsrumpf ist größer als seine Trefferbox: Treffer in der Mitte zählen sicher, die Enden werden von Geschossen manchmal verfehlt. Mannschaft und Treffer: Wird das Schiff zerstört, gehen Munition und Raketen in einer Kette hoch.
 
 **NPC-Soldaten**
@@ -171,6 +177,10 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
   - *Patrouille*: Jeder Rechtsklick fügt der Route einen Wegpunkt hinzu (bis zu 8), die Soldaten laufen sie der Reihe nach ab.
   - *Bewachen*: Sie beziehen Posten an der Stelle und greifen an, was sich nähert.
   - *Stürmen*: Sie gehen auf das Ziel los. Ein anvisiertes Lebewesen wird gejagt. Zielst du in den Himmel, nehmen sie das Ziel vom Zielspeicher.
+- **Soldaten als Piloten**: Ein Soldat-Item auf einen leeren, abgestellten Kampfjet, Jagdbomber, Spionageflugzeug oder Bomber rechtsklicken, dann sitzt ein Soldat deines Teams im Cockpit und fliegt ihn selbst (Schleichen + leere Hand auf den Jet lässt ihn am Boden wieder aussteigen). Das Befehlstablet gilt auch für fliegende Piloten (bis 320 Blöcke):
+  - *Position halten*: Der Jet bleibt stehen oder landet. *Folgen*: Er kreist über dir und greift Feinde an. *Patrouille*: Er fliegt die Wegpunkte ab. *Bewachen*: Er kreist um den Posten, ein Wachpilot einer Basis startet erst bei Gefahr. *Stürmen*: Er greift das Ziel an (Kanone, Raketen, Bomben, beim Jagdbomber auch Lenkflugkörper) und landet, wenn die Munition aufgebraucht ist.
+  - Er startet und landet selbst. Dazu braucht er freie Bahn: etwa 100 Blöcke ebenes Gelände vorwärts zum Starten und einen freien Gleitpfad zum Landen (Anflug aus etwa 250 Blöcken Entfernung, an einer Piste landet er auf deren Mittellinie). Rollen auf dem Boden kann er nicht: Er startet dort, wo er steht, und bleibt nach der Landung dort stehen.
+  - Er weicht Flugabwehrraketen mit Täuschkörpern und scharfen Kurven aus und schießt nicht in die Nähe von Freunden. Kampfpiloten greifen Soldaten, Spieler und Fahrzeuge anderer Teams an, aber keine gewöhnlichen Monster. Fliegt er aus dem geladenen Bereich um dich herum, bleibt er stehen (wie jedes Fahrzeug).
 
 **Minen und Sprengladungen**
 - **Tretmine**: Flache Platte, die unter Menschen und Bodenfahrzeugen (Panzer, LKW, Konvoi-Fahrzeuge) losgeht. Dein eigenes Team ist immun. Schleichen + leere Hand entschärft sie. Bei einer fremden Mine geht sie dabei mit 20 % Wahrscheinlichkeit los.
@@ -193,6 +203,13 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - **Riesenbombe**: eine gewaltige Explosion mit etwa 20 Blöcken Kraterdurchmesser.
 - **Brandbombe**: kleinere Explosion, setzt Boden und alles darauf im Umkreis von 10 Blöcken in Brand.
 - **Bunkerbrecher**: gräbt sich durch bis zu 16 Blöcke Gestein und geht erst tief unter der Erde los.
+
+**A-10 Warthog (Erdkampfflugzeug)**
+- Langsam (Höchsttempo etwa 105 km/h, der Kampfjet schafft 158), wendig und zäh: 160 Rumpf, Panzerung 10, Handfeuerwaffen richten nur 12 % ihres Schadens an. Fliegt wie der Kampfjet (Maus = Kurs, W/S = Schub). Weil er so langsam ist, kommt er gut auf dem Flugzeugträger zurecht: Der Hangar nimmt ihn mit Raketen, Bomben und Maverick auf und startet ihn wieder (Rechtsklick auf den Träger mit dem Flugzeug in der Hand, **V** wählt die Art).
+- **Rotationskanone**: Linksklick halten. Die Läufe laufen erst an (etwa 0,4 Sekunden, das HUD zeigt den Anlauf), dann verlässt alle zwei Ticks eine Salve von 6 panzerbrechenden Granaten die Nase (zehn Salven pro Sekunde, 3 Schaden je Granate). Verbraucht .50 BMG, eine Patrone je Salve. Die Granaten haben eine eigene Schadensart (Bordkanone) und werden von Panzern und Fahrzeugen nicht wie Handfeuerwaffen abgeschwächt.
+- **Rechtsklick** feuert die gewählte Waffe, **V** wechselt: Raketen (bis 14), Bomben (bis 8, mit Bombenzielgerät im HUD) und **Maverick-Lenkraketen** (bis 4). Beladen: das Flugzeug mit Raketen, Fliegerbomben oder Lenkraketen rechtsklicken. **B** stößt Täuschkörper aus. Ein Eisenblock repariert, Schleichen + leere Hand packt es mit der Ladung ein.
+- **Maverick und Zielspeicher**: Die Rakete schaltet auf das Lebewesen oder Fahrzeug auf, das im Fadenkreuz liegt (Kegel von 5 Grad, 24 bis 240 Blöcke, Sichtlinie nötig; ein Rahmen im HUD zeigt die Aufschaltung, Mitglieder deines Teams werden übersprungen). Liegt nichts im Fadenkreuz, nimmt sie das Ziel vom **Zielspeicher** im Inventar (bis 380 Blöcke): Steht dort ein Fahrzeug oder Lebewesen in 10 Blöcken Umkreis, verfolgt sie es, sonst fliegt sie zum gespeicherten Punkt. Im HUD erscheint das gespeicherte Ziel als grüne Raute mit Entfernung. Ohne Speicher und ohne Aufschaltung fliegt sie geradeaus.
+- Raketen, Bomben und Lenkraketen sind am Flugzeug unter den Flügeln zu sehen, solange sie geladen sind; die Läufe der Kanone drehen sich beim Feuern. Stürzt das Flugzeug ab oder wird zerstört, explodiert die Ladung mit.
 
 **Drohnen**
 - Rechtsklick mit der Drohne startet sie vor dir, und du schaust durch ihre Kamera. Dein Körper steht währenddessen still und schutzlos da: Nimmt er Schaden, bricht die Verbindung ab, die Drohne schwebt dann auf der Stelle.
@@ -258,6 +275,7 @@ Alle Rezepte des Mods schalten sich wie in Vanilla im Rezeptbuch der Werkbank fr
 - **Aufklärungs-Jeep**: Waffenlauf, Fernrohr, Elektronik, 2 Stahl, Schmelzofen, 2 Eisenbarren
 - **Spionageflugzeug**: 4 Phantommembranen, Radarstation, 2 Elektronik, Kampfjet
 - **Schwerer Bomber**: 5 Eisenblöcke, 2 Kampfjets, Glocke, Stahl
+- **A-10 Warthog**: 2 Eisenblöcke, 3 Stahl, 2 Waffenläufe, Kampfjet, Elektronik
 - **Riesenbombe**: 4 Stahl, Eisenblock, 3 TNT, Netherit-Splitter
 - **Brandbombe** (×2): 4 Stahl, Lohenpulver, 3 Feuerkugeln, TNT
 - **Bunkerbrecher**: 4 Stahl, Diamant, TNT, 2 Eisenblöcke, Schwarzpulver
@@ -295,6 +313,10 @@ Die Texturen und JSON-Ressourcen werden mit Skripten erzeugt:
 python3 tools/gen_textures.py
 python3 tools/gen_resources.py
 ```
+
+Die Soundeffekte (Drohnen, Triebwerke, Booster, Funk-Warntöne) sind selbst synthetisiert, nichts ist aufgenommen oder
+fremd lizenziert. Sie entstehen mit `python3 tools/gen_sounds.py` (braucht numpy und ffmpeg mit libvorbis) und
+stehen unter derselben MIT-Lizenz wie die Mod; Details in [docs/SOUNDS.md](docs/SOUNDS.md).
 
 ## Lizenz
 

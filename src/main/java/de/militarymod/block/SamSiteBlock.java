@@ -69,6 +69,10 @@ public class SamSiteBlock extends Block implements EntityBlock {
 
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		if (stack.is(ModItems.TEAM_BADGE)) {
+			// the badge gives the block a team: the item does that, see TeamBadgeItem.useOn
+			return InteractionResult.PASS;
+		}
 		if (!stack.is(ModItems.SAM_MISSILE)) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}

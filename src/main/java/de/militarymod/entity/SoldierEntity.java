@@ -36,6 +36,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -261,6 +262,37 @@ public class SoldierEntity extends PathfinderMob {
 		return garrison;
 	}
 
+	/** Where a guard or an assault is headed (null without such an order). */
+	public @Nullable BlockPos anchor() {
+		return anchor;
+	}
+
+	/** The creature an assault is aimed at, if one was picked. */
+	public @Nullable UUID focus() {
+		return focus;
+	}
+
+	/** The waypoint a patrol heads for now. */
+	public @Nullable BlockPos currentWaypoint() {
+		return route.isEmpty() ? null : route.get(routeIndex % route.size());
+	}
+
+	public void nextWaypoint() {
+		if (!route.isEmpty()) {
+			routeIndex = (routeIndex + 1) % route.size();
+		}
+	}
+
+	/** The owner, if they are online in this world. */
+	public @Nullable Player ownerPlayer() {
+		return owner != null && this.level() instanceof ServerLevel level ? level.getPlayerByUUID(owner) : null;
+	}
+
+	/** True while the soldier sits at the controls of an aircraft: the aircraft's autopilot does the thinking (see AirPilot). */
+	public boolean isPilot() {
+		return this.getVehicle() instanceof FighterJetEntity;
+	}
+
 	public void setGarrison(boolean garrison) {
 		this.garrison = garrison;
 	}
@@ -335,6 +367,28 @@ public class SoldierEntity extends PathfinderMob {
 		return e != null && (e == this || Teams.isFriend(team(), e));
 	}
 
+	/**
+	 * For aircrew: is {@code e} somebody to shoot at from the air? Like the ground troops they fight every other team (and, on a
+	 * garrison, every player without a team), but they leave ordinary monsters to the infantry.
+	 */
+	public boolean isAirFoe(LivingEntity e) {
+		if (e == this || !e.isAlive() || e.isRemoved() || e.isSpectator() || e.isInvisible() || e instanceof Enemy) {
+			return false;
+		}
+		if (e instanceof Player p && (p.isCreative() || p.isSpectator())) {
+			return false;
+		}
+		if (isFriend(e)) {
+			return false;
+		}
+		return Teams.isFoe(team(), e) || garrison && e instanceof Player;
+	}
+
+	/** Whether {@code e} is on the same side (for the pilot: do not shoot or bomb near them). */
+	public boolean isFriendly(@Nullable Entity e) {
+		return isFriend(e);
+	}
+
 	private boolean validTarget(LivingEntity e) {
 		if (e == this || !e.isAlive() || e.isRemoved() || e.isSpectator() || e.isInvisible()) {
 			return false;
@@ -362,10 +416,6 @@ public class SoldierEntity extends PathfinderMob {
 			}
 			default -> true;
 		};
-	}
-
-	private @Nullable Player ownerPlayer() {
-		return owner != null && this.level() instanceof ServerLevel level ? level.getPlayerByUUID(owner) : null;
 	}
 
 	private boolean canSee(ServerLevel level, LivingEntity target) {
@@ -410,7 +460,8 @@ public class SoldierEntity extends PathfinderMob {
 
 		@Override
 		public boolean canUse() {
-			return true;
+			// a pilot does not walk or shoot a rifle: the aircraft flies itself
+			return !isPilot();
 		}
 
 		@Override

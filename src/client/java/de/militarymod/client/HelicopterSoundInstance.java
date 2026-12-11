@@ -1,24 +1,24 @@
 package de.militarymod.client;
 
+import de.militarymod.ModSounds;
 import de.militarymod.entity.AttackHelicopterEntity;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 
-/** The beat of the rotor: a low rushing loop whose volume pulses three times a second, louder the faster the rotor turns. */
+/** The beat of the rotor: blade slaps ten times a second, faster and louder the faster the rotor turns. */
 public class HelicopterSoundInstance extends AbstractTickableSoundInstance {
 	private final AttackHelicopterEntity heli;
 	private int quiet;
 
 	public HelicopterSoundInstance(AttackHelicopterEntity heli) {
-		super(SoundEvents.ELYTRA_FLYING, SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
+		super(ModSounds.HELICOPTER_ROTOR_LOOP, SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
 		this.heli = heli;
 		this.looping = true;
 		this.delay = 0;
 		this.volume = 0.1F;
-		this.pitch = 0.5F;
+		this.pitch = 0.8F;
 		this.x = heli.getX();
 		this.y = heli.getY();
 		this.z = heli.getZ();
@@ -49,9 +49,8 @@ public class HelicopterSoundInstance extends AbstractTickableSoundInstance {
 		} else {
 			quiet = 0;
 		}
-		// two loud ticks and a quiet one: the "wop wop wop"
-		float beat = heli.tickCount % 3 == 0 ? 0.45F : 1.0F;
-		this.volume = Mth.clamp((0.15F + rotor * 1.9F) * beat, 0.0F, 2.4F);
-		this.pitch = Mth.clamp(0.5F + rotor * 0.18F, 0.5F, 0.7F);
+		// the "wop wop wop" is in the sound itself; the turning rotor makes it faster
+		this.volume = Mth.clamp(0.15F + rotor * 1.7F, 0.0F, 2.2F);
+		this.pitch = Mth.clamp(0.8F + rotor * 0.25F, 0.8F, 1.1F);
 	}
 }
