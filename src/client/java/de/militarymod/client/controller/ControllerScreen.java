@@ -27,6 +27,8 @@ public class ControllerScreen extends Screen {
 	private Button otherDevice;
 	private Button centerButton;
 	private long centerSetAt;
+	/** The wizard was started because the saved calibration does not fit the way the radio is read now. */
+	private boolean wizardOffered;
 	private final Map<Channel, Button> invertButtons = new EnumMap<>(Channel.class);
 
 	public ControllerScreen() {
@@ -53,7 +55,7 @@ public class ControllerScreen extends Screen {
 		centerButton = null;
 		if (working == null) {
 			working = ControllerInput.calibration().copy();
-			if (!working.ready()) {
+			if (!ControllerInput.calibrated()) {
 				wizard = new CalibrationWizard(working);
 			}
 		}
@@ -158,7 +160,7 @@ public class ControllerScreen extends Screen {
 	private void cancelWizard() {
 		wizard = null;
 		working = ControllerInput.calibration().copy();
-		if (working.ready()) {
+		if (ControllerInput.calibrated()) {
 			rebuildWidgets();
 		} else {
 			this.onClose();
@@ -177,7 +179,7 @@ public class ControllerScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		if (wizard != null && ControllerInput.calibration().ready()) {
+		if (wizard != null && ControllerInput.calibrated()) {
 			// leave the wizard first, then the screen
 			cancelWizard();
 			return;
@@ -188,6 +190,10 @@ public class ControllerScreen extends Screen {
 	@Override
 	public void tick() {
 		boolean connected = ControllerInput.status() == ControllerInput.Status.NOT_CALIBRATED || ControllerInput.status() == ControllerInput.Status.ACTIVE;
+		if (wizard == null && !wizardOffered && ControllerInput.status() == ControllerInput.Status.NOT_CALIBRATED) {
+			wizardOffered = true;
+			startWizard(null);
+		}
 		if (wizard != null && connected) {
 			wizard.tick(ControllerInput.raw());
 		}
@@ -226,7 +232,8 @@ public class ControllerScreen extends Screen {
 				deviceLine = Component.translatable("screen.militarymod.controller.no_device");
 				deviceColor = 0xFFFFB040;
 			}
-			default -> deviceLine = Component.translatable("screen.militarymod.controller.device", ControllerInput.deviceName(), ControllerInput.raw().length);
+			default -> deviceLine = Component.translatable("screen.militarymod.controller.device",
+				ControllerInput.deviceName() + ("hid".equals(ControllerInput.source()) ? " [HID]" : ""), ControllerInput.raw().length);
 		}
 		int deviceWidth = ControllerInput.deviceCount() > 1 ? W - 124 : W - 16;
 		g.text(this.font, this.font.plainSubstrByWidth(deviceLine.getString(), deviceWidth), left + 8, top + 20, deviceColor, false);

@@ -14,6 +14,14 @@ public interface JoystickSource {
 	/** Raw axis value from -1 to 1. */
 	float axis(int index);
 
+	/**
+	 * How the values come: "sdl" for SDL's joystick values, "hid" for raw bytes. A calibration only fits the way it was
+	 * made in, because the numbers differ.
+	 */
+	default String source() {
+		return "sdl";
+	}
+
 	/** Why the device cannot be read at all (SDL missing and so on), or null. */
 	String error();
 }

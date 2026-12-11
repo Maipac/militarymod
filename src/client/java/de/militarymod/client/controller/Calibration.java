@@ -115,6 +115,8 @@ public final class Calibration {
 	private final Map<Channel, Axis> axes = new EnumMap<>(Channel.class);
 	/** Name of the device this was calibrated with, so that it is picked again next time. */
 	public String device = "";
+	/** How the values came when this was calibrated ("sdl" or "hid", see {@link JoystickSource#source}): the numbers differ. */
+	public String source = "sdl";
 	public float deadzone = DEFAULT_DEADZONE;
 	public float expo = 0.25F;
 	public float sensitivity = 1.0F;
@@ -176,6 +178,7 @@ public final class Calibration {
 			axes.put(c, o.axes.get(c).copy());
 		}
 		device = o.device;
+		source = o.source;
 		deadzone = o.deadzone;
 		expo = o.expo;
 		sensitivity = o.sensitivity;
@@ -211,6 +214,7 @@ public final class Calibration {
 		try (Reader in = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
 			JsonObject root = JsonParser.parseReader(in).getAsJsonObject();
 			cal.device = string(root, "device", "");
+			cal.source = string(root, "source", "sdl");
 			cal.deadzone = clamp(number(root, "deadzone", cal.deadzone), 0.0F, 0.4F);
 			if (number(root, "version", 1.0F) < VERSION) {
 				// files of the first version have the small dead zone, with which the drone crept away by itself
@@ -246,6 +250,7 @@ public final class Calibration {
 		JsonObject root = new JsonObject();
 		root.addProperty("version", VERSION);
 		root.addProperty("device", device);
+		root.addProperty("source", source);
 		root.addProperty("deadzone", deadzone);
 		root.addProperty("expo", expo);
 		root.addProperty("sensitivity", sensitivity);
