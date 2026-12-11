@@ -41,6 +41,11 @@ public class MilitaryMod implements ModInitializer {
 			de.militarymod.entity.ArtilleryFire.clear();
 		});
 
+		de.militarymod.entity.RemoteView.init();
+		// A pilot whose body follows a falcon cannot be hurt (it hangs in the air wherever the drone is).
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+			!de.militarymod.entity.RemoteView.active(entity) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY));
+
 		// Crew inside a tank is protected: damage is passed on to the (armoured) tank instead.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
 			if ((entity.getVehicle() instanceof TankEntity || entity.getVehicle() instanceof de.militarymod.entity.MissileTruckEntity
