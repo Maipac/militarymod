@@ -701,7 +701,7 @@
   "entity.militarymod.falcon_drone": "Falcon Loitering Drone",
   "tooltip.militarymod.falcon_drone1": "Loitering drone for the mobile missile launcher: right-click the truck with it to load a rail (2 rails, mixed with missiles)",
   "tooltip.militarymod.falcon_drone2": "As the driver, right-click while the truck stands still: the rail swings up, a booster fires the falcon off and you fly it yourself",
-  "tooltip.militarymod.falcon_drone3": "Very fast (200 to 275 km/h) but it only turns so sharply: mouse steers, W boosts, S brakes, left-click detonates · 45 s of fuel, up to 150 blocks of range",
+  "tooltip.militarymod.falcon_drone3": "Very fast (200 to 275 km/h) but it only turns so sharply: mouse steers, W boosts, S brakes, left-click detonates · 45 s of fuel, 450 blocks of range",
   "tooltip.militarymod.falcon_drone4": "Goes off on impact (power 5), friend and foe alike · R: back to your body, the falcon circles · right-click it: take over again",
   "tooltip.militarymod.truck_hint4": "Falcon drone: right-click the truck with it to load · as driver, right-click launches it (standing still)",
   "hud.militarymod.slot.falcon": "Falcon",
