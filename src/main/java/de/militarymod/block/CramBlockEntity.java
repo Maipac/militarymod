@@ -6,6 +6,8 @@ import de.militarymod.entity.DroneEntity;
 import de.militarymod.entity.ExplosiveProjectile;
 import de.militarymod.entity.LongRangeMissile;
 import de.militarymod.entity.MissileDefenses;
+import de.militarymod.team.Team;
+import de.militarymod.team.TeamTower;
 import de.militarymod.team.Teams;
 import java.util.HashMap;
 import java.util.List;
@@ -44,7 +46,7 @@ import org.jspecify.annotations.Nullable;
  * team's own are spared). A shot-down shell or drone bursts in the air. Ammunition (.50 BMG), mode and the current target are
  * synced so clients can turn the gun and spin the barrels.
  */
-public class CramBlockEntity extends BlockEntity {
+public class CramBlockEntity extends BlockEntity implements TeamTower {
 	/** Rounds the magazine takes; one .50 BMG item is {@link #ROUNDS_PER_ITEM} rounds, like in the gunship's gatling. */
 	public static final int CAPACITY = 1000;
 	public static final int ROUNDS_PER_ITEM = 4;
@@ -70,6 +72,8 @@ public class CramBlockEntity extends BlockEntity {
 	private int mode = MODE_ALL;
 	/** Whoever placed the gun; its and its team's drones and shots are not shot at. Null for guns without an owner. */
 	private @Nullable UUID owner;
+	/** Fixed side given with the team badge: the gun then spares that team's drones and shots instead of its owner's. Null follows the owner. */
+	private @Nullable Team team;
 	private int targetId = -1;
 	private int cooldown;
 	private int searchTimer;
@@ -99,8 +103,20 @@ public class CramBlockEntity extends BlockEntity {
 		return targetId;
 	}
 
+	@Override
 	public @Nullable UUID owner() {
 		return owner;
+	}
+
+	@Override
+	public @Nullable Team team() {
+		return team;
+	}
+
+	@Override
+	public void setTeam(@Nullable Team team) {
+		this.team = team;
+		this.setChanged();
 	}
 
 	public void setOwner(UUID owner) {
@@ -206,7 +222,7 @@ public class CramBlockEntity extends BlockEntity {
 	private @Nullable Entity findThreat(ServerLevel level, @Nullable Entity keep) {
 		Vec3 center = pivot();
 		return MissileDefenses.pickClose(level, center, RANGE, ZONE, mode == MODE_ALL, keep, e -> canSee(level, e.getBoundingBox().getCenter()),
-			p -> friendlyShot(level, p), d -> AirTargeting.friendlyDrone(level, owner, null, List.of(), d));
+			p -> friendlyShot(level, p), d -> AirTargeting.friendlyDrone(level, sparedOwner(), team, List.of(), d));
 	}
 
 	/** Alive, still in range and not behind a hill. */
@@ -225,13 +241,13 @@ public class CramBlockEntity extends BlockEntity {
 		return level.clip(new ClipContext(from, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS;
 	}
 
-	/** Shot by the owner or by somebody on the owner's side: it is not a threat. */
+	/** Shot by the owner (while the gun follows him) or by somebody on the gun's side: it is not a threat. */
 	private boolean friendlyShot(ServerLevel level, ExplosiveProjectile p) {
 		Entity shooter = p.getOwner();
 		if (shooter == null) {
 			return false;
 		}
-		return shooter.getUUID().equals(owner) || Teams.isFriend(Teams.ofPlayer(level.getServer(), owner), shooter);
+		return shooter.getUUID().equals(sparedOwner()) || Teams.isFriend(team != null ? team : Teams.ofPlayer(level.getServer(), owner), shooter);
 	}
 
 	private void fire(ServerLevel level, Entity target) {
@@ -343,6 +359,9 @@ public class CramBlockEntity extends BlockEntity {
 		if (owner != null) {
 			output.store("Owner", UUIDUtil.CODEC, owner);
 		}
+		if (team != null) {
+			output.putString("Team", team.getSerializedName());
+		}
 	}
 
 	@Override
@@ -352,6 +371,7 @@ public class CramBlockEntity extends BlockEntity {
 		mode = input.getIntOr("Mode", MODE_ALL);
 		targetId = input.getIntOr("Target", -1);
 		owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
+		team = Team.byName(input.getStringOr("Team", ""));
 	}
 
 	@Override

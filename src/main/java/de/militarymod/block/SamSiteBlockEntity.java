@@ -8,6 +8,7 @@ import de.militarymod.entity.SamMissile;
 import de.militarymod.entity.Stealth;
 import de.militarymod.network.ModNetworking;
 import de.militarymod.team.Team;
+import de.militarymod.team.TeamTower;
 import de.militarymod.team.Teams;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -54,7 +55,7 @@ import org.jspecify.annotations.Nullable;
  * (the crew of the target gets a radar warning) and then fires surface-to-air missiles, one at a time per target.
  * Target, ammunition and mode are synced so clients can turn the launcher.
  */
-public class SamSiteBlockEntity extends BlockEntity {
+public class SamSiteBlockEntity extends BlockEntity implements TeamTower {
 	public static final int CAPACITY = 8;
 	/** Horizontal radius of the search radar. */
 	public static final int SEARCH_RANGE = 160;
@@ -72,7 +73,7 @@ public class SamSiteBlockEntity extends BlockEntity {
 	private int ammo;
 	private int mode = MODE_FOREIGN;
 	private @Nullable UUID owner;
-	/** Side of a site without a player owner (the batteries of world-generated bases): spares that team. */
+	/** Fixed side: the batteries of world-generated bases, or a site given a team with the team badge. Null follows the owner. */
 	private @Nullable Team team;
 	private int targetId = -1;
 	private int lockTicks;
@@ -107,6 +108,22 @@ public class SamSiteBlockEntity extends BlockEntity {
 
 	public void setOwner(UUID owner) {
 		this.owner = owner;
+		this.setChanged();
+	}
+
+	@Override
+	public @Nullable UUID owner() {
+		return owner;
+	}
+
+	@Override
+	public @Nullable Team team() {
+		return team;
+	}
+
+	@Override
+	public void setTeam(@Nullable Team team) {
+		this.team = team;
 		this.setChanged();
 	}
 
@@ -229,11 +246,11 @@ public class SamSiteBlockEntity extends BlockEntity {
 	}
 
 	private @Nullable Entity findTarget(ServerLevel level) {
-		return AirTargeting.find(level, launcher(), mode, SEARCH_RANGE, owner, team);
+		return AirTargeting.find(level, launcher(), mode, SEARCH_RANGE, sparedOwner(), team);
 	}
 
 	private boolean valid(ServerLevel level, Entity e) {
-		return AirTargeting.valid(level, launcher(), mode, SEARCH_RANGE, owner, team, e);
+		return AirTargeting.valid(level, launcher(), mode, SEARCH_RANGE, sparedOwner(), team, e);
 	}
 
 	public static boolean isAircraft(Entity e) {

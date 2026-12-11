@@ -147,7 +147,7 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 
 **Teams**
 - Es gibt vier Mod-Teams: **Rot, Blau, Grün, Gelb**. Sie sind unabhängig von den Scoreboard-Teams von Minecraft.
-- **Team-Abzeichen**: Rechtsklick in die Luft wechselt dein Team (Rot → Blau → Grün → Gelb → keins), Rechtsklick auf einen deiner Soldaten steckt den Soldaten in das aktuell gewählte Team (Rolle, Leben und Waffe bleiben). Alternativ: `/arsenal team <Farbe>`.
+- **Team-Abzeichen**: Rechtsklick in die Luft wechselt dein Team (Rot → Blau → Grün → Gelb → keins), Rechtsklick auf einen deiner Soldaten steckt den Soldaten in das aktuell gewählte Team (Rolle, Leben und Waffe bleiben). Rechtsklick auf einen eigenen Abwehrturm (MG-Turm, SAM-Stellung, Raketenabwehr, C-RAM) gibt ihm ein festes Team: jeder Klick schaltet weiter (Rot → Blau → Grün → Gelb → folgt wieder dem Besitzer), Schleichen zeigt nur das Team. Ein Turm mit festem Team verschont nur noch dieses Team und greift dich an, wenn du nicht dazugehörst (zum Beispiel zum Testen). Alternativ: `/arsenal team <Farbe>`.
 - Gleiche Farbe ist Freund, jede andere Farbe ist Feind. Monster sind für alle Feinde. Spieler und Fahrzeuge ohne Team sind neutral.
 - Die Teams gelten für Soldaten, Minen, Claymores, Geschützturm, Radarstation, Raketenabwehr und die Konvoi-Fahrzeuge: Sie greifen nur Feinde an.
 
