@@ -64,17 +64,19 @@ public final class MissileDefenses {
 	}
 
 	/**
-	 * The nearest armed (kamikaze) drone that somebody is flying towards {@code center}, or null. Reconnaissance drones
+	 * The nearest armed (kamikaze drone or falcon) drone that somebody is flying towards {@code center}, or null. Reconnaissance drones
 	 * carry no warhead, and one that hovers or flies away is no attack: only the SAMs bother with those.
 	 */
 	public static @Nullable Entity pickDrone(ServerLevel level, Vec3 center, Map<Integer, Integer> engaged, Predicate<DroneEntity> friendlyDrone) {
 		DroneEntity best = null;
 		double nearest = Double.MAX_VALUE;
-		for (DroneEntity d : level.getEntities(ModEntities.KAMIKAZE_DRONE, drone -> drone.piloted() && engaged.getOrDefault(drone.getId(), 0) < 1 && !friendlyDrone.test(drone))) {
-			double distance = horizontalDistance(d.position(), center);
-			if (distance < nearest && distance < DRONE_RANGE && attacks(d, center)) {
-				nearest = distance;
-				best = d;
+		for (EntityType<DroneEntity> type : List.of(ModEntities.KAMIKAZE_DRONE, ModEntities.FALCON_DRONE)) {
+			for (DroneEntity d : level.getEntities(type, drone -> drone.piloted() && engaged.getOrDefault(drone.getId(), 0) < 1 && !friendlyDrone.test(drone))) {
+				double distance = horizontalDistance(d.position(), center);
+				if (distance < nearest && distance < DRONE_RANGE && attacks(d, center)) {
+					nearest = distance;
+					best = d;
+				}
 			}
 		}
 		return best;

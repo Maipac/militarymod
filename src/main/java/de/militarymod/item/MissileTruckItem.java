@@ -49,6 +49,7 @@ public class MissileTruckItem extends Item {
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
 		builder.accept(Component.translatable("tooltip.militarymod.truck_hint1").withStyle(ChatFormatting.GRAY));
 		builder.accept(Component.translatable("tooltip.militarymod.truck_hint2").withStyle(ChatFormatting.GRAY));
+		builder.accept(Component.translatable("tooltip.militarymod.truck_hint4").withStyle(ChatFormatting.GRAY));
 		builder.accept(Component.translatable("tooltip.militarymod.truck_hint3").withStyle(ChatFormatting.DARK_GRAY));
 	}
 }

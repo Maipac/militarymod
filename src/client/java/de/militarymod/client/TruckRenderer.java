@@ -16,10 +16,14 @@ public class TruckRenderer extends MobRenderer<MissileTruckEntity, TruckRenderSt
 	private static final Identifier TEXTURE = MilitaryMod.id("textures/entity/missile_truck.png");
 	private final MissileModel missile;
 	private final MissileRenderState missileState = new MissileRenderState();
+	private final FalconModel falcon;
+	private final FalconRenderState falconState = new FalconRenderState();
 
 	public TruckRenderer(EntityRendererProvider.Context context) {
 		super(context, new TruckModel(context.bakeLayer(TruckModel.LAYER)), 1.8F);
 		this.missile = new MissileModel(context.bakeLayer(MissileModel.LAYER));
+		this.falcon = new FalconModel(context.bakeLayer(FalconModel.LAYER));
+		this.falconState.fold = 1.0F;
 	}
 
 	@Override
@@ -38,6 +42,7 @@ public class TruckRenderer extends MobRenderer<MissileTruckEntity, TruckRenderSt
 		state.erect = Math.min(1.0F, entity.erect() / (float) MissileTruckEntity.ERECT_TICKS);
 		for (int i = 0; i < MissileTruckEntity.SLOTS; i++) {
 			state.slots[i] = entity.slot(i);
+			state.drones[i] = entity.hasDrone(i);
 		}
 	}
 
@@ -48,6 +53,17 @@ public class TruckRenderer extends MobRenderer<MissileTruckEntity, TruckRenderSt
 		poseStack.rotateDegrees(Axis.YP, 180.0F - state.bodyRot);
 		for (int i = 0; i < MissileTruckEntity.SLOTS; i++) {
 			MissileType type = state.slots[i];
+			if (state.drones[i]) {
+				// falcon with its wings folded up, lying on the rail with its nose forward
+				poseStack.pushPose();
+				poseStack.translate(i == 0 ? -MissileTruckEntity.SLOT_X : MissileTruckEntity.SLOT_X, MissileTruckEntity.PIVOT_Y, MissileTruckEntity.PIVOT_Z);
+				poseStack.rotateDegrees(Axis.XP, 90.0F * state.erect);
+				poseStack.translate(0.0, 0.13, -2.2);
+				poseStack.scale(-1.0F, -1.0F, 1.0F);
+				poseStack.translate(0.0, -1.501, 0.0);
+				collector.submitModel(this.falcon, falconState, poseStack, FalconRenderer.TEXTURE, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+				poseStack.popPose();
+			}
 			if (type == MissileType.NONE) {
 				continue;
 			}

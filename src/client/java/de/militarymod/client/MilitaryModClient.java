@@ -7,7 +7,6 @@ import de.militarymod.entity.ModEntities;
 import de.militarymod.entity.MissileTruckEntity;
 import de.militarymod.entity.TankEntity;
 import de.militarymod.entity.FighterJetEntity;
-import de.militarymod.missile.MissileType;
 import de.militarymod.item.GunItem;
 import de.militarymod.item.LauncherItem;
 import de.militarymod.item.MagazineItem;
@@ -110,6 +109,8 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.SPY_PLANE, SpyPlaneRenderer::new);
 		EntityRendererRegistry.register(ModEntities.RECON_DRONE, DroneRenderer::new);
 		EntityRendererRegistry.register(ModEntities.KAMIKAZE_DRONE, DroneRenderer::new);
+		ModelLayerRegistry.registerModelLayer(FalconModel.LAYER, FalconModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.FALCON_DRONE, FalconRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SAM_MISSILE, SamMissileRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SOLDIER, SoldierRenderer::new);
 		ModelLayerRegistry.registerModelLayer(SamLauncherModel.LAYER, SamLauncherModel::createLayer);
@@ -148,9 +149,10 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 		});
 
-		// Missile truck: left-click opens the fire control.
+		// Missile truck: left-click opens the fire control, right-click launches a loaded falcon drone.
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
-			if (client.player == null || client.gui.screen() != null || !(client.player.getVehicle() instanceof MissileTruckEntity)) {
+			if (client.player == null || client.gui.screen() != null || DroneClient.controlling()
+				|| !(client.player.getVehicle() instanceof MissileTruckEntity truck)) {
 				return;
 			}
 			boolean open = false;
@@ -159,6 +161,16 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 			if (open) {
 				ClientPlayNetworking.send(ModNetworking.TruckConsolePayload.INSTANCE);
+			}
+			if (truck.firstDrone() >= 0) {
+				boolean launch = false;
+				while (client.options.keyUse.consumeClick()) {
+					launch = true;
+				}
+				client.options.keyUse.setDown(false);
+				if (launch) {
+					ClientPlayNetworking.send(ModNetworking.TruckLaunchPayload.INSTANCE);
+				}
 			}
 		});
 
@@ -461,7 +473,7 @@ public class MilitaryModClient implements ClientModInitializer {
 				graphics.text(mc.font, hint, (graphics.guiWidth() - hw) / 2, hy, 0xFFB0B0B0, true);
 			} else if (mc.player.getVehicle() instanceof MissileTruckEntity truck) {
 				text = net.minecraft.network.chat.Component.translatable("hud.militarymod.truck",
-					slotName(truck.slot(0)), slotName(truck.slot(1)), (int) truck.getHealth(), (int) truck.getMaxHealth());
+					slotName(truck, 0), slotName(truck, 1), (int) truck.getHealth(), (int) truck.getMaxHealth());
 				color = 0xFFE0C040;
 			} else if (mc.player.getVehicle() instanceof TankEntity tank) {
 				int shells = mc.player.getAbilities().instabuild ? -1 : AmmoHelper.count(mc.player, de.militarymod.item.ModItems.TANK_SHELL);
@@ -512,7 +524,10 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(type, ctx -> new ConvoyRenderer<T>(ctx, kind));
 	}
 
-	private static net.minecraft.network.chat.Component slotName(MissileType type) {
-		return net.minecraft.network.chat.Component.translatable("hud.militarymod.slot." + type.getSerializedName());
+	private static net.minecraft.network.chat.Component slotName(MissileTruckEntity truck, int rail) {
+		if (truck.hasDrone(rail)) {
+			return net.minecraft.network.chat.Component.translatable("hud.militarymod.slot.falcon");
+		}
+		return net.minecraft.network.chat.Component.translatable("hud.militarymod.slot." + truck.slot(rail).getSerializedName());
 	}
 }

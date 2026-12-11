@@ -39,6 +39,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -54,7 +55,10 @@ import org.jspecify.annotations.Nullable;
  * <li>the <b>reconnaissance drone</b> is slow and quiet and flies for minutes; the pilot marks what the camera looks
  * at, which also goes onto the target designator;</li>
  * <li>the <b>kamikaze drone</b> is fast and carries a warhead that goes off when it hits something, when the pilot
- * fires, or when the battery runs out.</li>
+ * fires, or when the battery runs out;</li>
+ * <li>the <b>falcon</b> is a small fixed-wing loitering munition that the missile truck fires off its rail. It never
+ * hovers: it flies at a speed of 2.8 to 3.8 blocks per tick along the pilot's view, turns at a limited rate and goes
+ * off on impact, on fire or when the fuel runs out. Without a pilot it flies a circle.</li>
  * </ul>
  * The server flies the drone from the pilot's key presses and view direction ({@link ModNetworking.DroneInputPayload});
  * the pilot's own body stands still and is defenceless meanwhile: whoever hurts it breaks the link.
@@ -76,12 +80,26 @@ public class DroneEntity extends Mob {
 	public static final double KAMIKAZE_RANGE = 220.0;
 	public static final double MARK_RANGE = 200.0;
 	public static final float WARHEAD_POWER = 3.5F;
+
+	public static final int FALCON_FUEL = 20 * 45;
+	/** Inside the area the server keeps loaded around the pilot (the drone freezes outside of it). */
+	public static final double FALCON_RANGE = 150.0;
+	public static final float FALCON_WARHEAD_POWER = 5.0F;
+	public static final double FALCON_CRUISE = 2.8;
+	public static final double FALCON_BOOST = 3.8;
+	public static final double FALCON_BRAKE = 1.6;
+	private static final double FALCON_LOITER = 1.0;
+	/** The rocket booster burns this long after launch: the pilot cannot steer yet and the flight path is clear of the truck. */
+	public static final int FALCON_LAUNCH_TICKS = 16;
+	private static final int FALCON_ARMING_TICKS = 24;
 	/** The warhead is safe for this many ticks after launch, so that it does not go off in the pilot's face. */
 	private static final int ARMING_TICKS = 12;
 	private static final int INPUT_TIMEOUT = 40;
 
 	private static final EntityDataAccessor<Integer> DATA_BATTERY = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> DATA_PILOTED = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BOOLEAN);
+	/** Falcon: radio range chosen at launch (0 = default), so it never flies out of the ticking area. */
+	private static final EntityDataAccessor<Integer> DATA_RANGE = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.INT);
 
 	/** Set by the client: the player who looks through a drone, and the drone's id; the camera then follows his view. */
 	public static @Nullable Player clientPilot;
@@ -90,6 +108,9 @@ public class DroneEntity extends Mob {
 	// client visuals
 	public float rotor;
 	public float rotorO;
+	/** Falcon: bank angle into the turn, from the yaw change (like the jet). */
+	public float roll;
+	public float rollO;
 
 	// server state
 	private @Nullable UUID owner;
@@ -104,6 +125,8 @@ public class DroneEntity extends Mob {
 	private float pilotHealth;
 	private boolean exploded;
 	private boolean warned;
+	private int launchTicks;
+	private double flightSpeed = FALCON_LOITER;
 
 	public DroneEntity(EntityType<? extends DroneEntity> type, Level level) {
 		super(type, level);
@@ -130,12 +153,49 @@ public class DroneEntity extends Mob {
 		return this.getType() == ModEntities.KAMIKAZE_DRONE;
 	}
 
+	/** The fixed-wing loitering munition that is launched from the missile truck. */
+	public boolean falcon() {
+		return this.getType() == ModEntities.FALCON_DRONE;
+	}
+
+	/** Carries a warhead. */
+	public boolean armed() {
+		return kamikaze() || falcon();
+	}
+
 	public double range() {
+		if (falcon()) {
+			int r = this.entityData.get(DATA_RANGE);
+			return r > 0 ? r : FALCON_RANGE;
+		}
 		return kamikaze() ? KAMIKAZE_RANGE : RECON_RANGE;
 	}
 
 	public int maxBattery() {
-		return kamikaze() ? KAMIKAZE_BATTERY : RECON_BATTERY;
+		return falcon() ? FALCON_FUEL : kamikaze() ? KAMIKAZE_BATTERY : RECON_BATTERY;
+	}
+
+	private float warheadPower() {
+		return falcon() ? FALCON_WARHEAD_POWER : WARHEAD_POWER;
+	}
+
+	/** Server: the missile truck's rocket booster pushes the falcon off the rail along {@code direction}. */
+	public void launchFrom(Vec3 direction) {
+		this.launchTicks = FALCON_LAUNCH_TICKS;
+		this.flightSpeed = 1.2;
+		if (this.level() instanceof ServerLevel sl) {
+			// the server only simulates the chunks around the players: stay clearly inside that area
+			var players = sl.getServer().getPlayerList();
+			int chunks = Math.min(players.getSimulationDistance(), players.getViewDistance());
+			this.entityData.set(DATA_RANGE, (int) Mth.clamp(chunks * 16 - 48, 80, (int) FALCON_RANGE));
+		}
+		this.setYRot((float) (Mth.atan2(-direction.x, direction.z) * Mth.RAD_TO_DEG));
+		this.setXRot((float) (-Math.asin(Mth.clamp(direction.y, -1.0, 1.0)) * Mth.RAD_TO_DEG));
+		this.yRotO = this.getYRot();
+		this.xRotO = this.getXRot();
+		this.setYHeadRot(this.getYRot());
+		this.setYBodyRot(this.getYRot());
+		this.setDeltaMovement(direction.scale(flightSpeed));
 	}
 
 	public int battery() {
@@ -163,6 +223,7 @@ public class DroneEntity extends Mob {
 		super.defineSynchedData(builder);
 		builder.define(DATA_BATTERY, RECON_BATTERY);
 		builder.define(DATA_PILOTED, false);
+		builder.define(DATA_RANGE, 0);
 	}
 
 	public void initBattery() {
@@ -199,6 +260,10 @@ public class DroneEntity extends Mob {
 		this.inKeys = keys;
 		this.latched |= keys & (KEY_FIRE | KEY_EXIT);
 		this.inputTick = this.level().getGameTime();
+		if (has(keys, KEY_EXIT) && !(this.level() instanceof ServerLevel l && l.isPositionEntityTicking(this.blockPosition()))) {
+			// a drone that left the area the server keeps ticking cannot answer: let the pilot out anyway
+			release(player, true);
+		}
 	}
 
 	public void takeControl(ServerPlayer player) {
@@ -212,7 +277,7 @@ public class DroneEntity extends Mob {
 		this.inKeys = 0;
 		this.latched = 0;
 		this.inYaw = this.getYRot();
-		this.inPitch = 0.0F;
+		this.inPitch = falcon() ? this.getXRot() : 0.0F;
 		this.warned = false;
 		this.entityData.set(DATA_PILOTED, true);
 		ServerPlayNetworking.send(player, new ModNetworking.DroneLinkPayload(this.getId()));
@@ -237,7 +302,8 @@ public class DroneEntity extends Mob {
 		if (player != null) {
 			ServerPlayNetworking.send(player, new ModNetworking.DroneLinkPayload(-1));
 			if (message) {
-				player.sendOverlayMessage(Component.translatable("message.militarymod.drone_released").withStyle(ChatFormatting.YELLOW));
+				player.sendOverlayMessage(Component.translatable(falcon() ? "message.militarymod.drone_released_falcon" : "message.militarymod.drone_released")
+					.withStyle(ChatFormatting.YELLOW));
 			}
 		}
 	}
@@ -263,7 +329,7 @@ public class DroneEntity extends Mob {
 		}
 		if (player.isSecondaryUseActive()) {
 			release(sp, false);
-			ItemStack stack = new ItemStack(kamikaze() ? ModItems.KAMIKAZE_DRONE : ModItems.RECON_DRONE);
+			ItemStack stack = new ItemStack(item());
 			if (!player.getInventory().add(stack)) {
 				player.spawnAtLocation((ServerLevel) this.level(), stack);
 			}
@@ -305,6 +371,10 @@ public class DroneEntity extends Mob {
 
 	@Override
 	public void travel(Vec3 input) {
+		if (falcon()) {
+			flyFalcon();
+			return;
+		}
 		Vec3 v = this.getDeltaMovement();
 		if (battery() <= 0) {
 			v = new Vec3(v.x * 0.97, Math.max(v.y - 0.05, -1.2), v.z * 0.97);
@@ -322,12 +392,85 @@ public class DroneEntity extends Mob {
 		}
 	}
 
+	/**
+	 * Fixed-wing flight: the drone always flies along its nose. The pilot's view is the wished heading, the drone
+	 * follows it at a limited turn rate (the faster, the wider the turns); W boosts, S brakes. Without a pilot it
+	 * circles at a low speed and keeps its height above the ground.
+	 */
+	private void flyFalcon() {
+		float yaw = this.getYRot();
+		float pitch = this.getXRot();
+		double target;
+		float wantYaw = yaw;
+		float wantPitch = pitch;
+		double accel = 0.07;
+		boolean locked = launchTicks > 0;
+		boolean loiter = false;
+		if (battery() <= 0) {
+			// out of fuel: it just falls (the next server tick detonates it)
+			Vec3 fall = this.getDeltaMovement().add(0.0, -0.08, 0.0);
+			this.setDeltaMovement(fall);
+			this.move(MoverType.SELF, fall);
+			return;
+		}
+		if (locked) {
+			launchTicks--;
+			target = FALCON_CRUISE;
+			accel = 0.12;
+		} else if (pilot != null) {
+			wantYaw = inYaw;
+			wantPitch = Mth.clamp(inPitch, -85.0F, 85.0F);
+			target = has(inKeys, KEY_FORWARD) || has(inKeys, KEY_BOOST) ? FALCON_BOOST : has(inKeys, KEY_BACK) ? FALCON_BRAKE : FALCON_CRUISE;
+		} else {
+			loiter = true;
+			target = FALCON_LOITER;
+			wantYaw = yaw + 4.0F;
+			wantPitch = loiterPitch();
+		}
+		// a falcon that lost its pilot sheds speed quickly, so it does not drift far beyond the radio range
+		flightSpeed += Mth.clamp(target - flightSpeed, loiter ? -0.25 : -0.1, accel);
+		if (!locked) {
+			double fast = Mth.clamp((flightSpeed - FALCON_BRAKE) / (FALCON_BOOST - FALCON_BRAKE), 0.0, 1.0);
+			float yawRate = loiter ? 4.0F : (float) Mth.lerp(fast, 9.5, 5.5);
+			float pitchRate = (float) Mth.lerp(fast, 7.0, 4.0);
+			yaw += Mth.clamp(Mth.wrapDegrees(wantYaw - yaw), -yawRate, yawRate);
+			pitch += Mth.clamp(wantPitch - pitch, -pitchRate, pitchRate);
+			pitch = Mth.clamp(pitch, -89.0F, 89.0F);
+			this.setYRot(yaw);
+			this.setXRot(pitch);
+			this.setYHeadRot(yaw);
+			this.setYBodyRot(yaw);
+		}
+		Vec3 v = Vec3.directionFromRotation(this.getXRot(), this.getYRot()).scale(flightSpeed);
+		this.setDeltaMovement(v);
+		this.move(MoverType.SELF, v);
+		if (this.level() instanceof ServerLevel level && this.tickCount > FALCON_ARMING_TICKS
+			&& (this.horizontalCollision || this.verticalCollision)) {
+			detonate(level);
+		}
+	}
+
+	/** Pitch that keeps a circling falcon between 10 and 40 blocks above the ground. */
+	private float loiterPitch() {
+		int ground = this.level().getHeight(Heightmap.Types.MOTION_BLOCKING, this.getBlockX(), this.getBlockZ());
+		double above = this.getY() - ground;
+		if (above < 10.0) {
+			return -25.0F;
+		}
+		return above > 40.0 ? 10.0F : 0.0F;
+	}
+
 	@Override
 	public void tick() {
 		super.tick();
 		if (this.level().isClientSide()) {
 			rotorO = rotor;
-			rotor += battery() > 0 ? (piloted() ? 70.0F : 45.0F) : 0.0F;
+			rotor += battery() > 0 ? (falcon() ? 90.0F : piloted() ? 70.0F : 45.0F) : 0.0F;
+			if (falcon()) {
+				rollO = roll;
+				float turn = Mth.wrapDegrees(this.getYRot() - this.yRotO);
+				roll += (Mth.clamp(-turn * 6.0F, -60.0F, 60.0F) - roll) * 0.25F;
+			}
 			return;
 		}
 		if (!(this.level() instanceof ServerLevel level)) {
@@ -339,7 +482,7 @@ public class DroneEntity extends Mob {
 	private void serverTick(ServerLevel level) {
 		int battery = battery();
 		if (battery > 0) {
-			battery -= pilot != null && has(inKeys, KEY_BOOST) ? 2 : 1;
+			battery -= pilot != null && (has(inKeys, KEY_BOOST) || falcon() && has(inKeys, KEY_FORWARD)) ? 2 : 1;
 			this.entityData.set(DATA_BATTERY, Math.max(0, battery));
 		}
 		if (markCooldown > 0) {
@@ -351,18 +494,20 @@ public class DroneEntity extends Mob {
 			p = pilotPlayer();
 		}
 		if (p != null) {
-			float t = 0.5F;
-			this.setYRot(Mth.rotLerp(t, this.getYRot(), inYaw));
-			this.setYHeadRot(this.getYRot());
-			this.setYBodyRot(this.getYRot());
-			this.setXRot(kamikaze() ? Mth.rotLerp(t, this.getXRot(), inPitch) : 0.0F);
+			if (!falcon()) {
+				float t = 0.5F;
+				this.setYRot(Mth.rotLerp(t, this.getYRot(), inYaw));
+				this.setYHeadRot(this.getYRot());
+				this.setYBodyRot(this.getYRot());
+				this.setXRot(kamikaze() ? Mth.rotLerp(t, this.getXRot(), inPitch) : 0.0F);
+			}
 			int once = inKeys | latched;
 			latched = 0;
 			if (has(once, KEY_EXIT)) {
 				release(p, true);
 			} else if (has(once, KEY_FIRE)) {
-				if (kamikaze()) {
-					if (this.tickCount > ARMING_TICKS) {
+				if (armed()) {
+					if (this.tickCount > (falcon() ? FALCON_ARMING_TICKS : ARMING_TICKS)) {
 						detonate(level);
 						return;
 					}
@@ -373,7 +518,7 @@ public class DroneEntity extends Mob {
 			}
 		}
 		if (battery() <= 0) {
-			if (kamikaze()) {
+			if (armed()) {
 				detonate(level);
 				return;
 			}
@@ -384,8 +529,24 @@ public class DroneEntity extends Mob {
 				return;
 			}
 		}
-		if (this.tickCount % 12 == 0 && battery() > 0) {
+		if (falcon()) {
+			falconEffects(level);
+		} else if (this.tickCount % 12 == 0 && battery() > 0) {
 			level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BEE_LOOP, SoundSource.NEUTRAL, piloted() ? 0.5F : 0.3F, 1.5F);
+		}
+	}
+
+	/** Booster flame after the launch, a hot exhaust when the pilot boosts, and the engine drone. */
+	private void falconEffects(ServerLevel level) {
+		Vec3 back = this.position().subtract(this.getLookAngle().scale(0.9));
+		if (launchTicks > 0) {
+			level.sendParticles(ParticleTypes.FLAME, back.x, back.y, back.z, 4, 0.08, 0.08, 0.08, 0.03);
+			level.sendParticles(ParticleTypes.LARGE_SMOKE, back.x, back.y, back.z, 2, 0.1, 0.1, 0.1, 0.01);
+		} else if (pilot != null && has(inKeys, KEY_FORWARD) && battery() > 0) {
+			level.sendParticles(ParticleTypes.FLAME, back.x, back.y, back.z, 1, 0.04, 0.04, 0.04, 0.01);
+		}
+		if (this.tickCount % 6 == 0 && battery() > 0) {
+			level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BEE_LOOP_AGGRESSIVE, SoundSource.NEUTRAL, 1.2F, launchTicks > 0 ? 0.9F : 0.6F);
 		}
 	}
 
@@ -453,14 +614,14 @@ public class DroneEntity extends Mob {
 		level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.8F, 1.8F);
 	}
 
-	/** Kamikaze: the warhead goes off. */
+	/** Kamikaze drone and falcon: the warhead goes off. */
 	private void detonate(ServerLevel level) {
 		if (exploded) {
 			return;
 		}
 		exploded = true;
 		release(pilotPlayer(), false);
-		level.explode(this, this.getX(), this.getY(), this.getZ(), WARHEAD_POWER, false, Level.ExplosionInteraction.MOB);
+		level.explode(this, this.getX(), this.getY(), this.getZ(), warheadPower(), false, Level.ExplosionInteraction.MOB);
 		this.discard();
 	}
 
@@ -470,7 +631,7 @@ public class DroneEntity extends Mob {
 	public void die(DamageSource source) {
 		super.die(source);
 		if (this.level() instanceof ServerLevel level) {
-			if (kamikaze()) {
+			if (armed()) {
 				detonate(level);
 			} else {
 				level.sendParticles(ParticleTypes.LARGE_SMOKE, this.getX(), this.getY(), this.getZ(), 10, 0.2, 0.1, 0.2, 0.02);
@@ -521,7 +682,8 @@ public class DroneEntity extends Mob {
 
 	@Override
 	public boolean shouldRenderAtSqrDistance(double distance) {
-		return distance < 160.0 * 160.0;
+		double range = falcon() ? 220.0 : 160.0;
+		return distance < range * range;
 	}
 
 	@Override
@@ -541,6 +703,6 @@ public class DroneEntity extends Mob {
 
 	/** Item this drone folds back into. */
 	public Item item() {
-		return kamikaze() ? ModItems.KAMIKAZE_DRONE : ModItems.RECON_DRONE;
+		return falcon() ? ModItems.FALCON_DRONE : kamikaze() ? ModItems.KAMIKAZE_DRONE : ModItems.RECON_DRONE;
 	}
 }

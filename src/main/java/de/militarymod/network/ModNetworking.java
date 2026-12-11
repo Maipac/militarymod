@@ -482,11 +482,24 @@ public final class ModNetworking {
 
 	private ModNetworking() {}
 
+	/** Client -> server: the driver of the missile truck launches a loaded falcon drone. */
+	public record TruckLaunchPayload() implements CustomPacketPayload {
+		public static final TruckLaunchPayload INSTANCE = new TruckLaunchPayload();
+		public static final Type<TruckLaunchPayload> TYPE = new Type<>(MilitaryMod.id("truck_launch"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, TruckLaunchPayload> CODEC = StreamCodec.unit(INSTANCE);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	public static void init() {
 		PayloadTypeRegistry.serverboundPlay().register(ReloadPayload.TYPE, ReloadPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(TankFirePayload.TYPE, TankFirePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ConsoleActionPayload.TYPE, ConsoleActionPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(TruckConsolePayload.TYPE, TruckConsolePayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(TruckLaunchPayload.TYPE, TruckLaunchPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenConsolePayload.TYPE, OpenConsolePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(RadarRequestPayload.TYPE, RadarRequestPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(GunshipControlPayload.TYPE, GunshipControlPayload.CODEC);
@@ -599,6 +612,12 @@ public final class ModNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(TruckConsolePayload.TYPE, (payload, context) -> {
 			if (context.player().getVehicle() instanceof de.militarymod.entity.MissileTruckEntity truck) {
 				truck.openConsole(context.player());
+			}
+		});
+
+		ServerPlayNetworking.registerGlobalReceiver(TruckLaunchPayload.TYPE, (payload, context) -> {
+			if (context.player().getVehicle() instanceof de.militarymod.entity.MissileTruckEntity truck) {
+				truck.launchDrone(context.player());
 			}
 		});
 

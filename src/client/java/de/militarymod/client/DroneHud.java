@@ -21,7 +21,8 @@ final class DroneHud {
 		double dist = drone.distanceTo(mc.player);
 		double signal = Mth.clamp(1.0 - (dist / drone.range() - 0.6) / 0.4, 0.0, 1.0);
 		int batteryPercent = Math.round(100.0F * drone.battery() / drone.maxBattery());
-		boolean kamikaze = drone.kamikaze();
+		boolean kamikaze = drone.armed();
+		boolean falcon = drone.falcon();
 
 		// camera vignette
 		for (int i = 0; i < 10; i++) {
@@ -63,11 +64,11 @@ final class DroneHud {
 		// flight data
 		int speed = (int) Math.round(drone.getDeltaMovement().length() * 72.0);
 		int bcol = batteryPercent < 20 ? 0xFFFF5050 : batteryPercent < 50 ? 0xFFFFD040 : 0xFF60FF60;
-		box(g, mc, Component.translatable("hud.militarymod.drone.battery", batteryPercent), 8, 8, bcol);
+		box(g, mc, Component.translatable(falcon ? "hud.militarymod.drone.fuel" : "hud.militarymod.drone.battery", batteryPercent), 8, 8, bcol);
 		box(g, mc, Component.translatable("hud.militarymod.drone.signal", (int) Math.round(signal * 100)), 8, 24, signal < 0.35 ? 0xFFFF5050 : 0xFF60E0FF);
 		box(g, mc, Component.translatable("hud.militarymod.drone.flight", (int) drone.getY(), speed, (int) dist), 8, 40, 0xFFE0E0E0);
-		Component keys1 = Component.translatable("hud.militarymod.drone.keys_fly");
-		Component keys2 = Component.translatable(kamikaze ? "hud.militarymod.drone.keys_kamikaze" : "hud.militarymod.drone.keys_recon",
+		Component keys1 = Component.translatable(falcon ? "hud.militarymod.drone.keys_fly_falcon" : "hud.militarymod.drone.keys_fly");
+		Component keys2 = Component.translatable(falcon ? "hud.militarymod.drone.keys_falcon" : kamikaze ? "hud.militarymod.drone.keys_kamikaze" : "hud.militarymod.drone.keys_recon",
 			MilitaryModClient.reloadKey.getTranslatedKeyMessage());
 		g.text(mc.font, keys1, (w - mc.font.width(keys1)) / 2, h - 26, 0xFFC0C0C0, true);
 		g.text(mc.font, keys2, (w - mc.font.width(keys2)) / 2, h - 14, 0xFFC0C0C0, true);

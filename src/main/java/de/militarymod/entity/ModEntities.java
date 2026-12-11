@@ -61,6 +61,9 @@ public final class ModEntities {
 		EntityType.Builder.of(DroneEntity::new, MobCategory.MISC).sized(0.6F, 0.3F).eyeHeight(0.15F).clientTrackingRange(10).updateInterval(1));
 	public static final EntityType<DroneEntity> KAMIKAZE_DRONE = register("kamikaze_drone",
 		EntityType.Builder.of(DroneEntity::new, MobCategory.MISC).sized(0.5F, 0.25F).eyeHeight(0.12F).clientTrackingRange(10).updateInterval(1));
+	/** Fixed-wing loitering munition, fired from the missile truck. */
+	public static final EntityType<DroneEntity> FALCON_DRONE = register("falcon_drone",
+		EntityType.Builder.of(DroneEntity::new, MobCategory.MISC).sized(0.8F, 0.5F).eyeHeight(0.25F).clientTrackingRange(14).updateInterval(1).fireImmune());
 
 	/** Warships: the hitbox is a small square amidships, the (much longer) hull is kept off the shore by probes. */
 	public static final EntityType<ShipEntity> DESTROYER = ship("destroyer", ShipEntity.Type.DESTROYER);
@@ -128,5 +131,6 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(CARRIER_SHIP, ShipEntity.createAttributes(ShipEntity.Type.CARRIER));
 		FabricDefaultAttributeRegistry.register(RECON_DRONE, DroneEntity.createAttributes(8.0));
 		FabricDefaultAttributeRegistry.register(KAMIKAZE_DRONE, DroneEntity.createAttributes(4.0));
+		FabricDefaultAttributeRegistry.register(FALCON_DRONE, DroneEntity.createAttributes(6.0));
 	}
 }
