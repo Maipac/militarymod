@@ -23,6 +23,12 @@ public class RadarScreen extends Screen {
 	private float orbitDz;
 	private float orbitRadius;
 	private int ticks;
+	/** Contact or point picked on the scope, relative to the radar; null when nothing is picked. */
+	private @org.jspecify.annotations.Nullable Pick pick;
+	private Button storeButton;
+
+	/** {@code y} is the height of the contact, {@code ground} says to aim at the ground below it (flying contacts, bare points). */
+	private record Pick(float dx, float dz, int y, boolean ground, Component label) {}
 
 	public RadarScreen(ModNetworking.RadarDataPayload data) {
 		super(Component.translatable("screen.militarymod.radar"));
@@ -68,7 +74,56 @@ public class RadarScreen extends Screen {
 				return true;
 			}
 		}
+		if (!gunship() && event.button() == 0) {
+			int size = scopeSize();
+			int cx = scopeLeft() + size / 2;
+			int cy = scopeTop() + size / 2;
+			int radius = size / 2 - 2;
+			double dx = event.x() - cx;
+			double dy = event.y() - cy;
+			if (dx * dx + dy * dy <= radius * radius) {
+				pickAt(event.x(), event.y(), cx, cy, radius);
+				net.minecraft.client.Minecraft.getInstance().getSoundManager().play(
+					net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.2F));
+				return true;
+			}
+		}
 		return super.mouseClicked(event, doubleClick);
+	}
+
+	/** The contact nearest to the click (within a few pixels), otherwise the point on the ground under the click. */
+	private void pickAt(double mx, double my, int cx, int cy, int radius) {
+		ModNetworking.RadarContact best = null;
+		double bestDist = 36.0;
+		for (ModNetworking.RadarContact c : contacts) {
+			double px = cx + c.dx() / RadarStationBlockEntity.RANGE * radius;
+			double pz = cy + c.dz() / RadarStationBlockEntity.RANGE * radius;
+			double d = (mx - px) * (mx - px) + (my - pz) * (my - pz);
+			if (d <= bestDist) {
+				bestDist = d;
+				best = c;
+			}
+		}
+		if (best != null) {
+			boolean flying = best.type() == RadarStationBlockEntity.TYPE_AIRCRAFT || best.type() == RadarStationBlockEntity.TYPE_MISSILE
+				|| best.type() == RadarStationBlockEntity.TYPE_ROCKET;
+			pick = new Pick(best.dx(), best.dz(), best.y(), flying, ContactStyle.name(best));
+		} else {
+			float dx = (float) ((mx - cx) / radius * RadarStationBlockEntity.RANGE);
+			float dz = (float) ((my - cy) / radius * RadarStationBlockEntity.RANGE);
+			pick = new Pick(dx, dz, Integer.MIN_VALUE, true, Component.translatable("screen.militarymod.radar.point"));
+		}
+		TransferStatus.clear();
+	}
+
+	private void store() {
+		if (pick == null) {
+			return;
+		}
+		// the radar sits at the middle of its block; contact offsets are relative to that
+		int x = Mth.floor(pos.getX() + 0.5 + pick.dx());
+		int z = Mth.floor(pos.getZ() + 0.5 + pick.dz());
+		ClientPlayNetworking.send(new ModNetworking.RadarStorePayload(pos, entityId, x, pick.y(), z, pick.ground()));
 	}
 
 	private int scopeSize() {
@@ -88,6 +143,10 @@ public class RadarScreen extends Screen {
 		int l = scopeLeft() + scopeSize() + 12;
 		this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> this.onClose())
 			.bounds(l, scopeTop() + scopeSize() - 20, PANEL_W, 20).build());
+		if (!gunship()) {
+			storeButton = this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.radar.store"), b -> store())
+				.bounds(l, scopeTop() + scopeSize() - 44, PANEL_W, 20).build());
+		}
 	}
 
 	@Override
@@ -156,6 +215,19 @@ public class RadarScreen extends Screen {
 				hovered.add(c);
 			}
 		}
+		if (pick != null) {
+			int sx = cx + Math.round(pick.dx() / RadarStationBlockEntity.RANGE * radius);
+			int sz = cy + Math.round(pick.dz() / RadarStationBlockEntity.RANGE * radius);
+			int sel = 0xFFFFE040;
+			g.fill(sx - 5, sz - 5, sx - 2, sz - 4, sel);
+			g.fill(sx + 3, sz - 5, sx + 6, sz - 4, sel);
+			g.fill(sx - 5, sz + 4, sx - 2, sz + 5, sel);
+			g.fill(sx + 3, sz + 4, sx + 6, sz + 5, sel);
+			g.fill(sx - 5, sz - 5, sx - 4, sz - 2, sel);
+			g.fill(sx - 5, sz + 3, sx - 4, sz + 6, sel);
+			g.fill(sx + 5, sz - 5, sx + 6, sz - 2, sel);
+			g.fill(sx + 5, sz + 3, sx + 6, sz + 6, sel);
+		}
 		if (gunship() && !Float.isNaN(orbitDx)) {
 			// autopilot orbit
 			int ox = cx + Math.round(orbitDx / RadarStationBlockEntity.RANGE * radius);
@@ -200,13 +272,41 @@ public class RadarScreen extends Screen {
 			}
 			y += 4;
 		}
-		int maxLines = Math.max(0, (top + size - 26 - y) / 10);
+		int listEnd = top + size - (gunship() ? 26 : 26 + 24 + 36);
+		int maxLines = Math.max(0, (listEnd - y) / 10);
 		for (int i = 0; i < Math.min(maxLines, sorted.size()); i++) {
 			ModNetworking.RadarContact c = sorted.get(i);
 			int dist = (int) Math.sqrt(c.dx() * c.dx() + c.dz() * c.dz());
 			Component line = Component.empty().append(ContactStyle.name(c)).append(" " + dist + "m " + ContactStyle.compass(c.dx(), c.dz()) + " Y" + c.y());
 			g.text(this.font, this.font.plainSubstrByWidth(line.getString(), PANEL_W), l, y, ContactStyle.color(c.type()), false);
 			y += 10;
+		}
+		if (!gunship()) {
+			// picked target, answer of the server, hint
+			int py = top + size - 44 - 36;
+			if (pick != null) {
+				int px = pos.getX() + Math.round(pick.dx());
+				int pz = pos.getZ() + Math.round(pick.dz());
+				Component line = Component.translatable("screen.militarymod.radar.picked", pick.label(), px, pz);
+				for (var part : this.font.split(line, PANEL_W)) {
+					g.text(this.font, part, l, py, 0xFFFFE040, false);
+					py += 10;
+				}
+			} else {
+				for (var part : this.font.split(Component.translatable("screen.militarymod.radar.pick_hint"), PANEL_W)) {
+					g.text(this.font, part, l, py, 0xFF90B090, false);
+					py += 10;
+				}
+			}
+			int sy = top + size - 44 + 22;
+			for (var part : TransferStatus.lines(this.font, PANEL_W)) {
+				if (sy + 9 > top + size - 20) {
+					break;
+				}
+				g.text(this.font, part, l, sy, TransferStatus.color(), false);
+				sy += 10;
+			}
+			storeButton.active = pick != null;
 		}
 		super.extractRenderState(g, mouseX, mouseY, a);
 

@@ -41,6 +41,7 @@ public class MilitaryModClient implements ClientModInitializer {
 	public static KeyMapping bombSightKey;
 	public static KeyMapping shipAirDefenseKey;
 	public static KeyMapping controllerKey;
+	public static KeyMapping transferKey;
 
 	@Override
 	public void onInitializeClient() {
@@ -62,6 +63,9 @@ public class MilitaryModClient implements ClientModInitializer {
 			new KeyMapping("key.militarymod.ship_air_defense", InputConstants.Type.KEYBOARD, InputConstants.KEY_X, CATEGORY));
 		controllerKey = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.militarymod.controller", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, CATEGORY));
+		transferKey = KeyMappingHelper.registerKeyMapping(
+			new KeyMapping("key.militarymod.transfer_target", InputConstants.Type.KEYBOARD, InputConstants.KEY_U, CATEGORY));
+		de.militarymod.item.TargetDesignatorItem.setTransferKeyName(() -> transferKey.getTranslatedKeyMessage());
 
 		EntityRendererRegistry.register(ModEntities.ROCKET, ctx -> new ThrownItemRenderer<>(ctx, 1.25F, true));
 		EntityRendererRegistry.register(ModEntities.GUIDED_MISSILE, ctx -> new ThrownItemRenderer<>(ctx, 1.25F, true));
@@ -143,7 +147,12 @@ public class MilitaryModClient implements ClientModInitializer {
 			context.client().gui.setScreen(new SatelliteScreen(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteProgressPayload.TYPE, (payload, context) -> SatelliteScreen.onProgress(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteImagePayload.TYPE, (payload, context) -> SatelliteScreen.onImage(payload));
-		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteStatusPayload.TYPE, (payload, context) -> SatelliteScreen.onStatus(payload));
+		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteStatusPayload.TYPE, (payload, context) -> {
+			if (context.client().gui.screen() instanceof SatelliteScreen) {
+				SatelliteScreen.onStatus(payload);
+			}
+			TransferStatus.show(payload.message(), payload.ok());
+		});
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.StrikeRadarPayload.TYPE, (payload, context) -> StrikeRadar.onRadar(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SamLockPayload.TYPE, (payload, context) -> ThreatWarning.onLock(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.CarrierApproachPayload.TYPE, (payload, context) -> CarrierApproach.onApproach(payload));
@@ -152,6 +161,14 @@ public class MilitaryModClient implements ClientModInitializer {
 		ClientTickEvents.START_CLIENT_TICK.register(ControllerInput::tick);
 		ClientTickEvents.START_CLIENT_TICK.register(DroneClient::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(DroneClient::afterTick);
+		ClientTickEvents.START_CLIENT_TICK.register(client -> {
+			// transfer key: the mark of the laser designator goes onto the target memory
+			while (transferKey.consumeClick()) {
+				if (client.player != null && client.gui.screen() == null) {
+					ClientPlayNetworking.send(ModNetworking.TransferTargetPayload.INSTANCE);
+				}
+			}
+		});
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
 			while (controllerKey.consumeClick()) {
 				if (client.player != null && client.gui.screen() == null) {

@@ -1,12 +1,12 @@
 package de.militarymod.entity;
 
-import de.militarymod.ModComponents;
 import de.militarymod.item.ModItems;
 import de.militarymod.missile.MissileStrikes;
 import de.militarymod.missile.MissileType;
 import de.militarymod.network.ModNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -186,15 +186,6 @@ public class MissileTruckEntity extends Mob {
 			}
 			return InteractionResult.SUCCESS;
 		}
-		if (held.is(ModItems.TARGET_DESIGNATOR) && held.has(ModComponents.TARGET)) {
-			if (!client) {
-				var t = held.get(ModComponents.TARGET);
-				setTarget(t.getX(), t.getZ());
-				player.sendOverlayMessage(Component.translatable("message.militarymod.target_transferred", t.getX(), t.getZ()).withStyle(ChatFormatting.GREEN));
-				openConsole((ServerPlayer) player);
-			}
-			return InteractionResult.SUCCESS;
-		}
 		if (player.isSecondaryUseActive() && held.isEmpty() && this.getPassengers().isEmpty()) {
 			if (!client) {
 				packUp(player);
@@ -344,17 +335,14 @@ public class MissileTruckEntity extends Mob {
 			if (slot(i) == MissileType.CRUISE) cruise++;
 			if (slot(i) == MissileType.BALLISTIC) ballistic++;
 		}
+		// a target on the target memory the player carries is taken over by the console, every time it is opened
+		BlockPos stored = de.militarymod.item.TargetMemoryItem.target(player);
+		if (stored != null && (!hasTarget || targetX != stored.getX() || targetZ != stored.getZ())) {
+			setTarget(stored.getX(), stored.getZ());
+			player.sendOverlayMessage(Component.translatable("message.militarymod.target_transferred", stored.getX(), stored.getZ()).withStyle(ChatFormatting.GREEN));
+		}
 		int tx = hasTarget ? targetX : this.getBlockX();
 		int tz = hasTarget ? targetZ : this.getBlockZ();
-		if (!hasTarget) {
-			for (ItemStack s : player.getInventory().getNonEquipmentItems()) {
-				if (s.is(ModItems.TARGET_DESIGNATOR) && s.has(ModComponents.TARGET)) {
-					tx = s.get(ModComponents.TARGET).getX();
-					tz = s.get(ModComponents.TARGET).getZ();
-					break;
-				}
-			}
-		}
 		ServerPlayNetworking.send(player, new ModNetworking.OpenConsolePayload(this.blockPosition(), ModNetworking.MODE_TRUCK, this.getId(),
 			tx, tz, 1, cruise, ballistic, 0, 0));
 	}

@@ -2,10 +2,10 @@ package de.militarymod.entity;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import de.militarymod.ModComponents;
 import de.militarymod.block.SamSiteBlockEntity;
 import de.militarymod.item.AmmoHelper;
 import de.militarymod.item.ModItems;
+import de.militarymod.item.TargetMemoryItem;
 import de.militarymod.missile.MissileType;
 import de.militarymod.network.ModNetworking;
 import de.militarymod.team.Team;
@@ -61,7 +61,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Warships that really sail: a destroyer with a gun turret and anti-aircraft guns, a missile cruiser whose
- * vertical launch cells fire cruise and ballistic missiles at the target of the target designator, and an
+ * vertical launch cells fire cruise and ballistic missiles at the target of the target memory, and an
  * aircraft carrier with a hangar that launches and recovers jets.
  *
  * <p>Passengers sit in fixed seats (the first one is the captain). W / S set the throttle, A / D the rudder,
@@ -473,6 +473,10 @@ public class ShipEntity extends Mob {
 			player.sendOverlayMessage(Component.translatable("message.militarymod.ship_not_yours").withStyle(ChatFormatting.RED));
 			return InteractionResult.SUCCESS;
 		}
+		if (type == Type.CRUISER && !player.isSecondaryUseActive() && takeTargetFromMemory(player, false)) {
+			// a new target on the target memory the player carries is taken over (that click does nothing else)
+			return InteractionResult.SUCCESS;
+		}
 		if (held.is(Items.IRON_BLOCK) && this.getHealth() < this.getMaxHealth()) {
 			this.heal(this.getMaxHealth() * 0.2F);
 			held.consume(1, player);
@@ -503,16 +507,6 @@ public class ShipEntity extends Mob {
 			loadMissile(player, held, MissileType.fromStack(held));
 		} else if (type == Type.CARRIER && hangarKind(held) >= 0) {
 			loadAircraft(player, held, hangarKind(held));
-		} else if (type == Type.CRUISER && held.is(ModItems.TARGET_DESIGNATOR)) {
-			BlockPos marked = held.get(ModComponents.TARGET);
-			if (marked == null) {
-				player.sendOverlayMessage(Component.translatable("message.militarymod.ship_designator_empty").withStyle(ChatFormatting.RED));
-			} else {
-				this.entityData.set(DATA_TARGET, java.util.Optional.of(marked.immutable()));
-				this.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.6F);
-				player.sendOverlayMessage(Component.translatable("message.militarymod.ship_target_set", marked.getX(), marked.getZ(),
-					(int) Math.sqrt(marked.distToCenterSqr(this.getX(), marked.getY() + 0.5, this.getZ()))).withStyle(ChatFormatting.GREEN));
-			}
 		} else if (held.isEmpty() && player.isSecondaryUseActive()) {
 			packUp(player);
 		} else if (!player.isSecondaryUseActive()) {
@@ -525,6 +519,24 @@ public class ShipEntity extends Mob {
 			}
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	/**
+	 * The cruiser takes the target of the target memory the player carries. Returns true when that changed the ship's
+	 * target ({@code quiet} leaves out the confirmation, for the fire command).
+	 */
+	private boolean takeTargetFromMemory(Player player, boolean quiet) {
+		BlockPos stored = TargetMemoryItem.target(player);
+		if (stored == null || stored.equals(target())) {
+			return false;
+		}
+		this.entityData.set(DATA_TARGET, java.util.Optional.of(stored.immutable()));
+		if (!quiet) {
+			this.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.6F);
+			player.sendOverlayMessage(Component.translatable("message.militarymod.ship_target_set", stored.getX(), stored.getZ(),
+				(int) Math.sqrt(stored.distToCenterSqr(this.getX(), stored.getY() + 0.5, this.getZ()))).withStyle(ChatFormatting.GREEN));
+		}
+		return true;
 	}
 
 	private void loadMissile(Player player, ItemStack held, MissileType missile) {
@@ -962,6 +974,7 @@ public class ShipEntity extends Mob {
 		if (vlsTimer > 0) {
 			return;
 		}
+		takeTargetFromMemory(player, true);
 		BlockPos target = target();
 		if (target == null) {
 			player.sendOverlayMessage(Component.translatable("message.militarymod.ship_no_target").withStyle(ChatFormatting.RED));

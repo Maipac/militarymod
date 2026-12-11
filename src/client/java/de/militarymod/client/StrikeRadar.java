@@ -241,8 +241,13 @@ final class StrikeRadar {
 		next = (next + 1) % marks.size();
 	}
 
-	/** Spy plane: copy the selected mark onto the target designator (marking what lies under the crosshair first if there is none). */
+	/** Spy plane: copy the selected mark onto the target memory (marking what lies under the crosshair first if there is none). */
 	static void designateSelected(Minecraft mc, FighterJetEntity jet) {
+		storeSelected(mc, jet, true);
+	}
+
+	/** Copy the selected mark onto the target memory; {@code count} also counts it in the "x" next to the mark. */
+	static void storeSelected(Minecraft mc, FighterJetEntity jet, boolean count) {
 		if (marks.isEmpty()) {
 			markLook(mc, jet);
 			if (marks.isEmpty()) {
@@ -251,7 +256,9 @@ final class StrikeRadar {
 		}
 		Mark m = marks.get(next);
 		ClientPlayNetworking.send(new ModNetworking.SpyDesignatePayload(m.entityId, m.pos));
-		m.fired++;
+		if (count) {
+			m.fired++;
+		}
 	}
 
 	/** Make a mark the selected one (the next to be fired at, or to be copied onto the designator). */

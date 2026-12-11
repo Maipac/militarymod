@@ -1,7 +1,7 @@
 package de.militarymod.entity;
 
-import de.militarymod.ModComponents;
 import de.militarymod.item.ModItems;
+import de.militarymod.item.TargetMemoryItem;
 import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
 import java.util.ArrayList;
@@ -239,9 +239,9 @@ public class ArtilleryPieceEntity extends Mob {
 		}
 		ItemStack held = player.getItemInHand(hand);
 		Shell shell = Shell.of(held);
-		if (held.is(ModItems.TARGET_DESIGNATOR)) {
-			setTargetFrom(player, held.get(ModComponents.TARGET));
-		} else if (shell != null) {
+		// a new target on the target memory the player carries is taken over first (that click does nothing else)
+		boolean taken = takeFromMemory(player);
+		if (shell != null) {
 			load(player, held, shell);
 		} else if (held.is(Items.IRON_BLOCK) && this.getHealth() < this.getMaxHealth()) {
 			this.heal(this.getMaxHealth() * 0.4F);
@@ -249,12 +249,28 @@ public class ArtilleryPieceEntity extends Mob {
 			this.playSound(SoundEvents.ANVIL_USE, 0.8F, 1.2F);
 		} else if (held.isEmpty() && player.isSecondaryUseActive()) {
 			packUp(player);
+		} else if (taken) {
+			// the confirmation of the new target stays on the screen
 		} else if (held.isEmpty()) {
 			requestFire(player);
 		} else {
 			status(player);
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	/** The target memory last offered to this piece, so that every stored target is taken over once. */
+	private @Nullable BlockPos offeredTarget;
+
+	/** Takes the target of the target memory the player carries, once per new target. True when it was offered now. */
+	private boolean takeFromMemory(Player player) {
+		BlockPos stored = TargetMemoryItem.target(player);
+		if (stored == null || stored.equals(offeredTarget) || player.isSecondaryUseActive()) {
+			return false;
+		}
+		offeredTarget = stored.immutable();
+		setTargetFrom(player, stored);
+		return true;
 	}
 
 	private void setTargetFrom(Player player, @Nullable BlockPos marked) {

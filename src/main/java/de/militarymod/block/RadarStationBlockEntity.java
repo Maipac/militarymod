@@ -148,6 +148,40 @@ public class RadarStationBlockEntity extends BlockEntity {
 		return -1;
 	}
 
+	/**
+	 * A point picked on the scope of a radar station (or of the radar vehicle {@code entityId}) goes onto the target
+	 * memory the player carries. Contacts keep their height; under a flying contact (or a bare point) the ground is
+	 * taken. Anything outside the radar's range or the player's reach is ignored.
+	 */
+	public static void storeTarget(ServerPlayer player, BlockPos pos, int entityId, int x, int y, int z, boolean ground) {
+		ServerLevel level = player.level();
+		Vec3 centre;
+		if (entityId >= 0) {
+			if (!(player.getVehicle() instanceof de.militarymod.entity.CommandVehicleEntity vehicle) || vehicle.getId() != entityId || !vehicle.deployed()) {
+				return;
+			}
+			centre = vehicle.position();
+		} else {
+			if (!player.blockPosition().closerThan(pos, 10.0) || !(level.getBlockEntity(pos) instanceof RadarStationBlockEntity)) {
+				return;
+			}
+			centre = Vec3.atBottomCenterOf(pos);
+		}
+		double dx = x + 0.5 - centre.x;
+		double dz = z + 0.5 - centre.z;
+		double reach = RANGE + 16.0;
+		if (dx * dx + dz * dz > reach * reach || !level.getWorldBorder().isWithinBounds(x + 0.5, z + 0.5)) {
+			return;
+		}
+		int ty;
+		if (ground || y == Integer.MIN_VALUE) {
+			ty = level.hasChunk(x >> 4, z >> 4) ? level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z) : level.getSeaLevel();
+		} else {
+			ty = net.minecraft.util.Mth.clamp(y, level.getMinY(), level.getMaxY());
+		}
+		de.militarymod.item.TargetMemoryItem.storeAndSay(player, new BlockPos(x, ty, z));
+	}
+
 	public void sendScreen(ServerPlayer player) {
 		if (player.level() instanceof ServerLevel level) {
 			ServerPlayNetworking.send(player, new ModNetworking.RadarDataPayload(this.worldPosition, scan(level), -1, Float.NaN, Float.NaN, 0.0F));

@@ -7,7 +7,7 @@ import de.militarymod.entity.StrikeJetEntity;
 import de.militarymod.item.AmmoHelper;
 import de.militarymod.ModComponents;
 import de.militarymod.item.ModItems;
-import de.militarymod.item.TargetDesignatorItem;
+import de.militarymod.item.TargetMemoryItem;
 import de.militarymod.network.ModNetworking;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -56,12 +56,12 @@ final class StrikeHud {
 		}
 		box(g, mc, target, (w - mc.font.width(target)) / 2, h - 86, 0xFFFFE040);
 		if (spy) {
-			var designator = TargetDesignatorItem.find(mc.player);
-			net.minecraft.core.BlockPos held = designator != null ? designator.get(ModComponents.TARGET) : null;
-			Component line = designator == null ? Component.translatable("screen.militarymod.spy_radar.no_designator")
+			var memory = TargetMemoryItem.findForStore(mc.player);
+			net.minecraft.core.BlockPos held = memory != null ? memory.get(ModComponents.TARGET) : null;
+			Component line = memory == null ? Component.translatable("screen.militarymod.spy_radar.no_designator")
 				: held == null ? Component.translatable("screen.militarymod.spy_radar.designator_empty")
 				: Component.translatable("screen.militarymod.spy_radar.designator", held.getX(), held.getZ());
-			box(g, mc, line, (w - mc.font.width(line)) / 2, h - 100, designator != null ? 0xFF60FF60 : 0xFFFF5050);
+			box(g, mc, line, (w - mc.font.width(line)) / 2, h - 100, memory != null ? 0xFF60FF60 : 0xFFFF5050);
 		}
 		Component keys = spy
 			? Component.translatable("hud.militarymod.spy.keys", MilitaryModClient.jetWeaponKey.getTranslatedKeyMessage())

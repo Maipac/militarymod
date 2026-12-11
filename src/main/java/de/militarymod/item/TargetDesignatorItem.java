@@ -2,9 +2,11 @@ package de.militarymod.item;
 
 import de.militarymod.ModComponents;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -29,14 +31,21 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Laser target designator: hold right-click to zoom, release to mark the block under the crosshair.
- * Use it on a command center to hand the target over.
+ * Laser target designator, a pure selector: hold right-click to zoom, release to mark the block under the crosshair.
+ * The mark stays on the designator itself. Handing it on is a separate step (the transfer key) that copies it onto
+ * the {@link TargetMemoryItem}, so a mark made by accident never reaches a firing platform.
  */
 public class TargetDesignatorItem extends Item {
 	public static final double RANGE = 1024.0;
+	/** Name of the transfer key as the player set it; the client replaces this, a server never shows tooltips. */
+	private static Supplier<Component> transferKeyName = () -> Component.literal("U");
 
 	public TargetDesignatorItem(Properties properties) {
 		super(properties);
+	}
+
+	public static void setTransferKeyName(Supplier<Component> supplier) {
+		transferKeyName = supplier;
 	}
 
 	/** The target designator the player carries: in hand first, then anywhere in the inventory, then the offhand. */
@@ -83,40 +92,63 @@ public class TargetDesignatorItem extends Item {
 
 	/**
 	 * Marks what the player's crosshair points at on the designator {@code stack}. With {@code spot} a living creature
-	 * under the crosshair is marked too (and lights up for everybody for a while), as the reconnaissance jeep does.
+	 * under the crosshair is marked too (and lights up for everybody for a while).
 	 */
 	public static void markLook(Player player, ItemStack stack, boolean spot) {
-		Level level = player.level();
-		HitResult hit = player.pick(RANGE, 1.0F, false);
-		BlockPos target;
-		LivingEntity spotted = spot ? spotCreature(player, hit) : null;
-		if (spotted != null) {
-			target = spotted.blockPosition();
-			spotted.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0, false, false));
-		} else if (hit.getType() == HitResult.Type.BLOCK) {
-			target = ((BlockHitResult) hit).getBlockPos();
-		} else {
-			// Beyond loaded terrain: project the look direction onto the ground as far as the range allows.
-			Vec3 end = player.getEyePosition().add(player.getLookAngle().scale(RANGE));
-			int x = Mth.floor(end.x);
-			int z = Mth.floor(end.z);
-			int y = level.hasChunk(x >> 4, z >> 4) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) : player.blockPosition().getY();
-			target = new BlockPos(x, y, z);
-		}
+		BlockPos target = pickTarget(player, spot);
 		stack.set(ModComponents.TARGET, target);
 		int dist = (int) Math.sqrt(player.blockPosition().distSqr(target));
 		player.sendOverlayMessage(Component.translatable("message.militarymod.target_marked", target.getX(), target.getY(), target.getZ(), dist).withStyle(ChatFormatting.GREEN));
-		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.8F, 1.8F);
+		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.8F, 1.8F);
 	}
 
-	/** Marks with the designator the player carries; says so when there is none. */
+	/** What the player's crosshair points at: a creature (with {@code spot}, it lights up), a block, or the ground at the end of the range. */
+	public static BlockPos pickTarget(Player player, boolean spot) {
+		Level level = player.level();
+		HitResult hit = player.pick(RANGE, 1.0F, false);
+		LivingEntity spotted = spot ? spotCreature(player, hit) : null;
+		if (spotted != null) {
+			spotted.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0, false, false));
+			return spotted.blockPosition();
+		}
+		if (hit.getType() == HitResult.Type.BLOCK) {
+			return ((BlockHitResult) hit).getBlockPos();
+		}
+		// Beyond loaded terrain: project the look direction onto the ground as far as the range allows.
+		Vec3 end = player.getEyePosition().add(player.getLookAngle().scale(RANGE));
+		int x = Mth.floor(end.x);
+		int z = Mth.floor(end.z);
+		int y = level.hasChunk(x >> 4, z >> 4) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) : player.blockPosition().getY();
+		return new BlockPos(x, y, z);
+	}
+
+	/**
+	 * The reconnaissance jeep marks what its driver looks at straight onto the target memory (creatures light up).
+	 * Says so when the driver carries none.
+	 */
 	public static void mark(Player player, boolean spot) {
-		ItemStack designator = find(player);
-		if (designator == null) {
-			player.sendOverlayMessage(Component.translatable("message.militarymod.convoy_no_designator").withStyle(ChatFormatting.RED));
+		if (!(player instanceof ServerPlayer sp)) {
 			return;
 		}
-		markLook(player, designator, spot);
+		if (!TargetMemoryItem.carries(sp)) {
+			sp.sendOverlayMessage(TargetMemoryItem.missingMessage());
+			return;
+		}
+		BlockPos target = pickTarget(sp, spot);
+		TargetMemoryItem.storeAndSay(sp, target);
+	}
+
+	/** The transfer key: copies the mark of the designator the player carries onto the target memory. */
+	public static void transferToMemory(ServerPlayer player) {
+		ItemStack designator = find(player);
+		BlockPos mark = designator == null ? null : designator.get(ModComponents.TARGET);
+		if (designator == null) {
+			player.sendOverlayMessage(Component.translatable("message.militarymod.designator_missing").withStyle(ChatFormatting.RED));
+		} else if (mark == null) {
+			player.sendOverlayMessage(Component.translatable("message.militarymod.designator_nothing").withStyle(ChatFormatting.RED));
+		} else {
+			TargetMemoryItem.storeAndSay(player, mark);
+		}
 	}
 
 	/** A living creature the crosshair points at, closer than whatever block is behind it. */
@@ -139,6 +171,6 @@ public class TargetDesignatorItem extends Item {
 			builder.accept(Component.translatable("tooltip.militarymod.designator.none").withStyle(ChatFormatting.GRAY));
 		}
 		ModTooltips.add(builder, ModTooltips.brief("designator"),
-			out -> out.accept(Component.translatable("tooltip.militarymod.designator.hint").withStyle(ChatFormatting.DARK_GRAY)));
+			out -> out.accept(Component.translatable("tooltip.militarymod.designator.hint", transferKeyName.get()).withStyle(ChatFormatting.DARK_GRAY)));
 	}
 }
