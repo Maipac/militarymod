@@ -418,14 +418,20 @@ public final class ModNetworking {
 		}
 	}
 
-	/** Client -> server: where the drone pilot looks and which keys he holds ({@code DroneEntity.KEY_*}). */
-	public record DroneInputPayload(int entityId, float yaw, float pitch, int keys) implements CustomPacketPayload {
+	/**
+	 * Client -> server: where the drone pilot looks, which keys he holds ({@code DroneEntity.KEY_*}) and, from a USB
+	 * radio, how far the sticks are pushed ({@code -1..1}: forward, to the left, up).
+	 */
+	public record DroneInputPayload(int entityId, float yaw, float pitch, int keys, float fwd, float strafe, float up) implements CustomPacketPayload {
 		public static final Type<DroneInputPayload> TYPE = new Type<>(MilitaryMod.id("drone_input"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, DroneInputPayload> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, DroneInputPayload::entityId,
 			ByteBufCodecs.FLOAT, DroneInputPayload::yaw,
 			ByteBufCodecs.FLOAT, DroneInputPayload::pitch,
 			ByteBufCodecs.VAR_INT, DroneInputPayload::keys,
+			ByteBufCodecs.FLOAT, DroneInputPayload::fwd,
+			ByteBufCodecs.FLOAT, DroneInputPayload::strafe,
+			ByteBufCodecs.FLOAT, DroneInputPayload::up,
 			DroneInputPayload::new);
 
 		@Override
@@ -597,7 +603,7 @@ public final class ModNetworking {
 
 		ServerPlayNetworking.registerGlobalReceiver(DroneInputPayload.TYPE, (payload, context) -> {
 			if (context.player().level().getEntity(payload.entityId()) instanceof de.militarymod.entity.DroneEntity drone) {
-				drone.applyInput(context.player(), payload.yaw(), payload.pitch(), payload.keys());
+				drone.applyInput(context.player(), payload.yaw(), payload.pitch(), payload.keys(), payload.fwd(), payload.strafe(), payload.up());
 			}
 		});
 

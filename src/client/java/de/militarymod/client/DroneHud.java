@@ -1,5 +1,6 @@
 package de.militarymod.client;
 
+import de.militarymod.client.controller.ControllerInput;
 import de.militarymod.entity.DroneEntity;
 import java.util.Random;
 import net.minecraft.client.Minecraft;
@@ -67,6 +68,12 @@ final class DroneHud {
 		box(g, mc, Component.translatable(falcon ? "hud.militarymod.drone.fuel" : "hud.militarymod.drone.battery", batteryPercent), 8, 8, bcol);
 		box(g, mc, Component.translatable("hud.militarymod.drone.signal", (int) Math.round(signal * 100)), 8, 24, signal < 0.35 ? 0xFFFF5050 : 0xFF60E0FF);
 		box(g, mc, Component.translatable("hud.militarymod.drone.flight", (int) drone.getY(), speed, (int) dist), 8, 40, 0xFFE0E0E0);
+		ControllerInput.Status radio = ControllerInput.status();
+		if (radio == ControllerInput.Status.ACTIVE) {
+			box(g, mc, Component.translatable("hud.militarymod.drone.radio"), 8, 56, 0xFF80FF80);
+		} else if (radio == ControllerInput.Status.NOT_CALIBRATED) {
+			box(g, mc, Component.translatable("hud.militarymod.drone.radio_calibrate", MilitaryModClient.controllerKey.getTranslatedKeyMessage()), 8, 56, 0xFFFFD040);
+		}
 		Component keys1 = Component.translatable(falcon ? "hud.militarymod.drone.keys_fly_falcon" : "hud.militarymod.drone.keys_fly");
 		Component keys2 = Component.translatable(falcon ? "hud.militarymod.drone.keys_falcon" : kamikaze ? "hud.militarymod.drone.keys_kamikaze" : "hud.militarymod.drone.keys_recon",
 			MilitaryModClient.reloadKey.getTranslatedKeyMessage());

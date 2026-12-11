@@ -2,6 +2,8 @@ package de.militarymod.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import de.militarymod.MilitaryMod;
+import de.militarymod.client.controller.ControllerInput;
+import de.militarymod.client.controller.ControllerScreen;
 import de.militarymod.entity.ConvoyVehicleEntity;
 import de.militarymod.entity.ModEntities;
 import de.militarymod.entity.MissileTruckEntity;
@@ -14,6 +16,7 @@ import de.militarymod.item.AmmoHelper;
 import de.militarymod.ModComponents;
 import de.militarymod.network.ModNetworking;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -36,6 +39,7 @@ public class MilitaryModClient implements ClientModInitializer {
 	public static KeyMapping flareKey;
 	public static KeyMapping bombSightKey;
 	public static KeyMapping shipAirDefenseKey;
+	public static KeyMapping controllerKey;
 
 	@Override
 	public void onInitializeClient() {
@@ -53,6 +57,8 @@ public class MilitaryModClient implements ClientModInitializer {
 			new KeyMapping("key.militarymod.bomb_sight", InputConstants.Type.KEYBOARD, InputConstants.KEY_Z, CATEGORY));
 		shipAirDefenseKey = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.militarymod.ship_air_defense", InputConstants.Type.KEYBOARD, InputConstants.KEY_X, CATEGORY));
+		controllerKey = KeyMappingHelper.registerKeyMapping(
+			new KeyMapping("key.militarymod.controller", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, CATEGORY));
 
 		EntityRendererRegistry.register(ModEntities.ROCKET, ctx -> new ThrownItemRenderer<>(ctx, 1.25F, true));
 		EntityRendererRegistry.register(ModEntities.GUIDED_MISSILE, ctx -> new ThrownItemRenderer<>(ctx, 1.25F, true));
@@ -139,7 +145,18 @@ public class MilitaryModClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SamLockPayload.TYPE, (payload, context) -> ThreatWarning.onLock(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.CarrierApproachPayload.TYPE, (payload, context) -> CarrierApproach.onApproach(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.DroneLinkPayload.TYPE, (payload, context) -> DroneClient.onLink(payload));
+		// USB radio: read first, so that the drone's input of this tick is up to date; the view turns after the tick
+		ClientTickEvents.START_CLIENT_TICK.register(ControllerInput::tick);
 		ClientTickEvents.START_CLIENT_TICK.register(DroneClient::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(DroneClient::afterTick);
+		ClientTickEvents.START_CLIENT_TICK.register(client -> {
+			while (controllerKey.consumeClick()) {
+				if (client.player != null && client.gui.screen() == null) {
+					client.gui.setScreen(new ControllerScreen());
+				}
+			}
+		});
+		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> ControllerInput.shutdown());
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (reloadKey.consumeClick()) {
