@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "militarymod:gun_barrel",
+    "R": "militarymod:radar_station",
+    "E": "militarymod:electronics",
+    "M": "militarymod:gun_mechanism",
+    "S": "militarymod:steel_ingot",
+    "I": "minecraft:iron_block"
+  },
+  "pattern": [
+    "BRB",
+    "EME",
+    "SIS"
+  ],
+  "result": {
+    "id": "militarymod:cram",
+    "count": 1
+  }
+}
