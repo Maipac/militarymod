@@ -5,8 +5,10 @@ import de.militarymod.item.AmmoHelper;
 import de.militarymod.item.ModItems;
 import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -72,10 +74,13 @@ public abstract class ConvoyVehicleEntity extends Mob {
 	protected @Nullable UUID owner;
 	protected int mgCooldown;
 	private int engineSoundTimer;
+	/** Autopilot of a vehicle on enemy patrol (soldiers ride in it); null for every vehicle that belongs to a player. */
+	private @Nullable VehiclePatrol patrol;
 
 	protected ConvoyVehicleEntity(EntityType<? extends ConvoyVehicleEntity> type, Level level) {
 		super(type, level);
 		this.setPersistenceRequired();
+		this.moveControl = new VehiclePatrol.SteeringControl(this);
 	}
 
 	protected static AttributeSupplier.Builder attributes(double health, double armor, double speed, double stepHeight) {
@@ -258,6 +263,52 @@ public abstract class ConvoyVehicleEntity extends Mob {
 		return owner == null || owner.equals(player.getUUID()) || player.getAbilities().instabuild || Teams.isFriend(team(), player);
 	}
 
+	// ------------------------------------------------------------------ enemy patrol
+
+	/** Sends the vehicle on patrol: it drives along the route (and back again) by itself, for as long as soldiers ride in it. */
+	public void startPatrol(List<BlockPos> route, double speed) {
+		if (route.isEmpty()) {
+			return;
+		}
+		this.patrol = new VehiclePatrol(route, speed);
+		this.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(48.0);
+	}
+
+	public boolean onPatrol() {
+		return patrol != null;
+	}
+
+	/** Degrees per tick the autopilot steers. */
+	float patrolTurnRate() {
+		return turnRate();
+	}
+
+	/** Enemy soldiers ride in the vehicle and the player is no friend of them: it is theirs. */
+	private boolean hostileCrew(Player player) {
+		if (player.getAbilities().instabuild) {
+			return false;
+		}
+		for (Entity rider : this.getPassengers()) {
+			if (rider instanceof SoldierEntity soldier && soldier.isAlive() && !Teams.isFriend(soldier.team(), player)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	@Override
+	protected void addPassenger(Entity passenger) {
+		super.addPassenger(passenger);
+		if (patrol != null && passenger instanceof Player player) {
+			// a player climbs in: the vehicle is his
+			if (owner == null) {
+				owner = player.getUUID();
+			}
+			patrol = null;
+			this.getNavigation().stop();
+		}
+	}
+
 	// ------------------------------------------------------------------ interaction
 
 	@Override
@@ -265,9 +316,18 @@ public abstract class ConvoyVehicleEntity extends Mob {
 		if (this.level().isClientSide()) {
 			return InteractionResult.SUCCESS;
 		}
+		if (hostileCrew(player)) {
+			player.sendOverlayMessage(Component.translatable("message.militarymod.convoy_enemy_crew").withStyle(ChatFormatting.RED));
+			return InteractionResult.SUCCESS;
+		}
 		if (!canUse(player)) {
 			player.sendOverlayMessage(Component.translatable("message.militarymod.convoy_not_yours").withStyle(ChatFormatting.RED));
 			return InteractionResult.SUCCESS;
+		}
+		if (patrol != null && owner == null) {
+			// whoever gets at an abandoned patrol vehicle first keeps it
+			owner = player.getUUID();
+			patrol = null;
 		}
 		ItemStack held = player.getItemInHand(hand);
 		if (held.is(Items.IRON_BLOCK) && this.getHealth() < this.getMaxHealth()) {
@@ -473,6 +533,12 @@ public abstract class ConvoyVehicleEntity extends Mob {
 			if (recoil() > 0) {
 				this.entityData.set(DATA_RECOIL, recoil() - 1);
 			}
+			if (patrol != null) {
+				patrol.tick(level, this);
+				if (this.isRemoved()) {
+					return;
+				}
+			}
 			tickGunner();
 			serverTick(level);
 			double speed = this.getDeltaMovement().horizontalDistance();
@@ -507,7 +573,15 @@ public abstract class ConvoyVehicleEntity extends Mob {
 		if (source.is(ModDamageTypes.BULLET)) {
 			damage *= bulletFactor();
 		}
-		return super.hurtServer(level, source, damage);
+		boolean hurt = super.hurtServer(level, source, damage);
+		if (hurt && patrol != null && source.getEntity() instanceof LivingEntity attacker) {
+			for (Entity rider : this.getPassengers()) {
+				if (rider instanceof SoldierEntity soldier) {
+					soldier.provoke(level, attacker); // the crew answers fire
+				}
+			}
+		}
+		return hurt;
 	}
 
 	@Override
@@ -570,6 +644,9 @@ public abstract class ConvoyVehicleEntity extends Mob {
 		}
 		output.putInt("Ammo", ammo());
 		output.putInt("Mode", mode());
+		if (patrol != null) {
+			patrol.save(output);
+		}
 	}
 
 	@Override
@@ -578,5 +655,9 @@ public abstract class ConvoyVehicleEntity extends Mob {
 		owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
 		setAmmo(Math.max(0, input.getIntOr("Ammo", 0)));
 		setMode(Math.max(0, input.getIntOr("Mode", 0)));
+		patrol = VehiclePatrol.load(input);
+		if (patrol != null) {
+			this.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(48.0);
+		}
 	}
 }

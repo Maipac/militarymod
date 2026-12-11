@@ -21,6 +21,7 @@ public class MilitaryMod implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		ModComponents.init();
+		ModGameRules.init();
 		ModEntities.init();
 		ModItems.init();
 		de.militarymod.block.ModBlocks.init();
@@ -29,6 +30,7 @@ public class MilitaryMod implements ModInitializer {
 		de.militarymod.missile.SatelliteScanner.init();
 		de.militarymod.missile.Emitters.init();
 		de.militarymod.team.TeamCommand.init();
+		de.militarymod.entity.PatrolCommand.init();
 
 		ServerTickEvents.END_SERVER_TICK.register(ArtilleryStrikes::tick);
 		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.missile.MissileStrikes::tick);
@@ -36,9 +38,11 @@ public class MilitaryMod implements ModInitializer {
 		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.missile.SatelliteScanner::tick);
 		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.entity.SmokeScreens::tick);
 		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.entity.ArtilleryFire::tick);
+		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.entity.PatrolSpawner::tick);
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			de.militarymod.entity.SmokeScreens.clear();
 			de.militarymod.entity.ArtilleryFire.clear();
+			de.militarymod.entity.PatrolSpawner.clear();
 		});
 
 		de.militarymod.entity.RemoteView.init();
