@@ -713,6 +713,9 @@
   "hud.militarymod.drone.keys_falcon": "Linksklick: zünden · %s: zurück in deinen Körper (die Falke kreist)",
   "key.militarymod.controller": "Drohnen-Funke: Kalibrierung",
   "hud.militarymod.drone.radio": "USB-Funke aktiv",
+  "hud.militarymod.drone.radio_centered": "USB-Funke aktiv - Mitte der Knüppel neu gemessen",
+  "hud.militarymod.drone.radio_gas_mid": "USB-Funke: Gas-Knüppel erst in die Mitte bringen",
+  "hud.militarymod.drone.radio_gas_low": "USB-Funke: Gas-Knüppel erst ganz nach unten",
   "hud.militarymod.drone.radio_calibrate": "USB-Funke gefunden - %s: kalibrieren",
   "screen.militarymod.controller.title": "USB-Funke (Modelcraft RC-Flugsimulator) - Kalibrierung",
   "screen.militarymod.controller.device": "Gerät: %s (%s Achsen)",
@@ -761,6 +764,8 @@
   "screen.militarymod.controller.dead": "Totzone: %s %%",
   "screen.militarymod.controller.expo": "Expo: %s %%",
   "screen.militarymod.controller.rate": "Tempo: %s %%",
+  "screen.militarymod.controller.set_center": "Mitte setzen",
+  "screen.militarymod.controller.center_set": "Mitte gesetzt!",
   "screen.militarymod.controller.recalibrate": "Neu kalibrieren",
   "screen.militarymod.controller.test_hint": "Test: Gas hoch, Höhenruder vor, Knüppel rechts = Balken nach RECHTS. Falsch herum? Auf „Normal“ klicken."
 }

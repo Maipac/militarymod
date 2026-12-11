@@ -19,7 +19,10 @@ import java.util.Map;
  * config folder, so the radio has to be calibrated only once.
  */
 public final class Calibration {
-	public static final float[] DEADZONES = {0.0F, 0.03F, 0.06F, 0.10F, 0.15F, 0.20F};
+	public static final float[] DEADZONES = {0.04F, 0.08F, 0.10F, 0.15F, 0.20F, 0.25F};
+	/** Version of the file: 2 raised the dead zone, because the cheap sticks of the radio never rest exactly in the middle. */
+	public static final int VERSION = 2;
+	public static final float DEFAULT_DEADZONE = 0.10F;
 	public static final float[] EXPOS = {0.0F, 0.15F, 0.25F, 0.40F, 0.60F};
 	public static final float[] SENSITIVITIES = {0.5F, 0.75F, 1.0F, 1.5F, 2.0F};
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -32,6 +35,16 @@ public final class Calibration {
 		public float max = 1.0F;
 		/** The positive direction of the channel is the low end of the raw axis. */
 		public boolean invert;
+		/**
+		 * Where the stick rested when this flight began (NaN = not measured): the middle of a sprung stick wanders
+		 * with the trim sliders, so the radio is re-centred at the start of every link. Not saved.
+		 */
+		public float rest = Float.NaN;
+
+		/** The middle that counts right now. */
+		public float middle() {
+			return Float.isNaN(rest) ? center : rest;
+		}
 
 		public boolean assigned() {
 			return index >= 0;
@@ -46,11 +59,12 @@ public final class Calibration {
 		}
 
 		public float scale(float r) {
+			float mid = middle();
 			float v;
-			if (r >= center) {
-				v = max > center + 1.0E-4F ? (r - center) / (max - center) : 0.0F;
+			if (r >= mid) {
+				v = max > mid + 1.0E-4F ? (r - mid) / (max - mid) : 0.0F;
 			} else {
-				v = center > min + 1.0E-4F ? (r - center) / (center - min) : 0.0F;
+				v = mid > min + 1.0E-4F ? (r - mid) / (mid - min) : 0.0F;
 			}
 			v = Math.max(-1.0F, Math.min(1.0F, v));
 			return invert ? -v : v;
@@ -78,7 +92,7 @@ public final class Calibration {
 	private final Map<Channel, Axis> axes = new EnumMap<>(Channel.class);
 	/** Name of the device this was calibrated with, so that it is picked again next time. */
 	public String device = "";
-	public float deadzone = 0.06F;
+	public float deadzone = DEFAULT_DEADZONE;
 	public float expo = 0.25F;
 	public float sensitivity = 1.0F;
 
@@ -175,6 +189,10 @@ public final class Calibration {
 			JsonObject root = JsonParser.parseReader(in).getAsJsonObject();
 			cal.device = string(root, "device", "");
 			cal.deadzone = clamp(number(root, "deadzone", cal.deadzone), 0.0F, 0.4F);
+			if (number(root, "version", 1.0F) < VERSION) {
+				// files of the first version have the small dead zone, with which the drone crept away by itself
+				cal.deadzone = Math.max(cal.deadzone, DEFAULT_DEADZONE);
+			}
 			cal.expo = clamp(number(root, "expo", cal.expo), 0.0F, 0.9F);
 			cal.sensitivity = clamp(number(root, "sensitivity", cal.sensitivity), 0.25F, 3.0F);
 			JsonObject channels = root.has("channels") ? root.getAsJsonObject("channels") : new JsonObject();
@@ -202,6 +220,7 @@ public final class Calibration {
 
 	public void save(Path file) throws IOException {
 		JsonObject root = new JsonObject();
+		root.addProperty("version", VERSION);
 		root.addProperty("device", device);
 		root.addProperty("deadzone", deadzone);
 		root.addProperty("expo", expo);

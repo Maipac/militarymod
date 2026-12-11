@@ -31,6 +31,10 @@ public final class ControllerInput {
 	private static boolean triggerInit;
 	private static boolean triggerHigh;
 	private static boolean triggerEdge;
+	/** The raw axes, smoothed a little, for finding the resting place of the sticks. */
+	private static float[] smooth = new float[0];
+
+	private static final RestFinder REST = new RestFinder();
 
 	private ControllerInput() {}
 
@@ -45,7 +49,19 @@ public final class ControllerInput {
 	/** Takes over a new calibration and writes it to the config folder. */
 	public static void apply(Calibration cal) {
 		Calibration c = calibration();
+		// the middle found at the start of this flight stays, as long as nothing about that axis was changed
+		float[] kept = new float[Channel.values().length];
+		for (Channel ch : Channel.values()) {
+			Calibration.Axis old = c.axis(ch);
+			Calibration.Axis now = cal.axis(ch);
+			boolean same = old.index == now.index && Math.abs(old.center - now.center) < 1.0E-6F && Math.abs(old.min - now.min) < 1.0E-6F
+				&& Math.abs(old.max - now.max) < 1.0E-6F;
+			kept[ch.ordinal()] = same ? old.rest : Float.NaN;
+		}
 		c.copyFrom(cal);
+		for (Channel ch : Channel.values()) {
+			c.axis(ch).rest = kept[ch.ordinal()];
+		}
 		if (JOY.connected()) {
 			c.device = JOY.name();
 		}
@@ -75,7 +91,46 @@ public final class ControllerInput {
 		for (int i = 0; i < raw.length; i++) {
 			raw[i] = JOY.axis(i);
 		}
+		if (smooth.length != raw.length) {
+			smooth = raw.clone();
+		}
+		for (int i = 0; i < raw.length; i++) {
+			smooth[i] += (raw[i] - smooth[i]) * 0.25F;
+		}
 		trackTrigger();
+		trackRest();
+	}
+
+	/**
+	 * At the start of a link the sticks are watched for a moment ({@link RestFinder}): the sprung ones rest a little
+	 * beside the calibrated middle once the trim sliders have been touched or the springs are tired, and a drone
+	 * would creep away by itself.
+	 */
+	private static void trackRest() {
+		if (REST.running() && JOY.connected() && calibration.ready()) {
+			REST.add(raw, calibration);
+		}
+	}
+
+	/** The radio is being measured at the start of a link: the drone gets no orders for a moment. */
+	public static boolean measuring() {
+		return REST.running();
+	}
+
+	/** Was the middle of a stick moved at the start of this link? (Then the HUD says so.) */
+	public static boolean restMoved() {
+		return REST.moved();
+	}
+
+	/** The sprung sticks are where they are right now: that is their middle from now on (saved). */
+	public static void captureCenter(Calibration cal) {
+		for (Channel c : Channel.values()) {
+			Calibration.Axis a = cal.axis(c);
+			if (c.sprung() && a.assigned() && a.index < smooth.length) {
+				a.center = Math.max(a.min, Math.min(a.max, smooth[a.index]));
+				a.rest = Float.NaN;
+			}
+		}
 	}
 
 	/** The switch fires whenever it is flipped, in either direction; its position at the start of the link does not count. */
@@ -102,6 +157,12 @@ public final class ControllerInput {
 	public static void resetLatches() {
 		triggerInit = false;
 		triggerEdge = false;
+		REST.start();
+		if (calibration != null) {
+			for (Channel c : Channel.values()) {
+				calibration.axis(c).rest = Float.NaN;
+			}
+		}
 	}
 
 	/** True once for each flip of the CH6 switch. */

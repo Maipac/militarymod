@@ -122,7 +122,8 @@ public final class DroneClient {
 		float strafe = 0.0F;
 		float up = 0.0F;
 		boolean flip = ControllerInput.consumeTrigger();
-		if (mc.gui.screen() == null && ControllerInput.active() && e instanceof DroneEntity drone) {
+		// (for a moment at the start of the link the radio is only watched: see ControllerInput.measuring)
+		if (mc.gui.screen() == null && ControllerInput.active() && !ControllerInput.measuring() && e instanceof DroneEntity drone) {
 			DroneControl.Command c = DroneControl.command(drone);
 			fwd = c.fwd();
 			strafe = c.strafe();
