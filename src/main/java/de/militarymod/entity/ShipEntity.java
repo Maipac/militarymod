@@ -71,16 +71,35 @@ import org.jspecify.annotations.Nullable;
  * <p>Model space and seat offsets: x is positive to port (left), z positive to the bow, y above the waterline.
  */
 public class ShipEntity extends Mob {
+	/**
+	 * One box of the hull ({@link ShipPart}): the centre ({@code x} to port, {@code z} to the bow) and half the size of a
+	 * rectangle in the ship's own frame, and its top above the waterline. Taken from the models (tools/gen_ships.py).
+	 */
+	public record Piece(double x, double z, double hx, double hz, double top) {}
+
 	public enum Type {
 		DESTROYER(260.0F, 8.0F, 7.0F, 0.50, 0.9F, 1.7F, 30.0, 5.0, 8,
 			new Vec3[] {new Vec3(0, 3.5, 1.3), new Vec3(0, 3.4, 4.6), new Vec3(0, 3.2, -11.0), new Vec3(1.4, 1.75, 4.5)},
-			new Vec3(0, 3.0, -13.6), 1.75),
+			new Vec3(0, 3.0, -13.6), 1.75,
+			new Piece[] {
+				// hull plates, stern to bow
+				new Piece(0, -12, 2.5, 3.0, 2.2), new Piece(0, -6, 2.5, 3.0, 2.2), new Piece(0, 0, 2.5, 3.0, 2.2), new Piece(0, 6, 2.3, 3.0, 2.2), new Piece(0, 12, 1.0, 3.0, 2.2),
+				// AA mount and SAM rack, funnels, deckhouse with the bridge, forward turret
+				new Piece(0, -12.25, 1.0, 2.75, 3.6), new Piece(0, -7.5, 1.1, 3.0, 4.5), new Piece(0, -0.75, 1.75, 3.25, 4.5), new Piece(0, 8.5, 1.3, 1.3, 3.5)}),
 		CRUISER(340.0F, 10.0F, 8.0F, 0.42, 0.7F, 1.3F, 34.0, 6.0, 8,
 			new Vec3[] {new Vec3(0, 4.0, 0.6), new Vec3(0, 1.75, 2.0), new Vec3(2.1, 1.75, -7.0), new Vec3(-2.1, 1.75, -7.0)},
-			new Vec3(0, 3.0, -16.0), 1.75),
+			new Vec3(0, 3.0, -16.0), 1.75,
+			new Piece[] {
+				new Piece(0, -13.5, 3.0, 3.5, 2.2), new Piece(0, -6.5, 3.0, 3.5, 2.2), new Piece(0, 0.5, 3.0, 3.5, 2.2), new Piece(0, 7.5, 2.8, 3.5, 2.2), new Piece(0, 14, 1.4, 3.0, 2.2),
+				// funnels, deckhouse with the bridge, forward gun
+				new Piece(0, -9.5, 1.3, 3.5, 4.5), new Piece(0, -1.25, 2.25, 2.75, 5.25), new Piece(0, 11, 0.9, 1.0, 2.7)}),
 		CARRIER(700.0F, 14.0F, 12.0F, 0.32, 0.5F, 0.85F, 46.0, 14.0, 4,
 			new Vec3[] {new Vec3(-5.2, 8.15, 0.5), new Vec3(-2.5, 3.4, 4.5), new Vec3(6.0, 3.4, 4.0), new Vec3(6.0, 3.4, 6.0)},
-			new Vec3(6.1, 4.0, -16.6), 3.4);
+			new Vec3(6.1, 4.0, -16.6), 3.4,
+			new Piece[] {
+				// the flight deck (just above it, so aircraft taking off are not inside the boxes) and the island
+				new Piece(0, -18, 7.0, 5.0, 3.5), new Piece(0, -8, 7.0, 5.0, 3.5), new Piece(0, 2, 7.0, 5.0, 3.5), new Piece(0, 11.5, 7.0, 4.5, 3.5), new Piece(0, 19, 4.5, 3.0, 3.5),
+				new Piece(-5.25, -1, 1.75, 4.0, 8.2)});
 
 		public final float health;
 		public final float armor;
@@ -97,9 +116,10 @@ public class ShipEntity extends Mob {
 		final Vec3 samLauncher;
 		/** Height of the deck above the waterline. */
 		public final double deck;
+		private final Piece[] pieces;
 
 		Type(float health, float armor, float width, double maxSpeed, float accel, float turn, double length, double beam, int samCapacity,
-			Vec3[] seats, Vec3 samLauncher, double deck) {
+			Vec3[] seats, Vec3 samLauncher, double deck, Piece[] pieces) {
 			this.health = health;
 			this.armor = armor;
 			this.width = width;
@@ -112,6 +132,12 @@ public class ShipEntity extends Mob {
 			this.seats = seats;
 			this.samLauncher = samLauncher;
 			this.deck = deck;
+			this.pieces = pieces;
+		}
+
+		/** The boxes of the hull, see {@link ShipPart}. */
+		public Piece[] pieces() {
+			return pieces;
 		}
 
 		public int seatCount() {
@@ -250,6 +276,12 @@ public class ShipEntity extends Mob {
 	 * for the HUD ({@link #syncHangar()}).
 	 */
 	private final List<Aircraft> bay = new ArrayList<>();
+	/** The boxes of the hull ({@link ShipPart}), by index into {@link Type#pieces()}. */
+	private final ShipPart[] parts;
+	/** The last damage source that hurt the ship, when, and how much: one explosion reaches the hull through several boxes. */
+	private @Nullable DamageSource lastHitSource;
+	private long lastHitTick = -1L;
+	private float lastHitDamage;
 
 	/** An aircraft below deck: its kind (0 fighter, 1 strike jet, 2 spy plane, 3 attack helicopter, 4 A-10) and its loadout. */
 	private record Aircraft(int kind, FighterJetEntity.Loadout loadout) {
@@ -262,6 +294,7 @@ public class ShipEntity extends Mob {
 		super(type, level);
 		this.setPersistenceRequired();
 		this.setNoGravity(true);
+		this.parts = new ShipPart[type().pieces().length];
 	}
 
 	public Type type() {
@@ -1421,9 +1454,63 @@ public class ShipEntity extends Mob {
 		super.tick();
 		if (this.level() instanceof ServerLevel level) {
 			serverTick(level);
+			if (this.isAlive() && this.tickCount % 10 == 0) {
+				ensureParts(level);
+			}
 		} else {
 			clientTick();
 		}
+		placeParts();
+	}
+
+	// ------------------------------------------------------------------ hull boxes
+
+	/** Client: a box of the hull found its ship. */
+	void registerPart(int index, ShipPart part) {
+		if (index >= 0 && index < parts.length) {
+			parts[index] = part;
+		}
+	}
+
+	/** The boxes follow the ship, on the server and on the client, right after the ship has moved. */
+	private void placeParts() {
+		for (ShipPart part : parts) {
+			if (part != null && !part.isRemoved()) {
+				part.place();
+			}
+		}
+	}
+
+	/** Creates the boxes that are missing (first tick, or a box that was lost with an unloaded chunk). */
+	private void ensureParts(ServerLevel level) {
+		Piece[] pieces = type().pieces();
+		for (int i = 0; i < parts.length; i++) {
+			if (parts[i] != null && !parts[i].isRemoved()) {
+				continue;
+			}
+			parts[i] = null;
+			Vec3 at = toWorld(pieces[i].x(), 0.0, pieces[i].z());
+			if (!level.isLoaded(BlockPos.containing(at))) {
+				continue;
+			}
+			ShipPart part = ModEntities.SHIP_PART.create(level, EntitySpawnReason.TRIGGERED);
+			if (part != null) {
+				part.bind(this, i);
+				level.addFreshEntity(part);
+				parts[i] = part;
+			}
+		}
+	}
+
+	@Override
+	public void remove(Entity.RemovalReason reason) {
+		for (int i = 0; i < parts.length; i++) {
+			if (parts[i] != null) {
+				parts[i].discard();
+				parts[i] = null;
+			}
+		}
+		super.remove(reason);
 	}
 
 	private void serverTick(ServerLevel level) {
@@ -1518,6 +1605,20 @@ public class ShipEntity extends Mob {
 	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
 		if (source.is(de.militarymod.ModDamageTypes.BULLET)) {
 			damage *= 0.1F;
+		}
+		// an explosion reaches the ship through several boxes of its hull in the same moment: it hurts once, with its largest hit
+		long now = level.getGameTime();
+		if (source == lastHitSource && now == lastHitTick) {
+			if (damage <= lastHitDamage) {
+				return false;
+			}
+			float rest = damage - lastHitDamage;
+			lastHitDamage = damage;
+			damage = rest;
+		} else {
+			lastHitSource = source;
+			lastHitTick = now;
+			lastHitDamage = damage;
 		}
 		return super.hurtServer(level, source, damage);
 	}

@@ -15,6 +15,7 @@ final class ContactStyle {
 			case RadarStationBlockEntity.TYPE_AIRCRAFT -> 0xFF40E0FF;
 			case RadarStationBlockEntity.TYPE_VEHICLE -> 0xFFFFE040;
 			case RadarStationBlockEntity.TYPE_PLAYER -> 0xFF50FF50;
+			case RadarStationBlockEntity.TYPE_SHIP -> 0xFF4C8CFF;
 			default -> 0xFFC070FF;
 		};
 	}
