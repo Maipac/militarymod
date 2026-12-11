@@ -114,6 +114,8 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.STRIKE_JET, StrikeJetRenderer::new);
 		ModelLayerRegistry.registerModelLayer(HeavyBomberModel.LAYER, HeavyBomberModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.HEAVY_BOMBER, HeavyBomberRenderer::new);
+		ModelLayerRegistry.registerModelLayer(WarthogModel.LAYER, WarthogModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.WARTHOG, WarthogRenderer::new);
 		EntityRendererRegistry.register(ModEntities.GIANT_BOMB, ctx -> new ThrownItemRenderer<>(ctx, 2.6F, false));
 		EntityRendererRegistry.register(ModEntities.INCENDIARY_BOMB, ctx -> new ThrownItemRenderer<>(ctx, 1.8F, false));
 		EntityRendererRegistry.register(ModEntities.BUNKER_BUSTER, ctx -> new ThrownItemRenderer<>(ctx, 2.2F, false));
@@ -456,7 +458,7 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 			ThreatWarning.draw(graphics, mc);
 			if (mc.player.getVehicle() instanceof FighterJetEntity lander && !(lander instanceof de.militarymod.entity.HeavyBomberEntity)
-				|| mc.player.getVehicle() instanceof de.militarymod.entity.AttackHelicopterEntity) {
+				&& !(lander instanceof de.militarymod.entity.WarthogEntity) || mc.player.getVehicle() instanceof de.militarymod.entity.AttackHelicopterEntity) {
 				CarrierApproach.draw(graphics, mc, delta.getGameTimeDeltaPartialTick(true));
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.ShipEntity warship) {
@@ -473,6 +475,10 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.HeavyBomberEntity bomber) {
 				BomberHud.draw(graphics, mc, bomber, delta.getGameTimeDeltaPartialTick(true));
+				return;
+			}
+			if (mc.player.getVehicle() instanceof de.militarymod.entity.WarthogEntity warthog) {
+				WarthogHud.draw(graphics, mc, warthog, delta.getGameTimeDeltaPartialTick(true));
 				return;
 			}
 			if (mc.player.getVehicle() instanceof FighterJetEntity radarJet && StrikeRadar.isRadarJet(radarJet)) {
