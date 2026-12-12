@@ -3,21 +3,28 @@ name: Build
 # Baut die Mod automatisch:
 #  - bei jedem Push auf jeden Branch (also auch nach einem Merge auf main)
 #  - bei jedem Pull Request
+#  - bei jedem Versions-Tag, der mit "v" anfängt (z. B. v1.0.1)
 #  - und von Hand über den Reiter "Actions" -> "Build" -> "Run workflow"
+#
+# Zusätzlich entsteht ein GitHub-Release mit der fertigen .jar:
+#  - nach jedem Merge/Push auf main: ein Vorab-Release "Build <Nummer>"
+#  - bei einem Tag wie v1.0.1: ein richtiges Release "Militarymod 1.0.1"
 on:
   push:
     branches: ['**']
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
-# Der Build darf nur lesen, mehr braucht er nicht.
+# Der Build darf nur lesen, mehr braucht er nicht. (Nur der Release-Job unten darf schreiben.)
 permissions:
   contents: read
 
 # Wenn kurz hintereinander mehrmals gepusht wird, läuft nur der neueste Build weiter.
+# Auf main und bei Tags wird nie abgebrochen, damit jeder Merge sein Release bekommt.
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref_type != 'tag' }}
 
 jobs:
   build:
@@ -41,8 +48,18 @@ jobs:
       - name: Gradle einrichten
         uses: gradle/actions/setup-gradle@v6
 
+      # Bei einem Tag wie v1.0.1 bekommt die Mod genau diese Version (aus "v1.0.1" wird "1.0.1").
+      # Sonst gilt die Version aus gradle.properties.
       - name: Bauen
-        run: ./gradlew build
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [[ "$REF_TYPE" == "tag" ]]; then
+            ./gradlew build -Pversion="${REF_NAME#v}"
+          else
+            ./gradlew build
+          fi
 
       # Kurze Commit-Nummer für den Namen der Datei. Bei Pull Requests ist das der Commit des Branches.
       - name: Commit-Nummer berechnen
@@ -70,3 +87,72 @@ jobs:
             echo "Die gebaute Mod liegt unten auf dieser Seite im Abschnitt **Artifacts** als \`militarymod-${{ steps.vars.outputs.sha }}\`."
             echo "Das ist ein ZIP, in dem die \`.jar\` steckt."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Release erstellen
+    needs: build
+    # Nur nach einem Push auf main oder bei einem Versions-Tag, nie bei Pull Requests oder anderen Branches.
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Nur dieser Job darf Releases anlegen.
+    permissions:
+      contents: write
+
+    steps:
+      # Die ganze Historie wird gebraucht, um die Build-Nummer zu zählen.
+      - name: Code holen
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Gebaute Jar holen
+        uses: actions/download-artifact@v8
+        with:
+          pattern: militarymod-*
+          merge-multiple: true
+          path: dist
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          jar=$(ls dist/*.jar)
+          base=$(basename "$jar" .jar)
+
+          if [[ "$REF_TYPE" == "tag" ]]; then
+            # Richtiges Release für einen Versions-Tag wie v1.0.1
+            tag="$REF_NAME"
+            title="Militarymod ${REF_NAME#v}"
+            asset="$jar"
+            flags=()
+          else
+            # Vorab-Release nach einem Merge auf main. Die Build-Nummer zählt die Commits auf main,
+            # sie ist also eindeutig und steigt mit jedem Merge.
+            n=$(git rev-list --count HEAD)
+            tag="build-$n"
+            title="Build $n"
+            asset="dist/${base}-build${n}.jar"
+            cp "$jar" "$asset"
+            flags=(--prerelease)
+          fi
+
+          # Gibt es das Release schon (z. B. weil der Lauf wiederholt wurde oder du es von Hand
+          # angelegt hast), wird nur die Jar ersetzt.
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" "$asset" --clobber
+          else
+            gh release create "$tag" "$asset" \
+              --target "$SHA" \
+              --title "$title" \
+              --generate-notes \
+              "${flags[@]}"
+          fi
+
+          echo "### Release fertig" >> "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+          echo "[$title]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"
