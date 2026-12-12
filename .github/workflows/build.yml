@@ -92,7 +92,7 @@ jobs:
     name: Release erstellen
     needs: build
     # Nur nach einem Push auf main oder bei einem Versions-Tag, nie bei Pull Requests oder anderen Branches.
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/project-thread-1j7sfa' || startsWith(github.ref, 'refs/tags/v'))
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Nur dieser Job darf Releases anlegen.
@@ -138,7 +138,7 @@ jobs:
             title="Build $n"
             asset="dist/${base}-build${n}.jar"
             cp "$jar" "$asset"
-            flags=(--prerelease --draft)
+            flags=(--prerelease)
           fi
 
           # Gibt es das Release schon (z. B. weil der Lauf wiederholt wurde oder du es von Hand
