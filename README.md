@@ -318,6 +318,25 @@ Bei jedem Push, jedem Pull Request und nach jedem Merge baut GitHub Actions die 
 
 Die Artifacts bleiben 30 Tage lang erhalten. Einen Build kannst du auch von Hand starten: **Actions → Build → Run workflow**.
 
+### Releases mit der fertigen Mod
+
+Damit die `.jar` dauerhaft herunterladbar bleibt, legt der Workflow automatisch ein **Release** an
+(auf GitHub rechts auf der Startseite des Repos unter **Releases**, direkt als `.jar`, kein ZIP):
+
+- **Nach jedem Merge auf `main`** entsteht ein Vorab-Release (*Pre-release*) namens `Build <Nummer>` mit der Jar
+  `militarymod-<Version>-build<Nummer>.jar`. Die Nummer zählt die Commits auf `main` und wird mit jedem Merge größer.
+- **Für eine richtige Version** reicht ein Tag, der mit `v` anfängt:
+
+  ```bash
+  git tag v1.0.1
+  git push origin v1.0.1
+  ```
+
+  Dann wird die Mod mit genau dieser Version gebaut (`militarymod-1.0.1.jar`, Version `1.0.1`) und als normales Release
+  `Militarymod 1.0.1` veröffentlicht. Das ist auch das Release, das GitHub als **Latest** anzeigt.
+  Du kannst das Release auch selbst auf GitHub anlegen (**Releases → Draft a new release**, Tag `v1.0.1`),
+  die Jar wird dann automatisch angehängt.
+
 Die Texturen und JSON-Ressourcen werden mit Skripten erzeugt:
 
 ```bash
