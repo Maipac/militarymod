@@ -1,0 +1,72 @@
+name: Build
+
+# Baut die Mod automatisch:
+#  - bei jedem Push auf jeden Branch (also auch nach einem Merge auf main)
+#  - bei jedem Pull Request
+#  - und von Hand über den Reiter "Actions" -> "Build" -> "Run workflow"
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+# Der Build darf nur lesen, mehr braucht er nicht.
+permissions:
+  contents: read
+
+# Wenn kurz hintereinander mehrmals gepusht wird, läuft nur der neueste Build weiter.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Mod bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v6
+
+      # Loom 1.19 / Minecraft 26.3 braucht Java 25
+      - name: JDK 25 einrichten
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      # Richtet Gradle ein und cached Gradle, Loom und die Minecraft-Dateien zwischen den Läufen.
+      # (Geschrieben wird der Cache nur auf main, andere Branches lesen ihn mit.)
+      - name: Gradle einrichten
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Bauen
+        run: ./gradlew build
+
+      # Kurze Commit-Nummer für den Namen der Datei. Bei Pull Requests ist das der Commit des Branches.
+      - name: Commit-Nummer berechnen
+        id: vars
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: echo "sha=${HEAD_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      # Die fertige Mod (ohne die -sources.jar) zum Herunterladen bereitstellen.
+      - name: Mod-Jar hochladen
+        uses: actions/upload-artifact@v7
+        with:
+          name: militarymod-${{ steps.vars.outputs.sha }}
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Zusammenfassung schreiben
+        run: |
+          {
+            echo "### Build fertig"
+            echo
+            echo "Die gebaute Mod liegt unten auf dieser Seite im Abschnitt **Artifacts** als \`militarymod-${{ steps.vars.outputs.sha }}\`."
+            echo "Das ist ein ZIP, in dem die \`.jar\` steckt."
+          } >> "$GITHUB_STEP_SUMMARY"
