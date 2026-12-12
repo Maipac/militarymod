@@ -308,6 +308,16 @@ Alle Rezepte des Mods schalten sich wie in Vanilla im Rezeptbuch der Werkbank fr
 
 Die fertige Mod liegt danach in `build/libs/`.
 
+### Automatischer Build auf GitHub
+
+Bei jedem Push, jedem Pull Request und nach jedem Merge baut GitHub Actions die Mod automatisch
+(Workflow `.github/workflows/build.yml`, Java 25). So findest du die fertige `.jar`:
+
+1. Auf GitHub den Reiter **Actions** öffnen und den gewünschten Lauf anklicken (grüner Haken = Build hat geklappt).
+2. Ganz unten im Abschnitt **Artifacts** auf `militarymod-<Commit>` klicken. Das ist ein ZIP, in dem die `.jar` steckt.
+
+Die Artifacts bleiben 30 Tage lang erhalten. Einen Build kannst du auch von Hand starten: **Actions → Build → Run workflow**.
+
 Die Texturen und JSON-Ressourcen werden mit Skripten erzeugt:
 
 ```bash
