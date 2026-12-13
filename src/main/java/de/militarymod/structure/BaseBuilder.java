@@ -35,29 +35,35 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Procedural military base, the big sibling of the outpost: a walled compound of 201 x 117 blocks with a 193 block runway,
- * an apron that doubles as taxiway, four hangars with 19 parking places (fighters, A-10s, bombers and strike jets,
- * helicopters), a control tower, a service road, four barracks, a mess, an infirmary, headquarters, a communications
- * building, a motor pool with tanks and convoy vehicles, a parade ground, an ammunition depot, a fuel farm, SAM batteries,
- * C-RAM guns, sentry nests and ten watchtowers. A minefield rings the walls; the lanes at the gate and in front of the runway ends stay clear.
+ * Procedural military base, the big sibling of the outpost: a walled compound of 233 x 151 blocks with a 225 block runway
+ * (25 wide), an apron that doubles as taxiway, three roomy hangars with 11 parking places (fighters, A-10s, heavy bombers), a
+ * control tower, pads for four helicopters and two strike jets, a service road, four barracks, a mess, an infirmary,
+ * headquarters, a communications building, a motor pool with tanks and convoy vehicles, a parade ground, an ammunition depot, a
+ * fuel farm, SAM batteries, C-RAM guns, sentry nests and ten watchtowers. A minefield rings the walls; the lanes at the gate and in
+ * front of the runway ends stay clear.
  * The geometry that pilots need (stalls, taxi routes) is in {@link BaseLayout}. Local frame like the carrier's: f runs along
  * the runway, r to the right, y is relative to the first block above the base floor.
  */
 public final class BaseBuilder {
 	/** The structure's area reaches this far from the centre along the runway and across it (minefield included). */
-	public static final int REACH_F = 112;
-	public static final int REACH_R = 70;
+	public static final int REACH_F = 124;
+	/** North (behind the gate) and south (behind the runway). A structure may reach 8 chunks from its start chunk. */
+	public static final int REACH_RN = 70;
+	public static final int REACH_RS = 100;
 	/** Blocks below and above the floor that belong to the structure's area. */
 	public static final int DEPTH = 14;
 	public static final int HEIGHT = 32;
 	private static final int WALL_F = BaseLayout.WALL_F;
 	private static final int WALL_R = BaseLayout.WALL_R;
 	private static final int PLATFORM_F = WALL_F + 1;
+	private static final int WALL_RS = BaseLayout.WALL_RS;
 	private static final int PLATFORM_R = WALL_R + 1;
+	private static final int PLATFORM_RS = WALL_RS + 1;
 	private static final int FRONT = BaseLayout.HANGAR_FRONT;
 	private static final int BACK = BaseLayout.HANGAR_BACK;
-	private static final int TOWER_F = 0;
-	private static final int TOWER_R = -6;
+	/** The control tower stands in the gap between the A-10 hangar and the bomber hangar. */
+	private static final int TOWER_F = 21;
+	private static final int TOWER_R = -14;
 	/** Inner compound: rows of buildings along the service road (r 16..27) and the yards behind them. */
 	private static final int ROW_R0 = 16;
 	private static final int ROW_R1 = 27;
@@ -77,8 +83,8 @@ public final class BaseBuilder {
 	}
 
 	public static BoundingBox bounds(BlockPos origin, Direction facing) {
-		BlockPos a = CarrierBuilder.local(origin, facing, -REACH_F, -DEPTH, -REACH_R);
-		BlockPos b = CarrierBuilder.local(origin, facing, REACH_F, HEIGHT, REACH_R);
+		BlockPos a = CarrierBuilder.local(origin, facing, -REACH_F, -DEPTH, -REACH_RS);
+		BlockPos b = CarrierBuilder.local(origin, facing, REACH_F, HEIGHT, REACH_RN);
 		return BoundingBox.fromCorners(a, b);
 	}
 
@@ -235,7 +241,7 @@ public final class BaseBuilder {
 					int dz = z - origin.getZ();
 					int f = dx * facing.getStepX() + dz * facing.getStepZ();
 					int r = dx * right.getStepX() + dz * right.getStepZ();
-					if (Math.abs(f) > PLATFORM_F || Math.abs(r) > PLATFORM_R) {
+					if (Math.abs(f) > PLATFORM_F || r > PLATFORM_R || r < -PLATFORM_RS) {
 						continue;
 					}
 					for (int y = 0; y < HEIGHT; y++) {
@@ -259,26 +265,42 @@ public final class BaseBuilder {
 			}
 		}
 
+		/** The rows (r) of lamps in a hangar: in the floor and in the roof. */
+		private static boolean isLampRow(int r) {
+			return r == -24 || r == -13 || r == -2;
+		}
+
 		private BlockState floorBlock(int f, int r) {
 			int af = Math.abs(f);
-			if (r >= BaseLayout.RUNWAY_R0 && r <= BaseLayout.RUNWAY_R1 && af <= BaseLayout.RUNWAY_HALF) {
-				// runway: edge lights, edge lines, a dashed centre line, "piano keys" at both ends and touchdown bars
+			int half = BaseLayout.RUNWAY_HALF;
+			if (r >= BaseLayout.RUNWAY_R0 && r <= BaseLayout.RUNWAY_R1 && af <= half) {
+				// runway: edge lights, edge lines, a dashed centre line, "piano keys" at both ends, touchdown bars and aiming point bars
 				if ((r == BaseLayout.RUNWAY_R0 || r == BaseLayout.RUNWAY_R1) && Math.floorMod(f, 8) == 0) {
 					return Blocks.SEA_LANTERN.defaultBlockState();
 				}
-				if (af >= 90 && af <= 93 && r > BaseLayout.RUNWAY_R0 && r < BaseLayout.RUNWAY_R1 && Math.floorMod(r, 2) == 1) {
+				int off = Math.abs(r - BaseLayout.RUNWAY_MID);
+				if (af >= half - 6 && af <= half - 3 && r > BaseLayout.RUNWAY_R0 && r < BaseLayout.RUNWAY_R1 && Math.floorMod(r, 2) == 1) {
 					return white;
 				}
-				if (af >= 74 && af <= 79 && (r == -35 || r == -34 || r == -30 || r == -29)) {
+				if (af >= half - 36 && af <= half - 30 && off >= 3 && off <= 5) {
+					return white;
+				}
+				if (af >= 16 && af <= 22 && off >= 4 && off <= 6) {
+					return white; // where the pilots touch down
+				}
+				if (af >= half - 56 && af <= half - 52 && off >= 3 && off <= 4) {
 					return white;
 				}
 				if (r == BaseLayout.RUNWAY_R0 + 1 || r == BaseLayout.RUNWAY_R1 - 1) {
 					return white;
 				}
-				if (r == BaseLayout.RUNWAY_MID && af <= 86 && Math.floorMod(f, 8) < 5) {
+				if (r == BaseLayout.RUNWAY_MID && af <= half - 10 && Math.floorMod(f, 8) < 5) {
 					return white;
 				}
 				return black;
+			}
+			if (r >= BaseLayout.RUNWAY_R0 - 3 && r < BaseLayout.RUNWAY_R0 && af <= half) {
+				return light; // shoulder
 			}
 			if (r >= BaseLayout.LANE_R0 && r <= BaseLayout.LANE_R1 && af <= WALL_F) {
 				// apron and taxiway: hold-short line, dashed centre line, guide line from every stall
@@ -300,7 +322,10 @@ public final class BaseBuilder {
 				for (BaseLayout.Hangar hangar : BaseLayout.HANGARS) {
 					if (f >= hangar.f0() && f <= hangar.f1()) {
 						// floor lamps: the roof alone is too high to keep monsters out of the hall
-						return (r == -9 || r == 1) && Math.floorMod(f - hangar.f0(), 8) == 4 ? Blocks.SEA_LANTERN.defaultBlockState() : gray;
+						if (isLampRow(r) && Math.floorMod(f - hangar.f0(), 8) == 4) {
+							return Blocks.SEA_LANTERN.defaultBlockState();
+						}
+						return STALL_F.contains(f) && r <= FRONT + 3 ? yellow : gray;
 					}
 				}
 				return Blocks.POLISHED_ANDESITE.defaultBlockState();
@@ -336,7 +361,7 @@ public final class BaseBuilder {
 			BlockState alongF = bars(facing, facing.getOpposite());
 			BlockState alongR = bars(right, left);
 			for (int f = -WALL_F; f <= WALL_F; f++) {
-				for (int r : new int[] {-WALL_R, WALL_R}) {
+				for (int r : new int[] {-WALL_RS, WALL_R}) {
 					if (r == WALL_R && Math.abs(f) <= 3) {
 						continue; // the gate
 					}
@@ -349,7 +374,7 @@ public final class BaseBuilder {
 					}
 				}
 			}
-			for (int r = -WALL_R + 1; r < WALL_R; r++) {
+			for (int r = -WALL_RS + 1; r < WALL_R; r++) {
 				if (r >= BaseLayout.RUNWAY_R0 - 1 && r <= BaseLayout.LANE_R0) {
 					continue; // the runway runs through the wall at both ends
 				}
@@ -377,9 +402,9 @@ public final class BaseBuilder {
 
 		/** Ten watchtowers: (f, r, door df, door dr). */
 		private static final int[][] WATCHTOWERS = {
-			{-97, -55, 0, 1}, {97, -55, 0, 1}, {-97, 55, 0, -1}, {97, 55, 0, -1},
-			{-50, 55, 0, -1}, {50, 55, 0, -1}, {-50, -55, 0, 1}, {50, -55, 0, 1},
-			{-97, 20, 1, 0}, {97, 20, -1, 0}};
+			{-113, -89, 0, 1}, {113, -89, 0, 1}, {-113, 55, 0, -1}, {113, 55, 0, -1},
+			{-58, 55, 0, -1}, {58, 55, 0, -1}, {-70, -89, 0, 1}, {70, -89, 0, 1},
+			{-30, -89, 0, 1}, {30, -89, 0, 1}};
 
 		/** Does the local cell belong to the ring of a 5 x 5 platform? */
 		private static boolean inRing(int df, int dr) {
@@ -467,7 +492,14 @@ public final class BaseBuilder {
 			return false;
 		}
 
-		/** A hangar hall: open towards the apron between the pillars, gable roof with skylights, a workshop at the back wall. */
+		/** The height of the roof above row r: a gable over the 35 deep hall, high enough for the tail of a heavy bomber. */
+		private static int roofHeight(int r) {
+			int mid = (FRONT + BACK) / 2;
+			int half = (BACK - FRONT) / 2;
+			return 11 + (half - Math.abs(r - mid)) / 3;
+		}
+
+		/** A hangar hall: open towards the apron between the pillars, gable roof with lamps, a workshop at the back wall. */
 		private void hangar(BaseLayout.Hangar hangar) {
 			int f0 = hangar.f0();
 			int f1 = hangar.f1();
@@ -476,21 +508,21 @@ public final class BaseBuilder {
 			}
 			for (int f = f0; f <= f1; f++) {
 				for (int r = FRONT; r <= BACK; r++) {
-					int roof = 9 + (10 - Math.abs(r + 4)) / 2;
+					int roof = roofHeight(r);
 					boolean end = f == f0 || f == f1;
 					boolean back = r == BACK;
 					boolean front = r == FRONT;
 					for (int y = 0; y <= roof; y++) {
 						BlockState s;
 						if (y == roof) {
-							// skylights: lamps in the roof
-							s = (r == -9 || r == 1) && Math.floorMod(f - f0, 8) == 4 ? Blocks.SEA_LANTERN.defaultBlockState() : light;
+							// lamps in the roof
+							s = isLampRow(r) && Math.floorMod(f - f0, 8) == 4 ? Blocks.SEA_LANTERN.defaultBlockState() : light;
 						} else if (end || back) {
 							s = light;
 						} else if (front) {
-							if (y == 8) {
+							if (y == 10) {
 								s = flag;
-							} else if (y > 8 || isPillar(hangar, f)) {
+							} else if (y > 10 || isPillar(hangar, f)) {
 								s = light;
 							} else {
 								s = air;
@@ -503,13 +535,10 @@ public final class BaseBuilder {
 				}
 			}
 			// workshop along the back wall; the supply chest at (f0 + 3, 0, 5) is placed by the piece
-			for (int f = f0 + 6; f <= f0 + 14; f += 2) {
-				set(f, 0, BACK - 1, Blocks.BARREL.defaultBlockState());
-			}
-			set(f0 + 16, 0, BACK - 1, Blocks.ANVIL.defaultBlockState());
-			set(f0 + 18, 0, BACK - 1, Blocks.CRAFTING_TABLE.defaultBlockState());
-			set(f0 + 19, 0, BACK - 1, Blocks.GRINDSTONE.defaultBlockState());
-			for (int f = f0 + 22; f <= f0 + 38; f += 4) {
+			set(f0 + 5, 0, BACK - 1, Blocks.CRAFTING_TABLE.defaultBlockState());
+			set(f0 + 6, 0, BACK - 1, Blocks.ANVIL.defaultBlockState());
+			set(f0 + 7, 0, BACK - 1, Blocks.GRINDSTONE.defaultBlockState());
+			for (int f = f0 + 10; f <= f1 - 4; f += 4) {
 				set(f, 0, BACK - 1, Blocks.BARREL.defaultBlockState());
 				if (noise(f, hangar.f0(), 7) % 2 == 0) {
 					set(f, 1, BACK - 1, Blocks.BARREL.defaultBlockState());
@@ -591,6 +620,35 @@ public final class BaseBuilder {
 			parade();
 			depot();
 			fuelFarm();
+			for (BaseLayout.Pad pad : BaseLayout.PADS) {
+				landingPad(pad);
+			}
+		}
+
+		/** A square pad with a white border and corner lamps: an "H" for a helicopter, a stripe for a jet. */
+		private void landingPad(BaseLayout.Pad pad) {
+			int cf = pad.f();
+			int cr = pad.r();
+			if (!touches(cf - 6, cf + 6, cr - 6, cr + 6)) {
+				return;
+			}
+			floor(cf - 5, cf + 5, cr - 5, cr + 5, gray);
+			floor(cf - 5, cf + 5, cr - 5, cr - 5, white);
+			floor(cf - 5, cf + 5, cr + 5, cr + 5, white);
+			floor(cf - 5, cf - 5, cr - 5, cr + 5, white);
+			floor(cf + 5, cf + 5, cr - 5, cr + 5, white);
+			if (pad.kind() == BaseLayout.Kind.HELICOPTER) {
+				floor(cf - 2, cf - 2, cr - 3, cr + 3, white);
+				floor(cf + 2, cf + 2, cr - 3, cr + 3, white);
+				floor(cf - 2, cf + 2, cr, cr, white);
+			} else {
+				floor(cf, cf, cr - 4, cr + 4, white);
+			}
+			for (int df : new int[] {-5, 5}) {
+				for (int dr : new int[] {-5, 5}) {
+					floor(cf + df, cf + df, cr + dr, cr + dr, Blocks.SEA_LANTERN.defaultBlockState());
+				}
+			}
 		}
 
 		private BlockState bed(Direction head, boolean isHead, DyeColor color) {
@@ -817,7 +875,7 @@ public final class BaseBuilder {
 		// ------------------------------------------------------------------ air defence and sentry guns
 
 		private void defences() {
-			for (int[] site : new int[][] {{-80, -48}, {-40, -48}, {0, -48}, {40, -48}, {80, -48}, {-30, 54}, {30, 54}}) {
+			for (int[] site : new int[][] {{-80, -84}, {-40, -84}, {0, -84}, {40, -84}, {80, -84}, {-30, 54}, {30, 54}}) {
 				pad(site[0], site[1]);
 				BlockPos pos = at(site[0], 0, site[1]);
 				if (box.isInside(pos)) {
@@ -827,7 +885,7 @@ public final class BaseBuilder {
 					}
 				}
 			}
-			for (int[] site : new int[][] {{-20, -48}, {20, -48}}) {
+			for (int[] site : new int[][] {{-20, -84}, {20, -84}}) {
 				pad(site[0], site[1]);
 				BlockPos battery = at(site[0], 0, site[1]);
 				if (box.isInside(battery)) {
@@ -838,8 +896,8 @@ public final class BaseBuilder {
 					}
 				}
 			}
-			// C-RAM guns: both hangar gaps, the runway side and the north yards
-			for (int[] site : new int[][] {{-54, 0}, {54, 0}, {-60, -44}, {60, -44}, {0, -44}, {-40, 50}, {40, 50}}) {
+			// C-RAM guns: behind the control tower, along the runway and in the north yards
+			for (int[] site : new int[][] {{TOWER_F, 2}, {-60, -80}, {60, -80}, {-106, -80}, {106, -80}, {-40, 50}, {40, 50}}) {
 				pad(site[0], site[1]);
 				BlockPos pos = at(site[0], 0, site[1]);
 				if (box.isInside(pos)) {
@@ -855,10 +913,10 @@ public final class BaseBuilder {
 			nest(9, 54, 0, 1);
 			nest(-50, 52, 0, 1);
 			nest(50, 52, 0, 1);
-			nest(-97, -46, -1, 0);
-			nest(97, -46, 1, 0);
-			nest(-97, 0, -1, 0);
-			nest(97, 0, 1, 0);
+			nest(-112, -86, -1, 0);
+			nest(112, -86, 1, 0);
+			nest(-112, 12, -1, 0);
+			nest(112, 12, 1, 0);
 		}
 
 		/** A low sandbag ring (stone bricks) under an air defence block. */
@@ -906,18 +964,18 @@ public final class BaseBuilder {
 		 */
 		private void mines() {
 			BlockState mine = ModBlocks.LANDMINE.defaultBlockState().setValue(LandmineBlock.TEAM, LandmineBlock.Marking.of(team));
-			for (int cf = -29; cf <= 28; cf++) {
-				for (int cr = -18; cr <= 17; cr++) {
+			for (int cf = -32; cf <= 31; cf++) {
+				for (int cr = -26; cr <= 17; cr++) {
 					int n = noise(cf, cr, 3);
 					if (n % 100 >= 45) {
 						continue;
 					}
 					int f = cf * 4 + 1 + ((n >> 8) & 1);
 					int r = cr * 4 + 1 + ((n >> 9) & 1);
-					if (Math.abs(f) > REACH_F || Math.abs(r) > REACH_R) {
+					if (Math.abs(f) > REACH_F || r > REACH_RN || r < -REACH_RS) {
 						continue;
 					}
-					if (Math.abs(f) <= WALL_F + 3 && Math.abs(r) <= WALL_R + 3) {
+					if (Math.abs(f) <= WALL_F + 3 && r <= WALL_R + 3 && r >= -WALL_RS - 3) {
 						continue;
 					}
 					if (r > 0 && Math.abs(f) <= 4 || r >= BaseLayout.RUNWAY_R0 - 4 && r <= BaseLayout.LANE_R0 + 2 && Math.abs(f) > WALL_F) {
@@ -958,8 +1016,8 @@ public final class BaseBuilder {
 		}
 
 		/**
-		 * One aircraft in every parking place, noses to the apron. Fighters and two A-10s have a pilot in the cockpit who rolls out
-		 * and takes off when a foe comes near (see AirPilot); the others stand there for the players to fly.
+		 * One aircraft in every parking place, noses to the apron. Four fighters and two A-10s have a pilot in the cockpit who rolls
+		 * out and takes off when a foe comes near (see AirPilot); the others stand there for the players to fly.
 		 */
 		@SuppressWarnings("unchecked")
 		private void aircraft() {
@@ -985,6 +1043,13 @@ public final class BaseBuilder {
 					}
 					level.addFreshEntityWithPassengers(jet);
 				} else {
+					level.addFreshEntity(mob);
+				}
+			}
+			// helicopters and strike jets on their pads, noses to the runway
+			for (BaseLayout.Pad pad : BaseLayout.PADS) {
+				Mob mob = spawn((EntityType<Mob>) BaseLayout.typeOf(pad.kind()), pad.f(), 0, pad.r(), stallYaw);
+				if (mob != null) {
 					level.addFreshEntity(mob);
 				}
 			}
@@ -1038,17 +1103,19 @@ public final class BaseBuilder {
 			soldier(SoldierEntity.Role.RIFLEMAN, -20, 0, 38, 9);
 			soldier(SoldierEntity.Role.RIFLEMAN, 20, 0, 38, 9);
 			soldier(SoldierEntity.Role.RIFLEMAN, 0, 0, 30, 9);
-			// apron, hangars and runway
-			for (int f : new int[] {-80, -40, 30, 75}) {
-				soldier(SoldierEntity.Role.RIFLEMAN, f, 0, -17, 10);
+			// apron, hangars, runway side and the helicopter pads
+			for (int f : new int[] {-90, -45, 45, 90}) {
+				soldier(SoldierEntity.Role.RIFLEMAN, f, 0, -35, 10);
 			}
-			soldier(SoldierEntity.Role.GUNNER, 0, 0, -18, 10);
-			soldier(SoldierEntity.Role.RIFLEMAN, -90, 0, -8, 9);
-			soldier(SoldierEntity.Role.RIFLEMAN, -34, 0, -8, 9);
-			soldier(SoldierEntity.Role.RIFLEMAN, 32, 0, -8, 9);
-			soldier(SoldierEntity.Role.RIFLEMAN, 80, 0, -8, 9);
-			soldier(SoldierEntity.Role.RIFLEMAN, -20, 0, -32, 12);
-			soldier(SoldierEntity.Role.RIFLEMAN, 30, 0, -32, 12);
+			soldier(SoldierEntity.Role.GUNNER, 5, 0, -36, 10);
+			soldier(SoldierEntity.Role.RIFLEMAN, -100, 0, -4, 9);
+			soldier(SoldierEntity.Role.RIFLEMAN, -34, 0, -4, 9);
+			soldier(SoldierEntity.Role.RIFLEMAN, 50, 0, -4, 9);
+			soldier(SoldierEntity.Role.RIFLEMAN, 100, 0, -4, 9);
+			soldier(SoldierEntity.Role.RIFLEMAN, -40, 0, -81, 8);
+			soldier(SoldierEntity.Role.RIFLEMAN, 40, 0, -81, 8);
+			soldier(SoldierEntity.Role.GUNNER, -104, 0, 40, 9);
+			soldier(SoldierEntity.Role.GUNNER, 104, 0, 40, 9);
 			// barracks, mess, infirmary, headquarters, communications
 			soldier(SoldierEntity.Role.GUNNER, -86, 0, 20, 8);
 			soldier(SoldierEntity.Role.GUNNER, -63, 0, 20, 8);

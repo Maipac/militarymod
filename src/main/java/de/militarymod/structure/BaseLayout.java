@@ -14,37 +14,55 @@ import org.jspecify.annotations.Nullable;
  * The geometry of the big military base, shared by the builder (which builds it) and the pilots (who taxi on it). Local frame like
  * the carrier's: f runs along the runway, r to the right, one unit is one block, (0, 0) is the middle of the base.
  *
- * <p>From the south wall to the north: the runway (r -38..-26), the apron that doubles as taxiway (r -25..-15, middle line -20), the
- * hangars (open to the apron at r -14, back wall at r 6), a service road and the inner compound. The aircraft stand in the
- * hangars with their noses to the apron. A scrambling pilot rolls out forward, turns right onto the runway and takes off towards
- * +f; a landing pilot touches down from the +f end rolling towards -f, leaves the runway onto the apron and backs into its stall.
+ * <p>From the south wall to the north: the runway (r -74..-50, 25 wide, 225 long), the apron that doubles as taxiway (r -49..-31,
+ * middle line -40), the hangars (open to the apron at r -30, back wall at r 6, 35 deep inside), a service road and the inner
+ * compound. The aircraft stand in the hangars with their noses to the apron, with generous room around each of them (the
+ * bombers have a 37 block wingspan). A scrambling pilot rolls out forward, turns right onto the runway and takes off towards +f; a
+ * landing pilot touches down from the +f end rolling towards -f, leaves the runway onto the apron and backs into its stall.
+ * Helicopters and the two strike jets stand on pads at both ends of the compound.
  */
 public final class BaseLayout {
-	public static final int WALL_F = 100;
+	public static final int WALL_F = 116;
+	/** The north wall (with the gate). */
 	public static final int WALL_R = 58;
-	public static final int RUNWAY_R0 = -38;
-	public static final int RUNWAY_R1 = -26;
-	public static final int RUNWAY_MID = -32;
+	/** The south wall, behind the runway. */
+	public static final int WALL_RS = 92;
+	public static final int RUNWAY_R0 = -74;
+	public static final int RUNWAY_R1 = -50;
+	public static final int RUNWAY_MID = -62;
 	/** The runway is paved from -RUNWAY_HALF to +RUNWAY_HALF. */
-	public static final int RUNWAY_HALF = 96;
+	public static final int RUNWAY_HALF = 112;
 	/** A landing pilot touches down this far from the middle (on the +f side) and rolls out towards -f; the rollout takes only about 10 blocks. */
 	public static final int LANDING_HALF = 20;
-	public static final int LANE_R0 = -25;
-	public static final int LANE_R1 = -15;
-	public static final int LANE_MID = -20;
-	public static final int HANGAR_FRONT = -14;
+	public static final int LANE_R0 = -49;
+	public static final int LANE_R1 = -31;
+	public static final int LANE_MID = -40;
+	public static final int HANGAR_FRONT = -30;
 	public static final int HANGAR_BACK = 6;
 	/** Where the middle of an aircraft stands in its stall. */
-	public static final int STALL_R = -4;
+	public static final int STALL_R = -13;
 	/** Turning radius of the taxi curves. */
 	private static final double TURN = 6.0;
+	/** A taxi curve onto the apron or the runway needs this much straight room. */
+	private static final double ROOM = 30.0;
 
 	public enum Kind {
 		FIGHTER, WARTHOG, BOMBER, STRIKE, HELICOPTER
 	}
 
-	/** A hangar hall: its ends along the runway and the pillars in the open front (the stalls lie between the pillars). */
-	public record Hangar(int f0, int f1, Kind kind, int[] pillars) {}
+	/**
+	 * A hangar hall: its end walls along the runway, the width of one parking place and the pillars in the open front (the stalls lie
+	 * between the pillars).
+	 */
+	public record Hangar(int f0, int f1, Kind kind, int pitch, int count, int[] pillars) {
+		/** The f of the middle of stall k of this hangar. */
+		public int centre(int k) {
+			return f0 + 1 + pitch / 2 + pitch * k;
+		}
+	}
+
+	/** An aircraft that stands in the open on a pad. */
+	public record Pad(int f, int r, Kind kind) {}
 
 	/**
 	 * One parking place. {@code pilot}: a soldier sits in the cockpit and scrambles with the alarm, {@code delay}: ticks after the
@@ -59,44 +77,42 @@ public final class BaseLayout {
 	/** A taxi route: waypoints (world coordinates), and for a way back into the stall the point to reverse to. */
 	public record Taxi(List<Vec3> route, @Nullable Vec3 reverseGoal, float yaw) {}
 
+	/** Five fighters, four A-10s, then the gap for the control tower, then two heavy bombers. */
 	public static final List<Hangar> HANGARS = List.of(
-		new Hangar(-98, -56, Kind.FIGHTER, evenPillars(-98)),
-		new Hangar(-52, -10, Kind.WARTHOG, evenPillars(-52)),
-		new Hangar(10, 52, Kind.BOMBER, new int[] {12, 24, 36, 44, 52}),
-		new Hangar(56, 98, Kind.HELICOPTER, evenPillars(56)));
+		hangar(-114, Kind.FIGHTER, 5, 12),
+		hangar(-52, Kind.WARTHOG, 4, 16),
+		hangar(28, Kind.BOMBER, 2, 42));
+
+	/** Four helicopters and two strike jets on pads at the ends of the compound. */
+	public static final List<Pad> PADS = List.of(
+		new Pad(-107, 22, Kind.HELICOPTER), new Pad(-107, 34, Kind.HELICOPTER), new Pad(-107, 46, Kind.STRIKE),
+		new Pad(107, 22, Kind.HELICOPTER), new Pad(107, 34, Kind.HELICOPTER), new Pad(107, 46, Kind.STRIKE));
 
 	private static final List<Stall> STALLS = buildStalls();
 
 	private BaseLayout() {}
 
-	private static int[] evenPillars(int f0) {
-		int[] p = new int[6];
-		for (int k = 0; k < 6; k++) {
-			p[k] = f0 + 1 + 8 * k;
+	private static Hangar hangar(int f0, Kind kind, int count, int pitch) {
+		int[] pillars = new int[count + 1];
+		for (int k = 0; k <= count; k++) {
+			pillars[k] = f0 + 1 + pitch * k;
 		}
-		return p;
+		return new Hangar(f0, f0 + 1 + pitch * count + 1, kind, pitch, count, pillars);
 	}
 
 	private static List<Stall> buildStalls() {
 		List<int[]> raw = new ArrayList<>();
-		for (int k = 0; k < 5; k++) {
-			raw.add(new int[] {0, -93 + 8 * k});
-		}
-		for (int k = 0; k < 5; k++) {
-			raw.add(new int[] {1, -47 + 8 * k});
-		}
-		for (int f : new int[] {18, 30, 40, 48}) {
-			raw.add(new int[] {2, f});
-		}
-		for (int k = 0; k < 5; k++) {
-			raw.add(new int[] {3, 61 + 8 * k});
+		for (int h = 0; h < HANGARS.size(); h++) {
+			for (int k = 0; k < HANGARS.get(h).count(); k++) {
+				raw.add(new int[] {h, HANGARS.get(h).centre(k), k});
+			}
 		}
 		// who flies: four fighters (not the one at the far end) and the two A-10s next to the tower; the one nearest the runway goes first
 		List<Integer> pilots = new ArrayList<>();
 		for (int i = 0; i < raw.size(); i++) {
 			int hangar = raw.get(i)[0];
-			int f = raw.get(i)[1];
-			if (hangar == 0 && f != -93 || hangar == 1 && f >= -23) {
+			int k = raw.get(i)[2];
+			if (hangar == 0 && k >= 1 || hangar == 1 && k >= 2) {
 				pilots.add(i);
 			}
 		}
@@ -105,8 +121,7 @@ public final class BaseLayout {
 		for (int i = 0; i < raw.size(); i++) {
 			int hangar = raw.get(i)[0];
 			int rank = pilots.indexOf(i);
-			stalls.add(new Stall(i, hangar, raw.get(i)[1], HANGARS.get(hangar).kind() == Kind.BOMBER ? (raw.get(i)[1] < 36 ? Kind.BOMBER : Kind.STRIKE) : HANGARS.get(hangar).kind(),
-				rank >= 0, Math.max(rank, 0) * 110));
+			stalls.add(new Stall(i, hangar, raw.get(i)[1], HANGARS.get(hangar).kind(), rank >= 0, Math.max(rank, 0) * 110));
 		}
 		return List.copyOf(stalls);
 	}
@@ -175,12 +190,15 @@ public final class BaseLayout {
 		}
 		double f0 = cf;
 		double r0 = LANE_MID - TURN;
-		for (int i = 1; i <= 8; i++) {
-			double t = i / 8.0;
+		// the S-curve onto the runway is long, but a stall near the tower must not line up too far along the runway
+		double len = Math.max(26.0, Math.min(40.0, 30.0 - cf));
+		int steps = 10;
+		for (int i = 1; i <= steps; i++) {
+			double t = (double) i / steps;
 			double s = t * t * (3.0 - 2.0 * t);
-			p.add(new double[] {f0 + 24.0 * t, r0 + (RUNWAY_MID - r0) * s});
+			p.add(new double[] {f0 + len * t, r0 + (RUNWAY_MID - r0) * s});
 		}
-		p.add(new double[] {f0 + 30.0, RUNWAY_MID});
+		p.add(new double[] {f0 + len + 6.0, RUNWAY_MID});
 		return new Taxi(toWorld(origin, facing, p), null, facing.toYRot());
 	}
 
@@ -205,7 +223,7 @@ public final class BaseLayout {
 			if (ra + 2 * TURN > LANE_R1 - 1) {
 				return null;
 			}
-			double turnAt = s < 0 ? Math.min(fa, stall.f() - 20.0) : Math.max(fa, stall.f() + 20.0);
+			double turnAt = s < 0 ? Math.min(fa, stall.f() - ROOM - 10.0) : Math.max(fa, stall.f() + ROOM + 10.0);
 			if (Math.abs(turnAt + s * TURN) > RUNWAY_HALF) {
 				return null;
 			}
@@ -225,7 +243,7 @@ public final class BaseLayout {
 		}
 		double cf = s < 0 ? stall.f() + TURN : stall.f() - TURN;
 		double room = s < 0 ? fa - (cf + 2.0) : (cf - 2.0) - fa;
-		double shift = Math.min(28.0, room);
+		double shift = Math.min(40.0, room);
 		int n = (int) Math.ceil(shift / 3.0);
 		for (int i = 1; i <= n; i++) {
 			double t = (double) i / n;
@@ -244,7 +262,7 @@ public final class BaseLayout {
 	/** Is the stall far enough ahead of an aircraft at {@code f} rolling in direction {@code s} (-1: towards -f) to turn in to it? */
 	private static boolean approachRoom(Stall stall, double f, int s) {
 		double cf = s < 0 ? stall.f() + TURN : stall.f() - TURN;
-		return (s < 0 ? f - (cf + 2.0) : (cf - 2.0) - f) >= 10.0;
+		return (s < 0 ? f - (cf + 2.0) : (cf - 2.0) - f) >= ROOM;
 	}
 
 	private static List<Vec3> toWorld(BlockPos origin, Direction facing, List<double[]> local) {

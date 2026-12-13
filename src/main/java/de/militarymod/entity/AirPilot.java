@@ -45,7 +45,7 @@ final class AirPilot {
 	/** A garrison pilot scrambles when a foe comes this close to the base. */
 	private static final double ALERT = 135.0;
 	/** The pilots of the big base look out further, because the base is 200 blocks long. */
-	private static final double ALERT_BASE = 170.0;
+	private static final double ALERT_BASE = 190.0;
 	/** Speed of a rolling aircraft (blocks per tick) and how close a waypoint has to be reached. */
 	private static final double TAXI_SPEED = 0.26;
 	private static final double TAXI_REACH = 3.0;
