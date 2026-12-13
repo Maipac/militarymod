@@ -1,0 +1,227 @@
+package de.militarymod.structure;
+
+import de.militarymod.entity.ModEntities;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The geometry of the big military base, shared by the builder (which builds it) and the pilots (who taxi on it). Local frame like
+ * the carrier's: f runs along the runway, r to the right, one unit is one block, (0, 0) is the middle of the base.
+ *
+ * <p>From the south wall to the north: the runway (r -38..-26), the apron that doubles as taxiway (r -25..-15, middle line -20), the
+ * hangars (open to the apron at r -14, back wall at r 6), a service road and the inner compound. The aircraft stand in the
+ * hangars with their noses to the apron. A scrambling pilot rolls out forward, turns right onto the runway and takes off towards
+ * +f; a landing pilot touches down from the +f end rolling towards -f, leaves the runway onto the apron and backs into its stall.
+ */
+public final class BaseLayout {
+	public static final int WALL_F = 100;
+	public static final int WALL_R = 58;
+	public static final int RUNWAY_R0 = -38;
+	public static final int RUNWAY_R1 = -26;
+	public static final int RUNWAY_MID = -32;
+	/** The runway is paved from -RUNWAY_HALF to +RUNWAY_HALF. */
+	public static final int RUNWAY_HALF = 96;
+	/** A landing pilot touches down this far from the middle (at the +f end) and rolls out towards -f. */
+	public static final int LANDING_HALF = 78;
+	public static final int LANE_R0 = -25;
+	public static final int LANE_R1 = -15;
+	public static final int LANE_MID = -20;
+	public static final int HANGAR_FRONT = -14;
+	public static final int HANGAR_BACK = 6;
+	/** Where the middle of an aircraft stands in its stall. */
+	public static final int STALL_R = -4;
+	/** Turning radius of the taxi curves. */
+	private static final double TURN = 6.0;
+
+	public enum Kind {
+		FIGHTER, WARTHOG, BOMBER, STRIKE, HELICOPTER
+	}
+
+	/** A hangar hall: its ends along the runway and the pillars in the open front (the stalls lie between the pillars). */
+	public record Hangar(int f0, int f1, Kind kind, int[] pillars) {}
+
+	/**
+	 * One parking place. {@code pilot}: a soldier sits in the cockpit and scrambles with the alarm, {@code delay}: ticks after the
+	 * alarm that pilot waits before he rolls out, so the aircraft leave one after the other.
+	 */
+	public record Stall(int index, int hangar, int f, Kind kind, boolean pilot, int delay) {
+		public int r() {
+			return STALL_R;
+		}
+	}
+
+	/** A taxi route: waypoints (world coordinates), and for a way back into the stall the point to reverse to. */
+	public record Taxi(List<Vec3> route, @Nullable Vec3 reverseGoal, float yaw) {}
+
+	public static final List<Hangar> HANGARS = List.of(
+		new Hangar(-98, -56, Kind.FIGHTER, evenPillars(-98)),
+		new Hangar(-52, -10, Kind.WARTHOG, evenPillars(-52)),
+		new Hangar(10, 52, Kind.BOMBER, new int[] {12, 24, 36, 44, 52}),
+		new Hangar(56, 98, Kind.HELICOPTER, evenPillars(56)));
+
+	private static final List<Stall> STALLS = buildStalls();
+
+	private BaseLayout() {}
+
+	private static int[] evenPillars(int f0) {
+		int[] p = new int[6];
+		for (int k = 0; k < 6; k++) {
+			p[k] = f0 + 1 + 8 * k;
+		}
+		return p;
+	}
+
+	private static List<Stall> buildStalls() {
+		List<int[]> raw = new ArrayList<>();
+		for (int k = 0; k < 5; k++) {
+			raw.add(new int[] {0, -93 + 8 * k});
+		}
+		for (int k = 0; k < 5; k++) {
+			raw.add(new int[] {1, -47 + 8 * k});
+		}
+		for (int f : new int[] {18, 30, 40, 48}) {
+			raw.add(new int[] {2, f});
+		}
+		for (int k = 0; k < 5; k++) {
+			raw.add(new int[] {3, 61 + 8 * k});
+		}
+		// who flies: four fighters (not the one at the far end) and the two A-10s next to the tower; the one nearest the runway goes first
+		List<Integer> pilots = new ArrayList<>();
+		for (int i = 0; i < raw.size(); i++) {
+			int hangar = raw.get(i)[0];
+			int f = raw.get(i)[1];
+			if (hangar == 0 && f != -93 || hangar == 1 && f >= -23) {
+				pilots.add(i);
+			}
+		}
+		pilots.sort((a, b) -> Integer.compare(raw.get(b)[1], raw.get(a)[1]));
+		List<Stall> stalls = new ArrayList<>();
+		for (int i = 0; i < raw.size(); i++) {
+			int hangar = raw.get(i)[0];
+			int rank = pilots.indexOf(i);
+			stalls.add(new Stall(i, hangar, raw.get(i)[1], HANGARS.get(hangar).kind() == Kind.BOMBER ? (raw.get(i)[1] < 36 ? Kind.BOMBER : Kind.STRIKE) : HANGARS.get(hangar).kind(),
+				rank >= 0, Math.max(rank, 0) * 110));
+		}
+		return List.copyOf(stalls);
+	}
+
+	public static List<Stall> stalls() {
+		return STALLS;
+	}
+
+	public static @Nullable Stall stall(int index) {
+		return index >= 0 && index < STALLS.size() ? STALLS.get(index) : null;
+	}
+
+	/** The entity type that stands in a stall. */
+	public static EntityType<? extends Mob> typeOf(Kind kind) {
+		return switch (kind) {
+			case FIGHTER -> ModEntities.FIGHTER_JET;
+			case WARTHOG -> ModEntities.WARTHOG;
+			case BOMBER -> ModEntities.HEAVY_BOMBER;
+			case STRIKE -> ModEntities.STRIKE_JET;
+			case HELICOPTER -> ModEntities.ATTACK_HELICOPTER;
+		};
+	}
+
+	/** Is this one of the aircraft with a taxi autopilot (the others stand there for the players to fly)? */
+	public static boolean isJet(Kind kind) {
+		return kind == Kind.FIGHTER || kind == Kind.WARTHOG;
+	}
+
+	// ------------------------------------------------------------------ coordinates
+
+	/** The point at local (f, r) in world coordinates: the middle of that block column, at the height of the base floor. */
+	public static Vec3 world(BlockPos origin, Direction facing, double f, double r) {
+		Direction right = facing.getClockWise();
+		return new Vec3(origin.getX() + 0.5 + facing.getStepX() * f + right.getStepX() * r, origin.getY(),
+			origin.getZ() + 0.5 + facing.getStepZ() * f + right.getStepZ() * r);
+	}
+
+	/** Local (f, r) of a world position. */
+	public static double[] local(BlockPos origin, Direction facing, Vec3 pos) {
+		Direction right = facing.getClockWise();
+		double dx = pos.x - (origin.getX() + 0.5);
+		double dz = pos.z - (origin.getZ() + 0.5);
+		return new double[] {dx * facing.getStepX() + dz * facing.getStepZ(), dx * right.getStepX() + dz * right.getStepZ()};
+	}
+
+	public static Vec3 stallPos(BlockPos origin, Direction facing, Stall stall) {
+		return world(origin, facing, stall.f(), stall.r());
+	}
+
+	/** Yaw of a stalled aircraft: the nose points out of the hangar, towards the apron and the runway (-r). */
+	public static float stallYaw(Direction facing) {
+		return facing.getCounterClockWise().toYRot();
+	}
+
+	// ------------------------------------------------------------------ taxi routes
+
+	/** From the stall forward onto the apron, a right turn, and an S-curve onto the runway: ends lined up at the runway, nose to +f. */
+	public static Taxi routeOut(BlockPos origin, Direction facing, Stall stall) {
+		List<double[]> p = new ArrayList<>();
+		for (double r = stall.r() - 3.0; r > LANE_MID + 0.5; r -= 3.0) {
+			p.add(new double[] {stall.f(), r});
+		}
+		double cf = stall.f() + TURN;
+		for (int deg = 180; deg <= 270; deg += 15) {
+			p.add(new double[] {cf + TURN * Math.cos(Math.toRadians(deg)), LANE_MID + TURN * Math.sin(Math.toRadians(deg))});
+		}
+		double f0 = cf;
+		double r0 = LANE_MID - TURN;
+		for (int i = 1; i <= 8; i++) {
+			double t = i / 8.0;
+			double s = t * t * (3.0 - 2.0 * t);
+			p.add(new double[] {f0 + 24.0 * t, r0 + (RUNWAY_MID - r0) * s});
+		}
+		p.add(new double[] {f0 + 30.0, RUNWAY_MID});
+		return new Taxi(toWorld(origin, facing, p), null, facing.toYRot());
+	}
+
+	/**
+	 * From a stop on the runway (rolling towards -f) to the stall: along the apron, a right turn towards the runway and then in
+	 * reverse into the stall. Null if the aircraft does not stand on the pavement, points the wrong way or is already too close to the stall.
+	 */
+	public static @Nullable Taxi routeIn(BlockPos origin, Direction facing, Stall stall, Vec3 pos, float yaw) {
+		double[] at = local(origin, facing, pos);
+		Vec3 dir = Vec3.directionFromRotation(0.0F, yaw);
+		double heading = dir.x * facing.getStepX() + dir.z * facing.getStepZ();
+		if (heading > -0.7 || at[1] < RUNWAY_R0 - 1 || at[1] > LANE_R1 + 1) {
+			return null;
+		}
+		double cf = stall.f() + TURN;
+		double room = at[0] - (cf + 2.0);
+		if (room < 10.0) {
+			return null;
+		}
+		double shift = Math.min(28.0, room);
+		List<double[]> p = new ArrayList<>();
+		int n = (int) Math.ceil(shift / 3.0);
+		for (int i = 1; i <= n; i++) {
+			double t = (double) i / n;
+			double s = t * t * (3.0 - 2.0 * t);
+			p.add(new double[] {at[0] - shift * t, at[1] + (LANE_MID - at[1]) * s});
+		}
+		for (double f = at[0] - shift - 4.0; f > cf + 1.0; f -= 4.0) {
+			p.add(new double[] {f, LANE_MID});
+		}
+		for (int deg = 90; deg <= 180; deg += 15) {
+			p.add(new double[] {cf + TURN * Math.cos(Math.toRadians(deg)), LANE_MID - TURN + TURN * Math.sin(Math.toRadians(deg))});
+		}
+		return new Taxi(toWorld(origin, facing, p), world(origin, facing, stall.f(), stall.r()), stallYaw(facing));
+	}
+
+	private static List<Vec3> toWorld(BlockPos origin, Direction facing, List<double[]> local) {
+		List<Vec3> out = new ArrayList<>(local.size());
+		for (double[] q : local) {
+			out.add(world(origin, facing, q[0], q[1]));
+		}
+		return out;
+	}
+}

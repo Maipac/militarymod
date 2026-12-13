@@ -32,6 +32,7 @@ public class MilitaryMod implements ModInitializer {
 		de.militarymod.missile.Emitters.init();
 		de.militarymod.team.TeamCommand.init();
 		de.militarymod.entity.PatrolCommand.init();
+		de.militarymod.structure.BaseCommand.init();
 		de.militarymod.ship.ShipInterior.init();
 
 		ServerTickEvents.END_SERVER_TICK.register(ArtilleryStrikes::tick);

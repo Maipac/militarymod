@@ -11,11 +11,11 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 
-/** Huge enemy base with runway, hangar, control tower, barracks, air defence, parked jets and guarding tanks. Rare. */
+/** Huge enemy base: runway, four hangars full of aircraft, control tower, barracks, air defence, watchtowers, tanks. Rare. */
 public class MilitaryBaseStructure extends Structure {
 	public static final MapCodec<MilitaryBaseStructure> CODEC = simpleCodec(MilitaryBaseStructure::new);
 	/** Largest difference in ground height over the base; the builder levels the ground, so a little slope is fine. */
-	private static final int MAX_SLOPE = 10;
+	private static final int MAX_SLOPE = 12;
 	/**
 	 * The base shares its structure set (and so its spots in the world) with the small outposts, so the two never overlap.
 	 * Only one in this many tries yields a base; otherwise the spot goes to an outpost.
@@ -36,14 +36,14 @@ public class MilitaryBaseStructure extends Structure {
 		Direction facing = Direction.Plane.HORIZONTAL.getRandomDirection(context.random());
 		ChunkGenerator generator = context.chunkGenerator();
 		int sea = generator.getSeaLevel();
-		int[] heights = new int[5 * 9];
+		int[] heights = new int[11 * 5];
 		int count = 0;
 		int min = Integer.MAX_VALUE;
 		int max = Integer.MIN_VALUE;
 		BlockPos origin = new BlockPos(cx, 0, cz);
-		// sample the whole footprint: forward -56..56 in steps of 14, right -32..32 in steps of 16
-		for (int f = -56; f <= 56; f += 14) {
-			for (int r = -32; r <= 32; r += 16) {
+		// sample the whole footprint: forward -100..100 in steps of 20, right -58..58 in steps of 29
+		for (int f = -BaseLayout.WALL_F; f <= BaseLayout.WALL_F; f += 20) {
+			for (int r = -BaseLayout.WALL_R; r <= BaseLayout.WALL_R; r += 29) {
 				BlockPos p = CarrierBuilder.local(origin, facing, f, 0, r);
 				int h = generator.getFirstFreeHeight(p.getX(), p.getZ(), Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
 				NoiseColumn column = generator.getBaseColumn(p.getX(), p.getZ(), context.heightAccessor(), context.randomState());
