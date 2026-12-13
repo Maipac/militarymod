@@ -117,6 +117,9 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.STRIKE_JET, StrikeJetRenderer::new);
 		ModelLayerRegistry.registerModelLayer(HeavyBomberModel.LAYER, HeavyBomberModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.HEAVY_BOMBER, HeavyBomberRenderer::new);
+		ModelLayerRegistry.registerModelLayer(StealthBomberModel.LAYER, StealthBomberModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.STEALTH_BOMBER, StealthBomberRenderer::new);
+		EntityRendererRegistry.register(ModEntities.GUIDED_NUKE, ctx -> new ThrownItemRenderer<>(ctx, 3.2F, true));
 		ModelLayerRegistry.registerModelLayer(WarthogModel.LAYER, WarthogModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.WARTHOG, WarthogRenderer::new);
 		EntityRendererRegistry.register(ModEntities.GIANT_BOMB, ctx -> new ThrownItemRenderer<>(ctx, 2.6F, false));
@@ -165,10 +168,26 @@ public class MilitaryModClient implements ClientModInitializer {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.OpenSatellitePayload.TYPE, (payload, context) ->
 			context.client().gui.setScreen(new SatelliteScreen(payload)));
-		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteProgressPayload.TYPE, (payload, context) -> SatelliteScreen.onProgress(payload));
-		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteImagePayload.TYPE, (payload, context) -> SatelliteScreen.onImage(payload));
+		// the picture, the progress and the messages of a scan go to the stealth bomber's satellite view while that is open
+		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteProgressPayload.TYPE, (payload, context) -> {
+			if (context.client().gui.screen() instanceof StealthStrikeScreen) {
+				StealthStrikeScreen.onProgress(payload);
+			} else {
+				SatelliteScreen.onProgress(payload);
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteImagePayload.TYPE, (payload, context) -> {
+			if (context.client().gui.screen() instanceof StealthStrikeScreen) {
+				StealthStrikeScreen.onImage(payload);
+			} else {
+				SatelliteScreen.onImage(payload);
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.StealthTrackPayload.TYPE, (payload, context) -> StealthStrikeScreen.onTrack(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteStatusPayload.TYPE, (payload, context) -> {
-			if (context.client().gui.screen() instanceof SatelliteScreen) {
+			if (context.client().gui.screen() instanceof StealthStrikeScreen) {
+				StealthStrikeScreen.onStatus(payload);
+			} else if (context.client().gui.screen() instanceof SatelliteScreen) {
 				SatelliteScreen.onStatus(payload);
 			}
 			TransferStatus.show(payload.message(), payload.ok());
@@ -245,7 +264,8 @@ public class MilitaryModClient implements ClientModInitializer {
 			while (client.options.keyAttack.consumeClick()) {
 				fire = true;
 			}
-			if (!(jet instanceof de.militarymod.entity.SpyPlaneEntity) && (fire || client.options.keyAttack.isDown())) {
+			if (!(jet instanceof de.militarymod.entity.SpyPlaneEntity) && !(jet instanceof de.militarymod.entity.StealthBomberEntity)
+				&& (fire || client.options.keyAttack.isDown())) {
 				ClientPlayNetworking.send(new ModNetworking.JetControlPayload(ModNetworking.JET_CANNON));
 			}
 			if (jet instanceof de.militarymod.entity.SpyPlaneEntity spy) {
@@ -258,6 +278,11 @@ public class MilitaryModClient implements ClientModInitializer {
 				}
 				while (jetWeaponKey.consumeClick()) {
 					client.gui.setScreen(new StrikeRadarScreen(spy));
+				}
+			} else if (jet instanceof de.militarymod.entity.StealthBomberEntity) {
+				// no guns: V opens the satellite view, where the target is picked and the guided bomb released
+				while (jetWeaponKey.consumeClick()) {
+					client.gui.setScreen(new StealthStrikeScreen());
 				}
 			} else if (jet instanceof de.militarymod.entity.StrikeJetEntity strike) {
 				while (client.options.keyUse.consumeClick()) {
@@ -309,6 +334,7 @@ public class MilitaryModClient implements ClientModInitializer {
 			ThreatWarning.onFlares(client);
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(ThreatWarning::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(StealthStrikeScreen::tickState);
 		ClientTickEvents.END_CLIENT_TICK.register(StrikeRadar::tick);
 
 		// G on foot: into the room below the deck of the ship next to you, and out of it again.
@@ -490,6 +516,7 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 			ThreatWarning.draw(graphics, mc);
 			if (mc.player.getVehicle() instanceof FighterJetEntity lander && !(lander instanceof de.militarymod.entity.HeavyBomberEntity)
+				&& !(lander instanceof de.militarymod.entity.StealthBomberEntity)
 				|| mc.player.getVehicle() instanceof de.militarymod.entity.AttackHelicopterEntity) {
 				CarrierApproach.draw(graphics, mc, delta.getGameTimeDeltaPartialTick(true));
 			}
@@ -507,6 +534,10 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.HeavyBomberEntity bomber) {
 				BomberHud.draw(graphics, mc, bomber, delta.getGameTimeDeltaPartialTick(true));
+				return;
+			}
+			if (mc.player.getVehicle() instanceof de.militarymod.entity.StealthBomberEntity stealth) {
+				StealthHud.draw(graphics, mc, stealth, delta.getGameTimeDeltaPartialTick(true));
 				return;
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.WarthogEntity warthog) {

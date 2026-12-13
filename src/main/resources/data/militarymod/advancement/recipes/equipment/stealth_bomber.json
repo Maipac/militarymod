@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_heavy_bomber": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "militarymod:heavy_bomber"
+          }
+        ]
+      }
+    },
+    "has_spy_plane": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "militarymod:spy_plane"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "militarymod:stealth_bomber"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_heavy_bomber",
+      "has_spy_plane"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "militarymod:stealth_bomber"
+    ]
+  }
+}

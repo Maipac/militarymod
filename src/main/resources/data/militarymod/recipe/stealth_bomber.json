@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "minecraft:black_concrete",
+    "E": "militarymod:electronics",
+    "S": "militarymod:steel_ingot",
+    "H": "militarymod:heavy_bomber",
+    "P": "militarymod:spy_plane"
+  },
+  "pattern": [
+    "BEB",
+    "SHS",
+    "BPB"
+  ],
+  "result": {
+    "id": "militarymod:stealth_bomber",
+    "count": 1
+  }
+}

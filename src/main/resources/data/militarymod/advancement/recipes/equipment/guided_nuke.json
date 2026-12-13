@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_giant_bomb": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "militarymod:giant_bomb"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "militarymod:guided_nuke"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_giant_bomb"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "militarymod:guided_nuke"
+    ]
+  }
+}

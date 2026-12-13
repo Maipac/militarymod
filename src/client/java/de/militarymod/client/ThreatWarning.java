@@ -64,7 +64,8 @@ final class ThreatWarning {
 	static boolean canFlare(LocalPlayer p) {
 		Entity root = p.getRootVehicle();
 		if (root instanceof FighterJetEntity) {
-			return !(root instanceof de.militarymod.entity.SpyPlaneEntity); // the spy plane relies on its small radar signature
+			// the spy plane relies on its small radar signature, the stealth bomber on having none
+			return !(root instanceof de.militarymod.entity.SpyPlaneEntity) && !(root instanceof de.militarymod.entity.StealthBomberEntity);
 		}
 		if (root instanceof GunshipEntity ship) {
 			int seat = ship.seatOf(p);

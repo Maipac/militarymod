@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "militarymod:nuclear_warhead",
+    "G": "militarymod:giant_bomb",
+    "E": "militarymod:electronics",
+    "S": "militarymod:steel_ingot"
+  },
+  "pattern": [
+    " W ",
+    "EGE",
+    "SSS"
+  ],
+  "result": {
+    "id": "militarymod:guided_nuke",
+    "count": 1
+  }
+}
