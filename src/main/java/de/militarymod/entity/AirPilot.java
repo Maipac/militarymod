@@ -57,6 +57,8 @@ final class AirPilot {
 	private static final float GLIDE_DEG = 4.9F;
 	/** The approach starts this far in front of the touchdown point. */
 	private static final double APPROACH_START = 250.0;
+	/** The pilots of the big base come in on a shorter final: aircraft only fly where players keep the world simulated. */
+	private static final double APPROACH_START_BASE = 110.0;
 	private static final int TELL_INTERVAL = 240;
 
 	private final FighterJetEntity jet;
@@ -114,6 +116,8 @@ final class AirPilot {
 	private float reverseYaw;
 	private int landingBlockedUntil;
 	private boolean approachChosen;
+	/** The pilots of the big base first fly out to a point beyond the final approach fix, so that they come back on the course. */
+	private boolean outerDone;
 	private float approachYaw;
 	private Vec3 touchdown = Vec3.ZERO;
 	private int lastTell = -TELL_INTERVAL;
@@ -290,6 +294,11 @@ final class AirPilot {
 		if (wanted != task) {
 			if (wanted == Task.LAND) {
 				approachChosen = false;
+				outerDone = false;
+				if (jet.baseStall() >= 0) {
+					// the aircraft of a base land one after the other
+					landingBlockedUntil = tick + jet.baseDelay() * 2;
+				}
 				target = null;
 			}
 			if (wanted != Task.ASSAULT) {
@@ -805,7 +814,7 @@ final class AirPilot {
 		if (!level.getFluidState(below).isEmpty() || !level.getFluidState(below.below()).isEmpty()) {
 			return false;
 		}
-		for (int d = 0; d <= APPROACH_START + 40; d += d < 40 ? 4 : 10) {
+		for (int d = 0; d <= approachStart() + 40; d += d < 40 ? 4 : 10) {
 			for (int off : new int[] {-4, 0, 4}) {
 				double x = t.x - dir.x * d + side.x * off;
 				double z = t.z - dir.z * d + side.z * off;
@@ -835,8 +844,8 @@ final class AirPilot {
 			boolean ok = false;
 			// the nearer end first; the pilots of the big base always come in from the +f end and roll out towards the apron
 			float[] order = jet.baseStall() >= 0 ? new float[] {forward + 180.0F, forward}
-				: pos.distanceToSqr(touchdownFor(forward).subtract(Vec3.directionFromRotation(0.0F, forward).scale(APPROACH_START)))
-				<= pos.distanceToSqr(touchdownFor(forward + 180.0F).add(Vec3.directionFromRotation(0.0F, forward).scale(APPROACH_START)))
+				: pos.distanceToSqr(touchdownFor(forward).subtract(Vec3.directionFromRotation(0.0F, forward).scale(approachStart())))
+				<= pos.distanceToSqr(touchdownFor(forward + 180.0F).add(Vec3.directionFromRotation(0.0F, forward).scale(approachStart())))
 				? new float[] {forward, forward + 180.0F} : new float[] {forward + 180.0F, forward};
 			for (float heading : order) {
 				Vec3 t = touchdownFor(heading);
@@ -856,14 +865,28 @@ final class AirPilot {
 			}
 		}
 		Vec3 dir = Vec3.directionFromRotation(0.0F, approachYaw);
-		Vec3 fix = touchdown.subtract(dir.scale(APPROACH_START));
-		double fixAlt = touchdown.y + 1.4 + APPROACH_START * GLIDE + 6.0;
+		Vec3 fix = touchdown.subtract(dir.scale(approachStart()));
+		double fixAlt = touchdown.y + 1.4 + approachStart() * GLIDE + 6.0;
+		if (jet.baseStall() >= 0 && !outerDone) {
+			Vec3 outer = fix.subtract(dir.scale(50.0));
+			steerTo(outer, fixAlt + 8.0);
+			// well above the glide path: come down steeply (the pilots of the base circle high, and the final is short)
+			pitch = (float) Mth.clamp(-(fixAlt + 8.0 - pos.y) * 0.6, -18.0, 22.0);
+			throttle = pos.y - fixAlt > 22.0 ? 0.3F : 0.6F;
+			if (Math.hypot(outer.x - pos.x, outer.z - pos.z) < 45.0) {
+				outerDone = true;
+			}
+			return;
+		}
 		double toFix = Math.hypot(fix.x - pos.x, fix.z - pos.z);
 		if (toFix < 70.0) {
 			phase = Phase.APPROACH;
 			return;
 		}
 		steerTo(fix, fixAlt);
+		if (jet.baseStall() >= 0) {
+			pitch = (float) Mth.clamp(-(fixAlt - pos.y) * 0.6, -18.0, 22.0);
+		}
 		throttle = pos.y - fixAlt > 15.0 ? 0.3F : 0.6F;
 	}
 
@@ -885,7 +908,7 @@ final class AirPilot {
 		yaw = along > -25.0 ? approachYaw : yawTo(pos, aim);
 		// vertical: hold the glide path (never pull up hard: the aircraft is slow)
 		double err = glideAlt - pos.y;
-		pitch = (float) Mth.clamp(GLIDE_DEG - err * 0.5, -6.0, 22.0);
+		pitch = (float) Mth.clamp(GLIDE_DEG - err * (jet.baseStall() >= 0 ? 1.0 : 0.5), -6.0, 22.0);
 		double wanted = jet.stallSpeed() * 1.5;
 		throttle = (float) Mth.clamp(wanted / jet.maxSpeed() + (wanted - jet.speed()) * 1.4, 0.0, 1.0);
 		if (agl < 6.0 && along > -30.0) {
@@ -902,12 +925,17 @@ final class AirPilot {
 		boolean overshot = along > 70.0;
 		if (offline || low || overshot) {
 			approachChosen = false;
+			outerDone = false;
 			landingBlockedUntil = tick + 80;
 			phase = Phase.FLIGHT;
 		}
 	}
 
 	// ------------------------------------------------------------------ helpers
+
+	private double approachStart() {
+		return jet.baseStall() >= 0 ? APPROACH_START_BASE : APPROACH_START;
+	}
 
 	private static double groundAt(ServerLevel level, double x, double z) {
 		int bx = Mth.floor(x);

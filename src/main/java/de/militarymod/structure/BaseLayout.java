@@ -27,8 +27,8 @@ public final class BaseLayout {
 	public static final int RUNWAY_MID = -32;
 	/** The runway is paved from -RUNWAY_HALF to +RUNWAY_HALF. */
 	public static final int RUNWAY_HALF = 96;
-	/** A landing pilot touches down this far from the middle (at the +f end) and rolls out towards -f. */
-	public static final int LANDING_HALF = 78;
+	/** A landing pilot touches down this far from the middle (on the +f side) and rolls out towards -f; the rollout takes only about 10 blocks. */
+	public static final int LANDING_HALF = 20;
 	public static final int LANE_R0 = -25;
 	public static final int LANE_R1 = -15;
 	public static final int LANE_MID = -20;
@@ -185,36 +185,66 @@ public final class BaseLayout {
 	}
 
 	/**
-	 * From a stop on the runway (rolling towards -f) to the stall: along the apron, a right turn towards the runway and then in
-	 * reverse into the stall. Null if the aircraft does not stand on the pavement, points the wrong way or is already too close to the stall.
+	 * From a stop on the runway or the apron to the stall: along the apron, a turn towards the runway and then in reverse into the
+	 * stall. If the stall lies behind the aircraft it first turns round (a U-turn on the pavement). Null if the aircraft does not
+	 * stand on the pavement, points across it, or there is no room.
 	 */
 	public static @Nullable Taxi routeIn(BlockPos origin, Direction facing, Stall stall, Vec3 pos, float yaw) {
 		double[] at = local(origin, facing, pos);
 		Vec3 dir = Vec3.directionFromRotation(0.0F, yaw);
 		double heading = dir.x * facing.getStepX() + dir.z * facing.getStepZ();
-		if (heading > -0.7 || at[1] < RUNWAY_R0 - 1 || at[1] > LANE_R1 + 1) {
+		if (Math.abs(heading) < 0.7 || at[1] < RUNWAY_R0 - 1 || at[1] > LANE_R1 + 1) {
 			return null;
 		}
-		double cf = stall.f() + TURN;
-		double room = at[0] - (cf + 2.0);
-		if (room < 10.0) {
-			return null;
-		}
-		double shift = Math.min(28.0, room);
+		int s = heading < 0 ? -1 : 1;
 		List<double[]> p = new ArrayList<>();
+		double fa = at[0];
+		double ra = at[1];
+		if (!approachRoom(stall, fa, s)) {
+			// the stall is behind or too close: roll on to a point well past it, turn round there (on the pavement) and come back
+			if (ra + 2 * TURN > LANE_R1 - 1) {
+				return null;
+			}
+			double turnAt = s < 0 ? Math.min(fa, stall.f() - 20.0) : Math.max(fa, stall.f() + 20.0);
+			if (Math.abs(turnAt + s * TURN) > RUNWAY_HALF) {
+				return null;
+			}
+			for (double f = fa + s * 4.0; s < 0 ? f > turnAt : f < turnAt; f += s * 4.0) {
+				p.add(new double[] {f, ra});
+			}
+			fa = turnAt;
+			for (int deg = 0; deg <= 180; deg += 15) {
+				double theta = Math.toRadians(s < 0 ? -90 - deg : -90 + deg);
+				p.add(new double[] {fa + TURN * Math.cos(theta), ra + TURN + TURN * Math.sin(theta)});
+			}
+			ra += 2 * TURN;
+			s = -s;
+			if (!approachRoom(stall, fa, s)) {
+				return null;
+			}
+		}
+		double cf = s < 0 ? stall.f() + TURN : stall.f() - TURN;
+		double room = s < 0 ? fa - (cf + 2.0) : (cf - 2.0) - fa;
+		double shift = Math.min(28.0, room);
 		int n = (int) Math.ceil(shift / 3.0);
 		for (int i = 1; i <= n; i++) {
 			double t = (double) i / n;
-			double s = t * t * (3.0 - 2.0 * t);
-			p.add(new double[] {at[0] - shift * t, at[1] + (LANE_MID - at[1]) * s});
+			double k = t * t * (3.0 - 2.0 * t);
+			p.add(new double[] {fa + s * shift * t, ra + (LANE_MID - ra) * k});
 		}
-		for (double f = at[0] - shift - 4.0; f > cf + 1.0; f -= 4.0) {
+		for (double f = fa + s * (shift + 4.0); s < 0 ? f > cf + 1.0 : f < cf - 1.0; f += s * 4.0) {
 			p.add(new double[] {f, LANE_MID});
 		}
-		for (int deg = 90; deg <= 180; deg += 15) {
+		for (int deg = 90; s < 0 ? deg <= 180 : deg >= 0; deg += s < 0 ? 15 : -15) {
 			p.add(new double[] {cf + TURN * Math.cos(Math.toRadians(deg)), LANE_MID - TURN + TURN * Math.sin(Math.toRadians(deg))});
 		}
 		return new Taxi(toWorld(origin, facing, p), world(origin, facing, stall.f(), stall.r()), stallYaw(facing));
+	}
+
+	/** Is the stall far enough ahead of an aircraft at {@code f} rolling in direction {@code s} (-1: towards -f) to turn in to it? */
+	private static boolean approachRoom(Stall stall, double f, int s) {
+		double cf = s < 0 ? stall.f() + TURN : stall.f() - TURN;
+		return (s < 0 ? f - (cf + 2.0) : (cf - 2.0) - f) >= 10.0;
 	}
 
 	private static List<Vec3> toWorld(BlockPos origin, Direction facing, List<double[]> local) {

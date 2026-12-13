@@ -291,17 +291,24 @@ public final class BaseBuilder {
 				if (r >= BaseLayout.LANE_MID && STALL_F.contains(f)) {
 					return yellow;
 				}
+				if (r == BaseLayout.LANE_R0 + 2 && Math.floorMod(f, 16) == 8) {
+					return Blocks.SEA_LANTERN.defaultBlockState(); // apron lights (no monsters at night)
+				}
 				return light;
 			}
 			if (r >= FRONT && r <= BACK && af <= WALL_F) {
 				for (BaseLayout.Hangar hangar : BaseLayout.HANGARS) {
 					if (f >= hangar.f0() && f <= hangar.f1()) {
-						return gray;
+						// floor lamps: the roof alone is too high to keep monsters out of the hall
+						return (r == -9 || r == 1) && Math.floorMod(f - hangar.f0(), 8) == 4 ? Blocks.SEA_LANTERN.defaultBlockState() : gray;
 					}
 				}
 				return Blocks.POLISHED_ANDESITE.defaultBlockState();
 			}
 			if (r >= 8 && r <= 13 && af <= WALL_F) {
+				if (r == 13 && Math.floorMod(f, 16) == 8) {
+					return Blocks.SEA_LANTERN.defaultBlockState();
+				}
 				return r == 10 && Math.floorMod(f, 6) < 3 ? white : gray;
 			}
 			if (r == 7 || r == 14 || r == 15) {
