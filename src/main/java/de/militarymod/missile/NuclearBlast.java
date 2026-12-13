@@ -1,5 +1,6 @@
 package de.militarymod.missile;
 
+import de.militarymod.ModGameRules;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -47,13 +48,16 @@ public final class NuclearBlast {
 		final ResourceKey<Level> dimension;
 		final Vec3 center;
 		final long seed;
+		/** Whether the blast tears up the ground (game rule {@code militarymod:nuke_block_damage}, read when it goes off). */
+		final boolean breakBlocks;
 		int age;
 		int slice;
 
-		Job(ResourceKey<Level> dimension, Vec3 center, long seed) {
+		Job(ResourceKey<Level> dimension, Vec3 center, long seed, boolean breakBlocks) {
 			this.dimension = dimension;
 			this.center = center;
 			this.seed = seed;
+			this.breakBlocks = breakBlocks;
 		}
 	}
 
@@ -64,7 +68,7 @@ public final class NuclearBlast {
 	public static void trigger(ServerLevel level, Vec3 pos) {
 		BlockPos c = BlockPos.containing(pos);
 		level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, ChunkPos.containing(c), 4);
-		JOBS.add(new Job(level.dimension(), pos, level.getRandom().nextLong()));
+		JOBS.add(new Job(level.dimension(), pos, level.getRandom().nextLong(), level.getGameRules().get(ModGameRules.NUKE_BLOCK_DAMAGE)));
 		flash(level, pos);
 		blastWave(level, pos);
 	}
@@ -81,10 +85,15 @@ public final class NuclearBlast {
 			int reach = (int) Math.ceil(RADIUS * ABOVE_STRETCH) + 2;
 			int slices = 2 * reach + 1;
 			if (job.slice < slices) {
+				if (!job.breakBlocks) {
+					// the world is spared: no crater, no scorched ring, only the fallout cloud
+					job.slice = slices;
+					fallout(level, job.center);
+				}
 				for (int i = 0; i < SLICES_PER_TICK && job.slice < slices; i++, job.slice++) {
 					carveSlice(level, job, job.slice - reach, reach);
 				}
-				if (job.slice >= slices) {
+				if (job.breakBlocks && job.slice >= slices) {
 					scorch(level, job);
 					fallout(level, job.center);
 				}

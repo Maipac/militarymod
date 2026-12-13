@@ -11,6 +11,14 @@ public final class ModGameRules {
 		.category(GameRuleCategory.SPAWNING)
 		.buildAndRegister(MilitaryMod.id("enemy_patrols"));
 
+	/**
+	 * Whether a nuclear detonation (ICBM, guided nuclear bomb of the stealth bomber) tears a crater into the ground and
+	 * scorches the land around it. When off, the blast still hurts everybody nearby but the world stays as it is.
+	 */
+	public static final GameRule<Boolean> NUKE_BLOCK_DAMAGE = GameRuleBuilder.forBoolean(true)
+		.category(GameRuleCategory.MISC)
+		.buildAndRegister(MilitaryMod.id("nuke_block_damage"));
+
 	private ModGameRules() {}
 
 	public static void init() {}

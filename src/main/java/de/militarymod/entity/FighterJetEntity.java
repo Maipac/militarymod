@@ -561,7 +561,7 @@ public class FighterJetEntity extends Mob {
 	 *
 	 * @param serverFlown true when the server flies it: crashes are then handled here instead of being reported by a client
 	 */
-	private void flightStep(float wantedYaw, float wantedPitch, boolean brake, boolean serverFlown) {
+	protected void flightStep(float wantedYaw, float wantedPitch, boolean brake, boolean serverFlown) {
 		boolean ground = this.onGround();
 		float rate = (float) (ground ? 3.0 : 2.0 + 3.0 * Math.min(1.0, speed / 1.2)) * agility();
 		float yaw = this.getYRot();

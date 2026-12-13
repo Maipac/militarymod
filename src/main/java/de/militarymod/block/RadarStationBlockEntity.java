@@ -102,7 +102,7 @@ public class RadarStationBlockEntity extends BlockEntity {
 	private static List<Entity> scanEntities(ServerLevel level, Vec3 c, @org.jspecify.annotations.Nullable Entity self, double range, int max, int below) {
 		AABB box = new AABB(c.x - range, c.y - below, c.z - range, c.x + range, c.y + 640, c.z + range);
 		// a small radar signature shrinks the range at which an entity shows up
-		List<Entity> entities = level.getEntities(self, box, e -> e.isAlive() && radarType(e) >= 0 && e.getRootVehicle() != self
+		List<Entity> entities = level.getEntities(self, box, e -> e.isAlive() && radarType(e) >= 0 && e.getRootVehicle() != self && !de.militarymod.entity.Stealth.invisible(e)
 			&& (e.getX() - c.x) * (e.getX() - c.x) + (e.getZ() - c.z) * (e.getZ() - c.z) <= Math.pow(de.militarymod.entity.Stealth.detectionRange(e, range), 2));
 		// a ship ranks with the vehicles, so a crowd of monsters cannot push it off the screen
 		entities.sort(Comparator.comparingInt((Entity e) -> radarType(e) == TYPE_SHIP ? TYPE_VEHICLE : radarType(e))

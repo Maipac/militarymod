@@ -232,7 +232,7 @@ public final class SatelliteScanner {
 		double half = SIZE / 2.0 * job.scale;
 		AABB area = new AABB(job.centerX - half, job.level.getMinY(), job.centerZ - half, job.centerX + half, job.level.getMaxY() + 600, job.centerZ + half);
 		List<ModNetworking.RadarContact> markers = new ArrayList<>();
-		for (Entity e : job.level.getEntities((Entity) null, area, e -> e.isAlive() && RadarStationBlockEntity.radarType(e) >= 0)) {
+		for (Entity e : job.level.getEntities((Entity) null, area, e -> e.isAlive() && RadarStationBlockEntity.radarType(e) >= 0 && !de.militarymod.entity.Stealth.invisible(e))) {
 			if (markers.size() >= 500) {
 				break;
 			}
