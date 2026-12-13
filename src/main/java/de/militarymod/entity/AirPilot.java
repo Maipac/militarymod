@@ -593,7 +593,7 @@ final class AirPilot {
 	}
 
 	private static boolean isAir(LivingEntity e) {
-		return SamSiteBlockEntity.isAircraft(e) || e instanceof Player p && p.isFallFlying();
+		return !Stealth.invisible(e) && (SamSiteBlockEntity.isAircraft(e) || e instanceof Player p && p.isFallFlying());
 	}
 
 	private static Vec3 aimPoint(LivingEntity e) {

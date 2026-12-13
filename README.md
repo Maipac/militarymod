@@ -213,6 +213,12 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - **Maverick und Zielspeicher**: Die Rakete schaltet auf das Lebewesen oder Fahrzeug auf, das im Fadenkreuz liegt (Kegel von 5 Grad, 24 bis 240 Blöcke, Sichtlinie nötig; ein Rahmen im HUD zeigt die Aufschaltung, Mitglieder deines Teams werden übersprungen). Liegt nichts im Fadenkreuz, nimmt sie das Ziel vom **Zielspeicher** im Inventar (bis 380 Blöcke): Steht dort ein Fahrzeug oder Lebewesen in 10 Blöcken Umkreis, verfolgt sie es, sonst fliegt sie zum gespeicherten Punkt. Im HUD erscheint das gespeicherte Ziel als grüne Raute mit Entfernung. Ohne Speicher und ohne Aufschaltung fliegt sie geradeaus.
 - Raketen, Bomben und Lenkraketen sind am Flugzeug unter den Flügeln zu sehen, solange sie geladen sind; die Läufe der Kanone drehen sich beim Feuern. Stürzt das Flugzeug ab oder wird zerstört, explodiert die Ladung mit.
 
+**B-2 Spirit (Tarnkappenbomber)**
+- Ein Nurflügler, 20 Blöcke breit: fliegt hoch und leise (keine Kondensstreifen, Höchsttempo etwa 108 km/h, träge in den Kurven) und hat **keine Radarsignatur**. Radarstationen, Radarfahrzeuge, die Radare anderer Flugzeuge, SAM-Stellungen, Flugabwehr-Fahrzeuge, Kriegsschiffe und feindliche NPC-Jäger erfassen ihn nie und können ihn nicht aufschalten. Auf dem Satellitenbild und im Radar taucht er nicht auf. Normale Geschosse treffen ihn trotzdem (120 Rumpf, Panzerung 6). Er hat keine Bordwaffen, keine Täuschkörper und landet nicht auf dem Träger; eine Piste braucht er.
+- **Gelenkte Atombombe**: Der Schacht fasst 2 (Laden: den Bomber mit der Bombe rechtsklicken). Mit **V** öffnet sich die **Satellitenansicht**, ein Aufklärungsbild des Gebiets um das Flugzeug (wie vom Satelliten-Terminal, aber ohne Satelliten im Orbit, Sichtweite 1600 Blöcke). Ein Klick auf die Karte wählt das Ziel, der blaue Kreis zeigt die Reichweite der Bombe (3 Blöcke je Block Flughöhe über dem Ziel, höchstens 1500), der rote Kreis den Mindestabstand von 150 Blöcken (Druckwelle). Der rote Knopf wirft ab (zur Sicherheit zweimal klicken, mindestens 60 Blöcke über dem Boden).
+- Nach dem Abwurf folgt die Karte der Bombe: Sie fällt kurz frei, steuert dann mit begrenzter Kurvenrate ins Ziel (bis 2,3 Blöcke je Tick) und explodiert am Boden, im Wasser oder am Ziel. **Ein Klick auf die Karte lenkt sie um**, solange das Ziel in Reichweite bleibt; kurz vor dem Ziel zoomt die Ansicht von selbst ein. Während die Ansicht offen ist, hält das Flugzeug Kurs und Höhe selbst. Die Bombe wird von keiner Luftabwehr verfolgt.
+- Die Explosion ist die gleiche Atomexplosion wie beim ICBM (Krater, Druckwelle, Feuerball, Pilz, Fallout). Die Spielregel `militarymod:nuke_block_damage` (Standard: an) schaltet den Blockschaden für beide aus: Druckwelle, Feuerball und Fallout bleiben, aber es gibt keinen Krater und keine versengte Erde.
+
 **Drohnen**
 - Rechtsklick mit der Drohne startet sie vor dir, und du schaust durch ihre Kamera. Dein Körper steht währenddessen still und schutzlos da: Nimmt er Schaden, bricht die Verbindung ab, die Drohne schwebt dann auf der Stelle.
 - Steuerung: **WASD** fliegen, **Leertaste / Schleichen** hoch und runter, **Sprint** Turbo, **R** zurück in den eigenen Körper (die Drohne schwebt). Ein Rechtsklick auf die Drohne übernimmt sie wieder, Schleichen + Rechtsklick packt sie ein.
@@ -277,6 +283,8 @@ Alle Rezepte des Mods schalten sich wie in Vanilla im Rezeptbuch der Werkbank fr
 - **Aufklärungs-Jeep**: Waffenlauf, Fernrohr, Elektronik, 2 Stahl, Schmelzofen, 2 Eisenbarren
 - **Spionageflugzeug**: 4 Phantommembranen, Radarstation, 2 Elektronik, Kampfjet
 - **Schwerer Bomber**: 5 Eisenblöcke, 2 Kampfjets, Glocke, Stahl
+- **B-2 Spirit**: 4 schwarzer Beton, Elektronik, 2 Stahl, Schwerer Bomber, Spionageflugzeug
+- **Gelenkte Atombombe**: Atomsprengkopf, Riesenbombe, 2 Elektronik, 3 Stahl
 - **A-10 Warthog**: 2 Eisenblöcke, 3 Stahl, 2 Waffenläufe, Kampfjet, Elektronik
 - **Riesenbombe**: 4 Stahl, Eisenblock, 3 TNT, Netherit-Splitter
 - **Brandbombe** (×2): 4 Stahl, Lohenpulver, 3 Feuerkugeln, TNT

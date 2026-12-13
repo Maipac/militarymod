@@ -40,7 +40,7 @@ public final class AirTargeting {
 	}
 
 	public static boolean valid(ServerLevel level, Vec3 site, int mode, double searchRange, @Nullable UUID owner, @Nullable Team team, Entity e) {
-		if (!e.isAlive() || e.isRemoved()) {
+		if (!e.isAlive() || e.isRemoved() || Stealth.invisible(e)) {
 			return false;
 		}
 		Vec3 c = Guidance.center(e);

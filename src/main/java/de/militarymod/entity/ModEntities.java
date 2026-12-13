@@ -54,6 +54,10 @@ public final class ModEntities {
 		EntityType.Builder.of(SpyPlaneEntity::new, MobCategory.MISC).sized(4.0F, 2.0F).eyeHeight(1.6F).clientTrackingRange(16).updateInterval(1).fireImmune());
 	public static final EntityType<HeavyBomberEntity> HEAVY_BOMBER = register("heavy_bomber",
 		EntityType.Builder.of(HeavyBomberEntity::new, MobCategory.MISC).sized(6.0F, 3.0F).eyeHeight(2.4F).clientTrackingRange(24).updateInterval(1).fireImmune());
+	public static final EntityType<StealthBomberEntity> STEALTH_BOMBER = register("stealth_bomber",
+		EntityType.Builder.of(StealthBomberEntity::new, MobCategory.MISC).sized(7.0F, 2.0F).eyeHeight(1.6F).clientTrackingRange(32).updateInterval(1).fireImmune());
+	public static final EntityType<GuidedNukeEntity> GUIDED_NUKE = register("guided_nuke",
+		EntityType.Builder.<GuidedNukeEntity>of(GuidedNukeEntity::new, MobCategory.MISC).noLootTable().sized(0.8F, 0.8F).clientTrackingRange(24).updateInterval(1).fireImmune());
 	public static final EntityType<WarthogEntity> WARTHOG = register("warthog",
 		EntityType.Builder.of(WarthogEntity::new, MobCategory.MISC).sized(4.0F, 2.2F).eyeHeight(1.6F).clientTrackingRange(20).updateInterval(1).fireImmune());
 	public static final EntityType<SamMissile> SAM_MISSILE = register("sam_missile",
@@ -133,6 +137,7 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(SPY_PLANE, SpyPlaneEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(HEAVY_BOMBER, HeavyBomberEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(WARTHOG, WarthogEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(STEALTH_BOMBER, StealthBomberEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(DESTROYER, ShipEntity.createAttributes(ShipEntity.Type.DESTROYER));
 		FabricDefaultAttributeRegistry.register(MISSILE_CRUISER, ShipEntity.createAttributes(ShipEntity.Type.CRUISER));
 		FabricDefaultAttributeRegistry.register(CARRIER_SHIP, ShipEntity.createAttributes(ShipEntity.Type.CARRIER));

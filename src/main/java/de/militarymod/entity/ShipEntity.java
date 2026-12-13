@@ -1445,7 +1445,7 @@ public class ShipEntity extends Mob {
 	/** The same rules as the SAM site: aircraft, flying players and flying monsters, depending on the mode. */
 	private boolean validAirTarget(ServerLevel level, Vec3 site, Entity e) {
 		int mode = aaMode();
-		if (mode == SamSiteBlockEntity.MODE_OFF || !e.isAlive() || e.isRemoved()) {
+		if (mode == SamSiteBlockEntity.MODE_OFF || !e.isAlive() || e.isRemoved() || Stealth.invisible(e)) {
 			return false;
 		}
 		Vec3 c = Guidance.center(e);

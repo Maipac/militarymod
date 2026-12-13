@@ -100,6 +100,9 @@ public final class ModItems {
 
 	public static final Item HEAVY_BOMBER = register("heavy_bomber", p -> new JetItem(() -> de.militarymod.entity.ModEntities.HEAVY_BOMBER, "heavy_bomber", 5, p),
 		new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item STEALTH_BOMBER = register("stealth_bomber", p -> new JetItem(() -> de.militarymod.entity.ModEntities.STEALTH_BOMBER, "stealth_bomber", 6, p),
+		new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item GUIDED_NUKE = register("guided_nuke", p -> new TooltipItem(p, "guided_nuke", 3), new Item.Properties().stacksTo(2).rarity(Rarity.EPIC));
 	public static final Item WARTHOG = register("warthog", p -> new JetItem(() -> de.militarymod.entity.ModEntities.WARTHOG, "warthog", 5, p),
 		new Item.Properties().rarity(Rarity.EPIC));
 	public static final Item GIANT_BOMB = register("giant_bomb", p -> new TooltipItem(p, "giant_bomb", 1), new Item.Properties().stacksTo(8).rarity(Rarity.RARE));

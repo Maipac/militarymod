@@ -227,6 +227,52 @@ public final class ModNetworking {
 		}
 	}
 
+	public static final int STEALTH_SCAN = 0;
+	public static final int STEALTH_DROP = 1;
+	public static final int STEALTH_STEER = 2;
+
+	/**
+	 * Client -> server: the satellite view of the stealth bomber. SCAN asks for a picture of {@code (x, z)} at the scale {@code arg},
+	 * DROP releases a guided nuclear bomb at {@code (x, z)}, STEER points the bomb {@code arg} (its entity id) at {@code (x, z)}.
+	 */
+	public record StealthActionPayload(int action, int x, int z, int arg) implements CustomPacketPayload {
+		public static final Type<StealthActionPayload> TYPE = new Type<>(MilitaryMod.id("stealth_action"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, StealthActionPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, StealthActionPayload::action,
+			ByteBufCodecs.INT, StealthActionPayload::x,
+			ByteBufCodecs.INT, StealthActionPayload::z,
+			ByteBufCodecs.INT, StealthActionPayload::arg,
+			StealthActionPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * Server -> client: where the guided bomb is and where it is going. {@code phase}: 0 = falling away from the bomber,
+	 * 1 = flying to the target, 2 = has gone off (the last message of this bomb).
+	 */
+	public record StealthTrackPayload(int bombId, float x, float y, float z, int targetX, int targetZ, int groundY, int phase) implements CustomPacketPayload {
+		public static final Type<StealthTrackPayload> TYPE = new Type<>(MilitaryMod.id("stealth_track"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, StealthTrackPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, StealthTrackPayload::bombId,
+			ByteBufCodecs.FLOAT, StealthTrackPayload::x,
+			ByteBufCodecs.FLOAT, StealthTrackPayload::y,
+			ByteBufCodecs.FLOAT, StealthTrackPayload::z,
+			ByteBufCodecs.INT, StealthTrackPayload::targetX,
+			ByteBufCodecs.INT, StealthTrackPayload::targetZ,
+			ByteBufCodecs.INT, StealthTrackPayload::groundY,
+			ByteBufCodecs.VAR_INT, StealthTrackPayload::phase,
+			StealthTrackPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	public static final int JET_CANNON = 0;
 	public static final int JET_SECONDARY = 1;
 	public static final int JET_SWITCH = 2;
@@ -577,6 +623,8 @@ public final class ModNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(RadarStorePayload.TYPE, RadarStorePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(DroneLinkPayload.TYPE, DroneLinkPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(DroneInputPayload.TYPE, DroneInputPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(StealthActionPayload.TYPE, StealthActionPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(StealthTrackPayload.TYPE, StealthTrackPayload.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(RadarRequestPayload.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
@@ -663,6 +711,20 @@ public final class ModNetworking {
 			if (context.player().getVehicle() instanceof de.militarymod.entity.FighterJetEntity jet
 				&& (jet instanceof de.militarymod.entity.SpyPlaneEntity || jet instanceof de.militarymod.entity.StrikeJetEntity)) {
 				jet.designate(context.player(), payload.entityId(), payload.point());
+			}
+		});
+		ServerPlayNetworking.registerGlobalReceiver(StealthActionPayload.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			if (payload.action() == STEALTH_STEER) {
+				if (player.level().getEntity(payload.arg()) instanceof de.militarymod.entity.GuidedNukeEntity bomb) {
+					bomb.steer(player, payload.x(), payload.z());
+				}
+			} else if (player.getVehicle() instanceof de.militarymod.entity.StealthBomberEntity bomber) {
+				if (payload.action() == STEALTH_SCAN) {
+					bomber.scan(player, payload.x(), payload.z(), payload.arg());
+				} else if (payload.action() == STEALTH_DROP) {
+					bomber.release(player, payload.x(), payload.z());
+				}
 			}
 		});
 		ServerPlayNetworking.registerGlobalReceiver(TransferTargetPayload.TYPE, (payload, context) ->
