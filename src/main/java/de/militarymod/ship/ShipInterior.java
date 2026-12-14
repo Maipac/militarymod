@@ -43,7 +43,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class ShipInterior {
 	/** The boat that lies in the dock of a new base. */
-	private static final String STARTER_BOAT = "minecraft:oak_boat";
+	private static final String STARTER_BOAT = "militarymod:speedboat";
 
 	/** How close to the hull the player has to be to go in. */
 	public static final double REACH = 8.0;

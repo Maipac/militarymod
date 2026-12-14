@@ -101,6 +101,8 @@ public class MilitaryModClient implements ClientModInitializer {
 			ModelLayerRegistry.registerModelLayer(ShipModel.layer(shipType), () -> ShipModel.createLayer(shipType));
 			EntityRendererRegistry.register(shipType.entity(), ctx -> new ShipRenderer(ctx, shipType));
 		}
+		ModelLayerRegistry.registerModelLayer(SpeedboatModel.LAYER, SpeedboatModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.SPEEDBOAT, SpeedboatRenderer::new);
 		ModelLayerRegistry.registerModelLayer(GunshipModel.LAYER, GunshipModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.GUNSHIP, GunshipRenderer::new);
 		ModelLayerRegistry.registerModelLayer(HelicopterModel.LAYER, HelicopterModel::createLayer);
