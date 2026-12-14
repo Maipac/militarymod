@@ -3,6 +3,7 @@ package de.militarymod.ship;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import de.militarymod.MilitaryMod;
+import de.militarymod.entity.ShipEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -37,18 +38,28 @@ public class ShipInteriors extends SavedData {
 	public static final class Plot {
 		public final int id;
 		public final int type;
+		/** Which layout of the room was built (see {@link ShipInteriorBuilder#layout}); rooms from before layouts were counted are 1. */
+		public int layout;
+		/** The boat that is moored at the dock of the room (entity type, e.g. {@code minecraft:oak_boat}), or null. The boat in the pool is only its picture. */
+		@Nullable String boat;
 		@Nullable UUID ship;
 		@Nullable ResourceKey<Level> dimension;
 		@Nullable Vec3 pos;
 		float yaw;
 
-		Plot(int id, int type, Optional<UUID> ship, Optional<ResourceKey<Level>> dimension, Optional<Vec3> pos, float yaw) {
+		Plot(int id, int type, int layout, Optional<String> boat, Optional<UUID> ship, Optional<ResourceKey<Level>> dimension, Optional<Vec3> pos, float yaw) {
 			this.id = id;
 			this.type = type;
+			this.layout = layout;
+			this.boat = boat.orElse(null);
 			this.ship = ship.orElse(null);
 			this.dimension = dimension.orElse(null);
 			this.pos = pos.orElse(null);
 			this.yaw = yaw;
+		}
+
+		public @Nullable String boat() {
+			return boat;
 		}
 
 		public @Nullable UUID ship() {
@@ -71,6 +82,8 @@ public class ShipInteriors extends SavedData {
 		static final Codec<Plot> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.fieldOf("id").forGetter(p -> p.id),
 			Codec.INT.fieldOf("type").forGetter(p -> p.type),
+			Codec.INT.optionalFieldOf("layout", 1).forGetter(p -> p.layout),
+			Codec.STRING.optionalFieldOf("boat").forGetter(p -> Optional.ofNullable(p.boat)),
 			UUIDUtil.CODEC.optionalFieldOf("ship").forGetter(p -> Optional.ofNullable(p.ship)),
 			Level.RESOURCE_KEY_CODEC.optionalFieldOf("dimension").forGetter(p -> Optional.ofNullable(p.dimension)),
 			Vec3.CODEC.optionalFieldOf("pos").forGetter(p -> Optional.ofNullable(p.pos)),
@@ -144,11 +157,25 @@ public class ShipInteriors extends SavedData {
 		while (plot(free) != null) {
 			free++;
 		}
-		Plot plot = new Plot(free, type, Optional.of(ship), Optional.empty(), Optional.empty(), 0.0F);
+		Plot plot = new Plot(free, type, ShipInteriorBuilder.layout(ShipEntity.Type.values()[type]), Optional.empty(), Optional.of(ship), Optional.empty(), Optional.empty(), 0.0F);
 		plots.add(plot);
 		next = Math.max(next, free + 1);
 		this.setDirty();
 		return plot;
+	}
+
+	/** A boat is moored at the dock (its entity type), or none. */
+	public void setBoat(Plot plot, @Nullable String boat) {
+		if (!java.util.Objects.equals(plot.boat, boat)) {
+			plot.boat = boat;
+			this.setDirty();
+		}
+	}
+
+	/** The room was rebuilt in another layout. */
+	public void setLayout(Plot plot, int layout) {
+		plot.layout = layout;
+		this.setDirty();
 	}
 
 	public void release(int id) {
