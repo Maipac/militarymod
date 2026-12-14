@@ -136,6 +136,9 @@ public final class ModItems {
 	public static final Item RECON_JEEP = register("recon_jeep",
 		p -> new ConvoyItem(p, () -> de.militarymod.entity.ModEntities.RECON_JEEP, "recon_jeep"), new Item.Properties().rarity(Rarity.RARE));
 
+	/** A small, fast motor boat for two (and the boat of the dock of the aircraft carrier). */
+	public static final Item SPEEDBOAT = register("speedboat", SpeedboatItem::new, new Item.Properties().rarity(Rarity.RARE));
+
 	public static final ResourceKey<CreativeModeTab> TAB_KEY = ResourceKey.create(Registries.CREATIVE_MODE_TAB, MilitaryMod.id("arsenal"));
 
 	private ModItems() {}

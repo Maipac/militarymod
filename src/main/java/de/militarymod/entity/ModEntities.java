@@ -78,6 +78,9 @@ public final class ModEntities {
 	/** The boxes that make up a ship's hull, see {@link ShipPart}. */
 	public static final EntityType<ShipPart> SHIP_PART = register("ship_part",
 		EntityType.Builder.<ShipPart>of(ShipPart::new, MobCategory.MISC).noSave().noSummon().noLootTable().sized(1.0F, 1.0F).clientTrackingRange(24).updateInterval(20).fireImmune());
+	/** The small fast boat for two: see {@link SpeedboatEntity}. */
+	public static final EntityType<SpeedboatEntity> SPEEDBOAT = register("speedboat",
+		EntityType.Builder.<SpeedboatEntity>of(SpeedboatEntity::new, MobCategory.MISC).sized(1.5F, 0.6F).eyeHeight(0.5F).clientTrackingRange(10).updateInterval(1));
 	public static final EntityType<ArtilleryPieceEntity> MORTAR = register("mortar",
 		EntityType.Builder.of(ArtilleryPieceEntity::new, MobCategory.MISC).sized(1.1F, 1.3F).eyeHeight(1.0F).clientTrackingRange(10).updateInterval(2));
 	public static final EntityType<ArtilleryPieceEntity> HOWITZER = register("howitzer",

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "I": "minecraft:iron_ingot",
+    "E": "militarymod:electronics"
+  },
+  "pattern": [
+    "S S",
+    "SSS",
+    "IEI"
+  ],
+  "result": {
+    "id": "militarymod:speedboat",
+    "count": 1
+  }
+}

@@ -101,6 +101,8 @@ public class MilitaryModClient implements ClientModInitializer {
 			ModelLayerRegistry.registerModelLayer(ShipModel.layer(shipType), () -> ShipModel.createLayer(shipType));
 			EntityRendererRegistry.register(shipType.entity(), ctx -> new ShipRenderer(ctx, shipType));
 		}
+		ModelLayerRegistry.registerModelLayer(SpeedboatModel.LAYER, SpeedboatModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.SPEEDBOAT, SpeedboatRenderer::new);
 		ModelLayerRegistry.registerModelLayer(GunshipModel.LAYER, GunshipModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.GUNSHIP, GunshipRenderer::new);
 		ModelLayerRegistry.registerModelLayer(HelicopterModel.LAYER, HelicopterModel::createLayer);
@@ -337,9 +339,13 @@ public class MilitaryModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(StealthStrikeScreen::tickState);
 		ClientTickEvents.END_CLIENT_TICK.register(StrikeRadar::tick);
 
-		// G on foot: into the room below the deck of the ship next to you, and out of it again.
+		// G on foot (or in a small boat): into the room below the deck of the ship next to you, and out of it again.
+		// In the boat it moors it at the dock of the carrier, and in the boat of the dock it puts it out to sea.
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
-			if (client.player == null || client.player.getVehicle() != null || client.gui.screen() != null) {
+			if (client.player == null || client.gui.screen() != null) {
+				return;
+			}
+			if (client.player.getVehicle() != null && !(client.player.getVehicle() instanceof net.minecraft.world.entity.vehicle.boat.AbstractBoat)) {
 				return;
 			}
 			while (gunshipSeatKey.consumeClick()) {
