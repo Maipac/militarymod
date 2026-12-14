@@ -7,9 +7,11 @@ import de.militarymod.block.ModBlocks;
 import de.militarymod.item.AmmoHelper;
 import de.militarymod.item.ModItems;
 import de.militarymod.network.ModNetworking;
+import de.militarymod.structure.BaseLayout;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -115,6 +117,10 @@ public class FighterJetEntity extends Mob {
 	private @Nullable Vec3 strip;
 	private float stripYaw;
 	private float stripHalf = 8.0F;
+	/** The big military base this aircraft belongs to (its origin, direction and parking place), or no stall (-1). */
+	private @Nullable BlockPos baseOrigin;
+	private Direction baseFacing = Direction.NORTH;
+	private int baseStall = -1;
 
 	public FighterJetEntity(EntityType<? extends FighterJetEntity> type, Level level) {
 		super(type, level);
@@ -332,6 +338,50 @@ public class FighterJetEntity extends Mob {
 		this.stripHalf = (float) half;
 	}
 
+	/**
+	 * Gives the aircraft a parking place in the big military base: its runway becomes the landing strip, its pilot rolls out of
+	 * the hangar by himself and backs in again after a flight. Call it after {@link #seatPilot} (that one sets another home).
+	 */
+	public void assignToBase(BlockPos origin, Direction facing, BaseLayout.Stall stall) {
+		this.baseOrigin = origin;
+		this.baseFacing = facing;
+		this.baseStall = stall.index();
+		Vec3 centre = BaseLayout.world(origin, facing, 0, BaseLayout.LANE_MID);
+		this.home = centre;
+		this.homeYaw = facing.toYRot();
+		setStrip(BaseLayout.world(origin, facing, 0, BaseLayout.RUNWAY_MID), facing.toYRot(), BaseLayout.LANDING_HALF);
+	}
+
+	int baseStall() {
+		return baseStall;
+	}
+
+	@Nullable BlockPos baseOrigin() {
+		return baseOrigin;
+	}
+
+	Direction baseFacing() {
+		return baseFacing;
+	}
+
+	/** Ticks the pilot waits after an alarm before he rolls out: the aircraft of a base leave one after the other. */
+	int baseDelay() {
+		BaseLayout.Stall stall = BaseLayout.stall(baseStall);
+		return stall == null ? 0 : stall.delay();
+	}
+
+	/** Sounds the alarm for the pilot: he rolls out and flies (about 30 s without a foe in sight, longer with {@code ticks}). */
+	public boolean raiseAlarm(int ticks) {
+		if (aiPilot() == null) {
+			return false;
+		}
+		if (brain == null) {
+			brain = new AirPilot(this);
+		}
+		brain.alarm(ticks);
+		return true;
+	}
+
 	/** Seats a soldier as the pilot; the spot where the aircraft stands now becomes its home. Returns false if the cockpit is taken. */
 	public boolean seatPilot(SoldierEntity soldier) {
 		if (!this.getPassengers().isEmpty() || !this.isAlive()) {
@@ -547,12 +597,32 @@ public class FighterJetEntity extends Mob {
 			this.setXRot(aiPitch);
 			brain.think(level, crew);
 			this.throttle = brain.throttle();
+			Vec3 backGoal = brain.reverseGoal();
+			if (backGoal != null) {
+				this.speed = 0.0;
+				this.setYRot(Mth.approachDegrees(this.getYRot(), brain.yaw(), 2.0F));
+				creep(backGoal, 0.12);
+				aiPitch = 0.0F;
+				return;
+			}
 			flightStep(brain.yaw(), brain.pitch(), brain.brake(), true);
 			aiPitch = this.getXRot();
 			this.setYRot(Mth.wrapDegrees(this.getYRot()));
 			return;
 		}
 		super.travel(input);
+	}
+
+	/** Rolls the aircraft slowly to {@code goal} on the ground without turning it: backing into a stall, or a pilot's pushback. */
+	private void creep(Vec3 goal, double step) {
+		double dx = goal.x - this.getX();
+		double dz = goal.z - this.getZ();
+		double len = Math.hypot(dx, dz);
+		double k = len > step ? step / len : 1.0;
+		Vec3 motion = new Vec3(dx * k, -0.08, dz * k);
+		this.move(MoverType.SELF, motion);
+		this.setDeltaMovement(Vec3.ZERO);
+		this.resetFallDistance();
 	}
 
 	/**
@@ -564,6 +634,16 @@ public class FighterJetEntity extends Mob {
 	protected void flightStep(float wantedYaw, float wantedPitch, boolean brake, boolean serverFlown) {
 		boolean ground = this.onGround();
 		float rate = (float) (ground ? 3.0 : 2.0 + 3.0 * Math.min(1.0, speed / 1.2)) * agility();
+		if (ground && brake && !serverFlown && speed < 0.06 && throttle < 0.05F) {
+			// standing on the ground with the brake held (S): roll slowly backwards, to back out of or into a hangar
+			Vec3 back = Vec3.directionFromRotation(0.0F, this.getYRot()).scale(-0.1);
+			speed = 0.0;
+			this.setDeltaMovement(back.x, -0.08, back.z);
+			this.move(MoverType.SELF, this.getDeltaMovement());
+			this.setDeltaMovement(Vec3.ZERO);
+			this.resetFallDistance();
+			return;
+		}
 		float yaw = this.getYRot();
 		float dYaw = Mth.clamp(Mth.wrapDegrees(wantedYaw - yaw), -rate, rate);
 		if (ground && speed < 0.05) {
@@ -979,6 +1059,11 @@ public class FighterJetEntity extends Mob {
 			output.store("Home", Vec3.CODEC, home);
 			output.putFloat("HomeYaw", homeYaw);
 		}
+		if (baseStall >= 0 && baseOrigin != null) {
+			output.putLong("BaseOrigin", baseOrigin.asLong());
+			output.putInt("BaseFacing", baseFacing.get2DDataValue());
+			output.putInt("BaseStall", baseStall);
+		}
 		if (strip != null) {
 			output.store("Strip", Vec3.CODEC, strip);
 			output.putFloat("StripYaw", stripYaw);
@@ -997,6 +1082,9 @@ public class FighterJetEntity extends Mob {
 		strip = input.read("Strip", Vec3.CODEC).orElse(null);
 		stripYaw = input.getFloatOr("StripYaw", homeYaw);
 		stripHalf = input.getFloatOr("StripHalf", 8.0F);
+		baseStall = input.getIntOr("BaseStall", -1);
+		baseOrigin = baseStall >= 0 ? BlockPos.of(input.getLongOr("BaseOrigin", 0L)) : null;
+		baseFacing = Direction.from2DDataValue(input.getIntOr("BaseFacing", 0));
 	}
 
 	@Override

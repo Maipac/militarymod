@@ -1,6 +1,7 @@
 package de.militarymod.entity;
 
 import de.militarymod.block.SamSiteBlockEntity;
+import de.militarymod.structure.BaseLayout;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -35,7 +36,7 @@ import org.jspecify.annotations.Nullable;
  * Foes are those of the ground troops, except plain monsters. A damaged aircraft breaks off and lands.
  */
 final class AirPilot {
-	private enum Phase { PARKED, TAKEOFF, FLIGHT, APPROACH, ROLLOUT }
+	private enum Phase { PARKED, TAXI, TAKEOFF, FLIGHT, APPROACH, ROLLOUT, REVERSE }
 
 	private enum Task { STAY, ROUTE, ORBIT, ASSAULT, LAND }
 
@@ -43,6 +44,11 @@ final class AirPilot {
 	private static final double DETECT = 170.0;
 	/** A garrison pilot scrambles when a foe comes this close to the base. */
 	private static final double ALERT = 135.0;
+	/** The pilots of the big base look out further, because the base is 200 blocks long. */
+	private static final double ALERT_BASE = 190.0;
+	/** Speed of a rolling aircraft (blocks per tick) and how close a waypoint has to be reached. */
+	private static final double TAXI_SPEED = 0.26;
+	private static final double TAXI_REACH = 3.0;
 	/** ... and does not chase further than this from the base. */
 	private static final double LEASH = 250.0;
 	private static final double ORBIT_RADIUS = 80.0;
@@ -51,6 +57,8 @@ final class AirPilot {
 	private static final float GLIDE_DEG = 4.9F;
 	/** The approach starts this far in front of the touchdown point. */
 	private static final double APPROACH_START = 250.0;
+	/** The pilots of the big base come in on a shorter final: aircraft only fly where players keep the world simulated. */
+	private static final double APPROACH_START_BASE = 110.0;
 	private static final int TELL_INTERVAL = 240;
 
 	private final FighterJetEntity jet;
@@ -95,8 +103,21 @@ final class AirPilot {
 	private int airTicks;
 	private int groundTicks;
 	private int takeoffBlockedUntil;
+	// rolling on the ground (the big base): route, where in it, and the way back into the stall
+	private BaseLayout.@Nullable Taxi taxi;
+	private int taxiIdx;
+	private boolean taxiOut;
+	private int scrambleAt;
+	private int taxiBlocked;
+	private @Nullable Vec3 stuckPos;
+	private int stuckTicks;
+	private int returnRetryAt;
+	private @Nullable Vec3 reverseGoal;
+	private float reverseYaw;
 	private int landingBlockedUntil;
 	private boolean approachChosen;
+	/** The pilots of the big base first fly out to a point beyond the final approach fix, so that they come back on the course. */
+	private boolean outerDone;
 	private float approachYaw;
 	private Vec3 touchdown = Vec3.ZERO;
 	private int lastTell = -TELL_INTERVAL;
@@ -120,6 +141,19 @@ final class AirPilot {
 
 	boolean brake() {
 		return brake;
+	}
+
+	/** While backing into a stall: the point the aircraft is rolled to (it creeps there tail first). */
+	@Nullable Vec3 reverseGoal() {
+		return phase == Phase.REVERSE ? reverseGoal : null;
+	}
+
+	/** An alarm: the pilot rolls out (after his turn in the queue) and flies for {@code ticks}. */
+	void alarm(int ticks) {
+		if (tick >= alertUntil) {
+			scrambleAt = tick + jet.baseDelay();
+		}
+		alertUntil = Math.max(alertUntil, tick + ticks);
 	}
 
 	/** One line for logs and the status display: phase, task and what it is shooting at. */
@@ -179,6 +213,8 @@ final class AirPilot {
 		brake = false;
 		switch (phase) {
 			case PARKED -> parked(level, pilot);
+			case TAXI -> taxi(level, pilot);
+			case REVERSE -> reverse(level, pilot);
 			case TAKEOFF -> takeoff(level);
 			case FLIGHT -> flight(level, pilot);
 			case APPROACH -> approach(level, pilot);
@@ -217,8 +253,8 @@ final class AirPilot {
 			}
 			case GUARD -> {
 				if (pilot.isGarrison()) {
-					if (tick % 15 == 0 && threatNear(level, pilot, home, ALERT)) {
-						alertUntil = tick + 600;
+					if (tick % 15 == 0 && threatNear(level, pilot, home, jet.baseStall() >= 0 ? ALERT_BASE : ALERT)) {
+						alarm(600);
 					}
 					if (tick < alertUntil) {
 						wanted = Task.ORBIT;
@@ -258,6 +294,11 @@ final class AirPilot {
 		if (wanted != task) {
 			if (wanted == Task.LAND) {
 				approachChosen = false;
+				outerDone = false;
+				if (jet.baseStall() >= 0) {
+					// the aircraft of a base land one after the other
+					landingBlockedUntil = tick + jet.baseDelay() * 2;
+				}
 				target = null;
 			}
 			if (wanted != Task.ASSAULT) {
@@ -279,6 +320,29 @@ final class AirPilot {
 	private void parked(ServerLevel level, SoldierEntity pilot) {
 		yaw = jet.getYRot();
 		brake = true;
+		BaseLayout.Stall stall = jet.baseStall() >= 0 ? BaseLayout.stall(jet.baseStall()) : null;
+		if (stall != null && jet.baseOrigin() != null) {
+			boolean inStall = atStall(stall);
+			if (task == Task.STAY || task == Task.LAND) {
+				// back from a flight: roll to the stall and back in
+				if (!inStall && groundTicks > 40 && tick >= returnRetryAt) {
+					BaseLayout.Taxi way = BaseLayout.routeIn(jet.baseOrigin(), jet.baseFacing(), stall, jet.position(), jet.getYRot());
+					if (way != null) {
+						startTaxi(way, false);
+						return;
+					}
+					returnRetryAt = tick + 600;
+				}
+				return;
+			}
+			if (inStall) {
+				if (tick >= scrambleAt && tick >= takeoffBlockedUntil) {
+					tell(level, pilot, "pilot_takeoff");
+					startTaxi(BaseLayout.routeOut(jet.baseOrigin(), jet.baseFacing(), stall), true);
+				}
+				return;
+			}
+		}
 		if (task == Task.STAY || task == Task.LAND || tick < takeoffBlockedUntil) {
 			return;
 		}
@@ -336,6 +400,97 @@ final class AirPilot {
 				phase = Phase.FLIGHT;
 			}
 		}
+	}
+
+	private boolean atStall(BaseLayout.Stall stall) {
+		Vec3 spot = BaseLayout.stallPos(jet.baseOrigin(), jet.baseFacing(), stall);
+		return flatDistance(jet.position(), spot) < 3.0;
+	}
+
+	private void startTaxi(BaseLayout.Taxi route, boolean out) {
+		taxi = route;
+		taxiIdx = 0;
+		taxiOut = out;
+		taxiBlocked = 0;
+		stuckPos = jet.position();
+		stuckTicks = 0;
+		phase = Phase.TAXI;
+	}
+
+	/** Follows the waypoints: out of the hangar and onto the runway (then take-off), or from the runway towards the stall (then back in). */
+	private void taxi(ServerLevel level, SoldierEntity pilot) {
+		BaseLayout.Taxi route = taxi;
+		if (route == null || route.route().isEmpty() || !jet.onGround()) {
+			phase = Phase.PARKED;
+			return;
+		}
+		Vec3 pos = jet.position();
+		int last = route.route().size() - 1;
+		while (taxiIdx < last && flatDistance(pos, route.route().get(taxiIdx)) < TAXI_REACH) {
+			taxiIdx++;
+		}
+		Vec3 wp = route.route().get(taxiIdx);
+		double d = flatDistance(pos, wp);
+		if (taxiIdx == last && d < (taxiOut ? 4.0 : 2.5)) {
+			if (taxiOut) {
+				takeoffYaw = route.yaw();
+				takeoffTicks = 0;
+				phase = Phase.TAKEOFF;
+			} else {
+				reverseGoal = route.reverseGoal();
+				reverseYaw = route.yaw();
+				phase = Phase.REVERSE;
+			}
+			return;
+		}
+		yaw = yawTo(pos, wp);
+		double error = Math.abs(Mth.wrapDegrees(yaw - jet.getYRot()));
+		throttle = (float) Mth.clamp(TAXI_SPEED / jet.maxSpeed(), 0.04, 0.4) * (error > 35.0 ? 0.6F : 1.0F);
+		// another aircraft right ahead: wait (but not for ever: a parked wreck must not block the base)
+		if (taxiBlocked < 160 && aircraftAhead(level)) {
+			taxiBlocked++;
+			throttle = 0.0F;
+			brake = true;
+		} else if (taxiBlocked > 0 && taxiBlocked < 160) {
+			taxiBlocked = 0;
+		}
+		// not getting anywhere: give up where it stands
+		if (++stuckTicks >= 100) {
+			if (stuckPos != null && flatDistance(pos, stuckPos) < 0.8 && taxiBlocked == 0) {
+				phase = Phase.PARKED;
+				taxi = null;
+				takeoffBlockedUntil = tick + 400;
+				returnRetryAt = tick + 400;
+				tell(level, pilot, "pilot_no_runway");
+			}
+			stuckPos = pos;
+			stuckTicks = 0;
+		}
+	}
+
+	private boolean aircraftAhead(ServerLevel level) {
+		Vec3 look = Vec3.directionFromRotation(0.0F, jet.getYRot());
+		Vec3 c = jet.position().add(look.scale(6.5));
+		AABB box = new AABB(c.x - 2.5, jet.getY() - 0.5, c.z - 2.5, c.x + 2.5, jet.getY() + 3.0, c.z + 2.5);
+		return !level.getEntitiesOfClass(FighterJetEntity.class, box, e -> e != jet).isEmpty();
+	}
+
+	/** Backs into the stall, tail first, nose out. */
+	private void reverse(ServerLevel level, SoldierEntity pilot) {
+		yaw = reverseYaw;
+		throttle = 0.0F;
+		brake = true;
+		if (reverseGoal == null || flatDistance(jet.position(), reverseGoal) < 0.35) {
+			phase = Phase.PARKED;
+			task = Task.STAY;
+			taxi = null;
+			reverseGoal = null;
+			tell(level, pilot, "pilot_landed");
+		}
+	}
+
+	private static double flatDistance(Vec3 a, Vec3 b) {
+		return Math.hypot(a.x - b.x, a.z - b.z);
 	}
 
 	private void rollout(ServerLevel level, SoldierEntity pilot) {
@@ -659,7 +814,7 @@ final class AirPilot {
 		if (!level.getFluidState(below).isEmpty() || !level.getFluidState(below.below()).isEmpty()) {
 			return false;
 		}
-		for (int d = 0; d <= APPROACH_START + 40; d += d < 40 ? 4 : 10) {
+		for (int d = 0; d <= approachStart() + 40; d += d < 40 ? 4 : 10) {
 			for (int off : new int[] {-4, 0, 4}) {
 				double x = t.x - dir.x * d + side.x * off;
 				double z = t.z - dir.z * d + side.z * off;
@@ -687,9 +842,10 @@ final class AirPilot {
 			}
 			float forward = jet.stripYaw();
 			boolean ok = false;
-			// the nearer end first
-			float[] order = pos.distanceToSqr(touchdownFor(forward).subtract(Vec3.directionFromRotation(0.0F, forward).scale(APPROACH_START)))
-				<= pos.distanceToSqr(touchdownFor(forward + 180.0F).add(Vec3.directionFromRotation(0.0F, forward).scale(APPROACH_START)))
+			// the nearer end first; the pilots of the big base always come in from the +f end and roll out towards the apron
+			float[] order = jet.baseStall() >= 0 ? new float[] {forward + 180.0F, forward}
+				: pos.distanceToSqr(touchdownFor(forward).subtract(Vec3.directionFromRotation(0.0F, forward).scale(approachStart())))
+				<= pos.distanceToSqr(touchdownFor(forward + 180.0F).add(Vec3.directionFromRotation(0.0F, forward).scale(approachStart())))
 				? new float[] {forward, forward + 180.0F} : new float[] {forward + 180.0F, forward};
 			for (float heading : order) {
 				Vec3 t = touchdownFor(heading);
@@ -709,14 +865,28 @@ final class AirPilot {
 			}
 		}
 		Vec3 dir = Vec3.directionFromRotation(0.0F, approachYaw);
-		Vec3 fix = touchdown.subtract(dir.scale(APPROACH_START));
-		double fixAlt = touchdown.y + 1.4 + APPROACH_START * GLIDE + 6.0;
+		Vec3 fix = touchdown.subtract(dir.scale(approachStart()));
+		double fixAlt = touchdown.y + 1.4 + approachStart() * GLIDE + 6.0;
+		if (jet.baseStall() >= 0 && !outerDone) {
+			Vec3 outer = fix.subtract(dir.scale(50.0));
+			steerTo(outer, fixAlt + 8.0);
+			// well above the glide path: come down steeply (the pilots of the base circle high, and the final is short)
+			pitch = (float) Mth.clamp(-(fixAlt + 8.0 - pos.y) * 0.6, -18.0, 22.0);
+			throttle = pos.y - fixAlt > 22.0 ? 0.3F : 0.6F;
+			if (Math.hypot(outer.x - pos.x, outer.z - pos.z) < 45.0) {
+				outerDone = true;
+			}
+			return;
+		}
 		double toFix = Math.hypot(fix.x - pos.x, fix.z - pos.z);
 		if (toFix < 70.0) {
 			phase = Phase.APPROACH;
 			return;
 		}
 		steerTo(fix, fixAlt);
+		if (jet.baseStall() >= 0) {
+			pitch = (float) Mth.clamp(-(fixAlt - pos.y) * 0.6, -18.0, 22.0);
+		}
 		throttle = pos.y - fixAlt > 15.0 ? 0.3F : 0.6F;
 	}
 
@@ -738,7 +908,7 @@ final class AirPilot {
 		yaw = along > -25.0 ? approachYaw : yawTo(pos, aim);
 		// vertical: hold the glide path (never pull up hard: the aircraft is slow)
 		double err = glideAlt - pos.y;
-		pitch = (float) Mth.clamp(GLIDE_DEG - err * 0.5, -6.0, 22.0);
+		pitch = (float) Mth.clamp(GLIDE_DEG - err * (jet.baseStall() >= 0 ? 1.0 : 0.5), -6.0, 22.0);
 		double wanted = jet.stallSpeed() * 1.5;
 		throttle = (float) Mth.clamp(wanted / jet.maxSpeed() + (wanted - jet.speed()) * 1.4, 0.0, 1.0);
 		if (agl < 6.0 && along > -30.0) {
@@ -755,12 +925,17 @@ final class AirPilot {
 		boolean overshot = along > 70.0;
 		if (offline || low || overshot) {
 			approachChosen = false;
+			outerDone = false;
 			landingBlockedUntil = tick + 80;
 			phase = Phase.FLIGHT;
 		}
 	}
 
 	// ------------------------------------------------------------------ helpers
+
+	private double approachStart() {
+		return jet.baseStall() >= 0 ? APPROACH_START_BASE : APPROACH_START;
+	}
 
 	private static double groundAt(ServerLevel level, double x, double z) {
 		int bx = Mth.floor(x);
