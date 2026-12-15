@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "minecraft:black_concrete",
+    "R": "militarymod:radar_station",
+    "S": "militarymod:steel_ingot",
+    "J": "militarymod:fighter_jet",
+    "E": "militarymod:electronics"
+  },
+  "pattern": [
+    "BRB",
+    "SJS",
+    "EEE"
+  ],
+  "result": {
+    "id": "militarymod:raptor",
+    "count": 1
+  }
+}

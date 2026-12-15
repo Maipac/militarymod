@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "E": "militarymod:electronics",
+    "T": "minecraft:tnt"
+  },
+  "pattern": [
+    " S ",
+    "SES",
+    "ETE"
+  ],
+  "result": {
+    "id": "militarymod:aim_120",
+    "count": 2
+  }
+}

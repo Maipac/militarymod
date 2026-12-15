@@ -1028,7 +1028,8 @@ public final class BaseBuilder {
 					continue;
 				}
 				if (mob instanceof FighterJetEntity jet && BaseLayout.isJet(stall.kind())) {
-					jet.setStores(stall.kind() == BaseLayout.Kind.WARTHOG ? 6 : 4, 2);
+					// the Raptor carries air-to-air missiles: six radar-guided ones and two heat seekers
+					jet.setStores(stall.kind() == BaseLayout.Kind.WARTHOG || stall.kind() == BaseLayout.Kind.RAPTOR ? 6 : 4, 2);
 					if (stall.pilot()) {
 						SoldierEntity pilot = spawn(ModEntities.SOLDIER, stall.f(), 0, stall.r(), stallYaw);
 						if (pilot != null) {

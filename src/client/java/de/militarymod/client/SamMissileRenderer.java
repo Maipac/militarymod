@@ -36,6 +36,7 @@ public class SamMissileRenderer extends EntityRenderer<SamMissile, MissileRender
 		super.extractRenderState(entity, state, partialTicks);
 		state.yRot = entity.getYRot(partialTicks);
 		state.xRot = entity.getXRot(partialTicks);
+		state.slim = entity.kind() != SamMissile.Kind.SAM;
 	}
 
 	@Override
@@ -43,7 +44,8 @@ public class SamMissileRenderer extends EntityRenderer<SamMissile, MissileRender
 		poseStack.pushPose();
 		poseStack.rotateDegrees(Axis.YP, state.yRot);
 		poseStack.rotateDegrees(Axis.XP, 90.0F - state.xRot);
-		poseStack.scale(0.5F, 0.62F, 0.5F);
+		float girth = state.slim ? 0.3F : 0.5F;
+		poseStack.scale(girth, state.slim ? 0.42F : 0.62F, girth);
 		collector.submitModel(this.model, state, poseStack, TEXTURE, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
 		poseStack.popPose();
 		super.submit(state, poseStack, collector, camera);

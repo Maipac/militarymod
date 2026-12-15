@@ -960,6 +960,16 @@ public class FighterJetEntity extends Mob {
 		return false;
 	}
 
+	/** AI pilot: fires a guided air-to-air missile at an aircraft in front of the nose, once the seeker has a lock (only the air superiority fighter has them). */
+	public boolean aiAirMissile(ServerLevel level, SoldierEntity pilot, LivingEntity target) {
+		return false;
+	}
+
+	/** Air-to-air missiles left for an AI pilot. */
+	public int aiAirMissilesLeft() {
+		return 0;
+	}
+
 	/** AI pilot: releases decoy flares when a missile is homing in. */
 	public void aiFlares(ServerLevel level) {
 		if (flareCooldown <= 0) {

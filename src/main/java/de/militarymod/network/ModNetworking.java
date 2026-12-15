@@ -550,11 +550,32 @@ public final class ModNetworking {
 		}
 	}
 
-	/** Server -> client: a SAM site has locked on to the aircraft the player sits in (repeated while it holds the lock). */
-	public record SamLockPayload(BlockPos site) implements CustomPacketPayload {
+	/** Server -> client: a SAM site (or, with {@code air}, an enemy fighter) has locked on to the aircraft the player sits in (repeated while it holds the lock). */
+	public record SamLockPayload(BlockPos site, boolean air) implements CustomPacketPayload {
 		public static final Type<SamLockPayload> TYPE = new Type<>(MilitaryMod.id("sam_lock"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, SamLockPayload> CODEC = StreamCodec.composite(
-			BlockPos.STREAM_CODEC, SamLockPayload::site, SamLockPayload::new);
+			BlockPos.STREAM_CODEC, SamLockPayload::site,
+			ByteBufCodecs.BOOL, SamLockPayload::air,
+			SamLockPayload::new);
+
+		/** A SAM site (or a ship, or an air-defence vehicle) has the lock. */
+		public SamLockPayload(BlockPos site) {
+			this(site, false);
+		}
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Server -> client: the hostile aircraft a Raptor's radar picks up (entity ids), for the contact markers on its display. */
+	public record RaptorRadarPayload(int jetId, java.util.List<Integer> contacts) implements CustomPacketPayload {
+		public static final Type<RaptorRadarPayload> TYPE = new Type<>(MilitaryMod.id("raptor_radar"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, RaptorRadarPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, RaptorRadarPayload::jetId,
+			ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64)), RaptorRadarPayload::contacts,
+			RaptorRadarPayload::new);
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {
@@ -623,6 +644,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(StrikeRadarPayload.TYPE, StrikeRadarPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(StrikeFirePayload.TYPE, StrikeFirePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SamLockPayload.TYPE, SamLockPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(RaptorRadarPayload.TYPE, RaptorRadarPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CarrierApproachPayload.TYPE, CarrierApproachPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SpyDesignatePayload.TYPE, SpyDesignatePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(TransferTargetPayload.TYPE, TransferTargetPayload.CODEC);

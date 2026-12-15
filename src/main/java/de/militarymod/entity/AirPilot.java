@@ -665,6 +665,12 @@ final class AirPilot {
 			yaw = yawTo(pos, lead);
 			pitch = pitchDownTo(pos, lead);
 			throttle = dist > 110.0 ? 1.0F : dist < 30.0 ? 0.7F : 0.9F;
+			// a fighter with air-to-air missiles tracks the target and fires once the lock is solid; it holds its distance for that
+			// (a seeker cannot lock on at close range) and closes in only when it is out of missiles
+			if (ent != null && jet.aiAirMissilesLeft() > 0) {
+				throttle = dist > 150.0 ? 1.0F : dist < 45.0 ? 0.45F : (float) (0.45 + 0.55 * (dist - 45.0) / 105.0);
+				jet.aiAirMissile(level, pilot, ent);
+			}
 			if (dist < 110.0 && angle < 4.5) {
 				cannon(level, pilot);
 			}
