@@ -1,0 +1,112 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "militarymod:block/long_radar_cabin",
+    "cabin": "militarymod:block/long_radar_cabin",
+    "base": "militarymod:block/long_radar_base",
+    "mast": "militarymod:block/long_radar_mast",
+    "platform": "militarymod:block/long_radar_platform",
+    "dish": "militarymod:block/long_radar_dish",
+    "dish_inner": "militarymod:block/long_radar_dish_inner",
+    "dish_rim": "militarymod:block/long_radar_dish_rim",
+    "horn": "militarymod:block/long_radar_horn"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        2,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#base"
+        },
+        "south": {
+          "texture": "#base"
+        },
+        "east": {
+          "texture": "#base"
+        },
+        "west": {
+          "texture": "#base"
+        },
+        "up": {
+          "texture": "#base"
+        },
+        "down": {
+          "texture": "#base"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        2,
+        2
+      ],
+      "to": [
+        14,
+        14,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cabin"
+        },
+        "south": {
+          "texture": "#cabin"
+        },
+        "east": {
+          "texture": "#cabin"
+        },
+        "west": {
+          "texture": "#cabin"
+        },
+        "up": {
+          "texture": "#cabin"
+        },
+        "down": {
+          "texture": "#cabin"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        14,
+        1
+      ],
+      "to": [
+        15,
+        16,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#base"
+        },
+        "south": {
+          "texture": "#base"
+        },
+        "east": {
+          "texture": "#base"
+        },
+        "west": {
+          "texture": "#base"
+        },
+        "up": {
+          "texture": "#base"
+        },
+        "down": {
+          "texture": "#base"
+        }
+      }
+    }
+  ]
+}

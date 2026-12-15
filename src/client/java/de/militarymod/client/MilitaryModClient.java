@@ -94,6 +94,8 @@ public class MilitaryModClient implements ClientModInitializer {
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.CRAM_ENTITY, CramRenderer::new);
 		ModelLayerRegistry.registerModelLayer(RadarDishModel.LAYER, RadarDishModel::createLayer);
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.RADAR_STATION_ENTITY, RadarRenderer::new);
+		ModelLayerRegistry.registerModelLayer(LongRadarModel.LAYER, LongRadarModel::createLayer);
+		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.LONG_RADAR_ENTITY, LongRadarRenderer::new);
 		ModelLayerRegistry.registerModelLayer(JetModel.LAYER, JetModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.FIGHTER_JET, JetRenderer::new);
 		EntityRendererRegistry.register(ModEntities.AIRCRAFT_BOMB, ctx -> new ThrownItemRenderer<>(ctx, 1.5F, false));
