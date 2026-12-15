@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "militarymod:long_radar",
+            "state": {
+              "half": "lower"
+            }
+          },
+          "name": "militarymod:long_radar"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "militarymod:blocks/long_radar"
+}

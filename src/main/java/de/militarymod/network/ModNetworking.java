@@ -118,7 +118,7 @@ public final class ModNetworking {
 	 * Radar picture. {@code entityId} is -1 for a radar station, otherwise the gunship whose fire-control radar it is;
 	 * for a gunship on autopilot {@code orbitDx/orbitDz} give the orbit centre relative to it (NaN without autopilot).
 	 */
-	public record RadarDataPayload(BlockPos pos, java.util.List<RadarContact> contacts, int entityId, float orbitDx, float orbitDz, float orbitRadius)
+	public record RadarDataPayload(BlockPos pos, java.util.List<RadarContact> contacts, int entityId, float orbitDx, float orbitDz, float orbitRadius, int range)
 		implements CustomPacketPayload {
 		public static final Type<RadarDataPayload> TYPE = new Type<>(MilitaryMod.id("radar_data"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, RadarDataPayload> CODEC = StreamCodec.composite(
@@ -128,7 +128,13 @@ public final class ModNetworking {
 			ByteBufCodecs.FLOAT, RadarDataPayload::orbitDx,
 			ByteBufCodecs.FLOAT, RadarDataPayload::orbitDz,
 			ByteBufCodecs.FLOAT, RadarDataPayload::orbitRadius,
+			ByteBufCodecs.VAR_INT, RadarDataPayload::range,
 			RadarDataPayload::new);
+
+		/** A scope with the radius of the radar station ({@code range} is the radius of the picture in blocks). */
+		public RadarDataPayload(BlockPos pos, java.util.List<RadarContact> contacts, int entityId, float orbitDx, float orbitDz, float orbitRadius) {
+			this(pos, contacts, entityId, orbitDx, orbitDz, orbitRadius, de.militarymod.block.RadarStationBlockEntity.RANGE);
+		}
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {

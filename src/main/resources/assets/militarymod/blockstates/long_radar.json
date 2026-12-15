@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "half=lower,alert=false": {
+      "model": "militarymod:block/long_radar_lower"
+    },
+    "half=lower,alert=true": {
+      "model": "militarymod:block/long_radar_lower"
+    },
+    "half=upper,alert=false": {
+      "model": "militarymod:block/long_radar_upper"
+    },
+    "half=upper,alert=true": {
+      "model": "militarymod:block/long_radar_upper"
+    }
+  }
+}

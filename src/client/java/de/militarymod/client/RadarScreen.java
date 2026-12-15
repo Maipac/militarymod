@@ -23,6 +23,8 @@ public class RadarScreen extends Screen {
 	private float orbitDx;
 	private float orbitDz;
 	private float orbitRadius;
+	/** Radius of the picture in blocks (the radar station's, or the long-range radar's). */
+	private int range = RadarStationBlockEntity.RANGE;
 	private int ticks;
 	/** Contact or point picked on the scope, relative to the radar; null when nothing is picked. */
 	private @org.jspecify.annotations.Nullable Pick pick;
@@ -48,6 +50,7 @@ public class RadarScreen extends Screen {
 		this.orbitDx = data.orbitDx();
 		this.orbitDz = data.orbitDz();
 		this.orbitRadius = data.orbitRadius();
+		this.range = Math.max(16, data.range());
 	}
 
 	/** The gunship's scope (orbit marker and click to set the orbit); the command vehicle shows a plain radar picture. */
@@ -66,8 +69,8 @@ public class RadarScreen extends Screen {
 			double dy = event.y() - cy;
 			if (dx * dx + dy * dy <= radius * radius) {
 				// new orbit centre for the autopilot
-				int x = pos.getX() + (int) Math.round(dx / radius * RadarStationBlockEntity.RANGE);
-				int z = pos.getZ() + (int) Math.round(dy / radius * RadarStationBlockEntity.RANGE);
+				int x = pos.getX() + (int) Math.round(dx / radius * range);
+				int z = pos.getZ() + (int) Math.round(dy / radius * range);
 				ClientPlayNetworking.send(new ModNetworking.GunshipOrbitPayload(entityId, x, z));
 				ClientPlayNetworking.send(new ModNetworking.RadarRequestPayload(pos, entityId));
 				net.minecraft.client.Minecraft.getInstance().getSoundManager().play(
@@ -97,8 +100,8 @@ public class RadarScreen extends Screen {
 		ModNetworking.RadarContact best = null;
 		double bestDist = 36.0;
 		for (ModNetworking.RadarContact c : contacts) {
-			double px = cx + c.dx() / RadarStationBlockEntity.RANGE * radius;
-			double pz = cy + c.dz() / RadarStationBlockEntity.RANGE * radius;
+			double px = cx + c.dx() / range * radius;
+			double pz = cy + c.dz() / range * radius;
 			double d = (mx - px) * (mx - px) + (my - pz) * (my - pz);
 			if (d <= bestDist) {
 				bestDist = d;
@@ -110,8 +113,8 @@ public class RadarScreen extends Screen {
 				|| best.type() == RadarStationBlockEntity.TYPE_ROCKET;
 			pick = new Pick(best.dx(), best.dz(), best.y(), flying, ContactStyle.name(best));
 		} else {
-			float dx = (float) ((mx - cx) / radius * RadarStationBlockEntity.RANGE);
-			float dz = (float) ((my - cy) / radius * RadarStationBlockEntity.RANGE);
+			float dx = (float) ((mx - cx) / radius * range);
+			float dz = (float) ((my - cy) / radius * range);
 			pick = new Pick(dx, dz, Integer.MIN_VALUE, true, Component.translatable("screen.militarymod.radar.point"));
 		}
 		TransferStatus.clear();
@@ -177,6 +180,8 @@ public class RadarScreen extends Screen {
 		// range rings and cross
 		for (int ring = 1; ring <= 3; ring++) {
 			circle(g, cx, cy, radius * ring / 3, 0xFF1F6A2A);
+			// the distance of every ring, just right of the middle line
+			g.text(this.font, Integer.toString(range * ring / 3), cx + radius * ring / 3 - this.font.width(Integer.toString(range * ring / 3)) - 1, cy + 2, 0xFF2F9A3C, false);
 		}
 		g.fill(cx - radius, cy, cx + radius + 1, cy + 1, 0xFF15501F);
 		g.fill(cx, cy - radius, cx + 1, cy + radius + 1, 0xFF15501F);
@@ -189,21 +194,21 @@ public class RadarScreen extends Screen {
 		// contacts
 		List<ModNetworking.RadarContact> hovered = new ArrayList<>();
 		for (ModNetworking.RadarContact c : contacts) {
-			int px = cx + Math.round(c.dx() / RadarStationBlockEntity.RANGE * radius);
-			int pz = cy + Math.round(c.dz() / RadarStationBlockEntity.RANGE * radius);
+			int px = cx + Math.round(c.dx() / range * radius);
+			int pz = cy + Math.round(c.dz() / range * radius);
 			int color = ContactStyle.color(c.type());
 			if (!Float.isNaN(c.tx())) {
 				// predicted impact point of an incoming missile
-				int ix = cx + Math.round(Mth.clamp(c.tx() / RadarStationBlockEntity.RANGE, -1.0F, 1.0F) * radius);
-				int iz = cy + Math.round(Mth.clamp(c.tz() / RadarStationBlockEntity.RANGE, -1.0F, 1.0F) * radius);
+				int ix = cx + Math.round(Mth.clamp(c.tx() / range, -1.0F, 1.0F) * radius);
+				int iz = cy + Math.round(Mth.clamp(c.tz() / range, -1.0F, 1.0F) * radius);
 				dashed(g, px, pz, ix, iz, 0xC0FF3030);
 				g.fill(ix - 3, iz, ix + 4, iz + 1, 0xFFFF3030);
 				g.fill(ix, iz - 3, ix + 1, iz + 4, 0xFFFF3030);
 			}
 			double vlen = Math.sqrt(c.vx() * c.vx() + c.vz() * c.vz());
 			if (vlen > 0.02) {
-				int vx = px + (int) Math.round(c.vx() * 20.0 / RadarStationBlockEntity.RANGE * radius * 3.0);
-				int vz = pz + (int) Math.round(c.vz() * 20.0 / RadarStationBlockEntity.RANGE * radius * 3.0);
+				int vx = px + (int) Math.round(c.vx() * 20.0 / range * radius * 3.0);
+				int vz = pz + (int) Math.round(c.vz() * 20.0 / range * radius * 3.0);
 				dashed(g, px, pz, vx, vz, (color & 0x00FFFFFF) | 0x90000000);
 			}
 			boolean blink = c.type() == RadarStationBlockEntity.TYPE_MISSILE && ((int) time / 5) % 2 == 0;
@@ -217,8 +222,8 @@ public class RadarScreen extends Screen {
 			}
 		}
 		if (pick != null) {
-			int sx = cx + Math.round(pick.dx() / RadarStationBlockEntity.RANGE * radius);
-			int sz = cy + Math.round(pick.dz() / RadarStationBlockEntity.RANGE * radius);
+			int sx = cx + Math.round(pick.dx() / range * radius);
+			int sz = cy + Math.round(pick.dz() / range * radius);
 			int sel = 0xFFFFE040;
 			g.fill(sx - 5, sz - 5, sx - 2, sz - 4, sel);
 			g.fill(sx + 3, sz - 5, sx + 6, sz - 4, sel);
@@ -231,19 +236,20 @@ public class RadarScreen extends Screen {
 		}
 		if (gunship() && !Float.isNaN(orbitDx)) {
 			// autopilot orbit
-			int ox = cx + Math.round(orbitDx / RadarStationBlockEntity.RANGE * radius);
-			int oz = cy + Math.round(orbitDz / RadarStationBlockEntity.RANGE * radius);
-			circle(g, ox, oz, Math.max(2, Math.round(orbitRadius / RadarStationBlockEntity.RANGE * radius)), 0xFF40C0FF);
+			int ox = cx + Math.round(orbitDx / range * radius);
+			int oz = cy + Math.round(orbitDz / range * radius);
+			circle(g, ox, oz, Math.max(2, Math.round(orbitRadius / range * radius)), 0xFF40C0FF);
 			g.fill(ox - 3, oz - 3, ox + 4, oz - 2, 0xFF40C0FF);
 			g.fill(ox - 3, oz + 3, ox + 4, oz + 4, 0xFF40C0FF);
 			g.fill(ox - 3, oz - 3, ox - 2, oz + 4, 0xFF40C0FF);
 			g.fill(ox + 3, oz - 3, ox + 4, oz + 4, 0xFF40C0FF);
 		}
 		g.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFFFFFFFF);
-		g.text(this.font, "N", cx - 2, top - 10, 0xFF60FF60, false);
+		g.text(this.font, "N", cx + 3, top + 4, 0xFF60FF60, false);
 
 		// title
-		g.text(this.font, Component.translatable(gunship() ? "screen.militarymod.radar.gunship_title" : "screen.militarymod.radar.title",
+		g.text(this.font, Component.translatable(gunship() ? "screen.militarymod.radar.gunship_title" : range > RadarStationBlockEntity.RANGE
+			? "screen.militarymod.radar.long_title" : "screen.militarymod.radar.title",
 			pos.getX(), pos.getY(), pos.getZ()), left, top - 14, 0xFF60FF60, false);
 
 		// side panel: alarm, legend, contact list
@@ -256,7 +262,7 @@ public class RadarScreen extends Screen {
 			g.text(this.font, Component.translatable("screen.militarymod.radar.clear"), l, y, 0xFF60FF60, false);
 		}
 		y += 12;
-		g.text(this.font, Component.translatable("screen.militarymod.radar.range", RadarStationBlockEntity.RANGE, contacts.size()), l, y, 0xFFB0D0B0, false);
+		g.text(this.font, Component.translatable("screen.militarymod.radar.range", range, contacts.size()), l, y, 0xFFB0D0B0, false);
 		y += 14;
 		for (int type = 0; type <= RadarStationBlockEntity.TYPE_SHIP; type++) {
 			g.fill(l, y + 2, l + 5, y + 7, ContactStyle.color(type));

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "E": "militarymod:electronics",
+    "R": "militarymod:radar_station",
+    "S": "militarymod:steel_ingot",
+    "I": "minecraft:iron_block"
+  },
+  "pattern": [
+    "ERE",
+    "SRS",
+    "III"
+  ],
+  "result": {
+    "id": "militarymod:long_radar",
+    "count": 1
+  }
+}

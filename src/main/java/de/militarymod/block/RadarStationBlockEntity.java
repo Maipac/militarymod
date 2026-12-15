@@ -24,6 +24,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -44,6 +45,21 @@ public class RadarStationBlockEntity extends BlockEntity {
 
 	public RadarStationBlockEntity(BlockPos pos, BlockState state) {
 		super(ModBlocks.RADAR_STATION_ENTITY, pos, state);
+	}
+
+	/** For radars built on this one (the long-range radar has its own block entity type). */
+	protected RadarStationBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+		super(type, pos, state);
+	}
+
+	/** Radius of the radar picture in blocks. */
+	public int range() {
+		return RANGE;
+	}
+
+	/** Radius within which ground contacts (vehicles, ships, players, monsters) show up; aircraft and missiles use {@link #range()}. */
+	protected int groundRange() {
+		return range();
 	}
 
 	public static void serverTick(Level level, BlockPos pos, BlockState state, RadarStationBlockEntity be) {
@@ -73,7 +89,12 @@ public class RadarStationBlockEntity extends BlockEntity {
 	}
 
 	public List<ModNetworking.RadarContact> scan(ServerLevel level) {
-		return scanAround(level, Vec3.atBottomCenterOf(this.worldPosition), null);
+		List<ModNetworking.RadarContact> out = new ArrayList<>();
+		Vec3 c = Vec3.atBottomCenterOf(this.worldPosition);
+		for (Entity e : scanEntities(level, c, null, range(), groundRange(), MAX_CONTACTS, 160)) {
+			out.add(contact(e, c));
+		}
+		return out;
 	}
 
 	/** Radar picture within {@link #RANGE} blocks of {@code c}, positions relative to it; {@code self} is left out. */
@@ -81,6 +102,17 @@ public class RadarStationBlockEntity extends BlockEntity {
 		List<ModNetworking.RadarContact> out = new ArrayList<>();
 		for (Entity e : scanEntities(level, c, self, RANGE, MAX_CONTACTS, 160)) {
 			out.add(contact(e, c));
+		}
+		return out;
+	}
+
+	/** Aircraft and missiles within {@code range} blocks of {@code c} that a radar picks up (the nearest first, at most {@link #MAX_CONTACTS}). */
+	public static List<Entity> airTracks(ServerLevel level, Vec3 c, double range) {
+		List<Entity> out = new ArrayList<>();
+		for (Entity e : scanEntities(level, c, null, range, 0.0, MAX_CONTACTS, 160)) {
+			if (isAir(radarType(e))) {
+				out.add(e);
+			}
 		}
 		return out;
 	}
@@ -100,14 +132,25 @@ public class RadarStationBlockEntity extends BlockEntity {
 	}
 
 	private static List<Entity> scanEntities(ServerLevel level, Vec3 c, @org.jspecify.annotations.Nullable Entity self, double range, int max, int below) {
+		return scanEntities(level, c, self, range, range, max, below);
+	}
+
+	/** Aircraft and missiles are seen out to {@code range}, everything else only out to {@code groundRange}. */
+	private static List<Entity> scanEntities(ServerLevel level, Vec3 c, @org.jspecify.annotations.Nullable Entity self, double range, double groundRange, int max, int below) {
 		AABB box = new AABB(c.x - range, c.y - below, c.z - range, c.x + range, c.y + 640, c.z + range);
 		// a small radar signature shrinks the range at which an entity shows up
 		List<Entity> entities = level.getEntities(self, box, e -> e.isAlive() && radarType(e) >= 0 && e.getRootVehicle() != self && !de.militarymod.entity.Stealth.invisible(e)
-			&& (e.getX() - c.x) * (e.getX() - c.x) + (e.getZ() - c.z) * (e.getZ() - c.z) <= Math.pow(de.militarymod.entity.Stealth.detectionRange(e, range), 2));
+			&& (e.getX() - c.x) * (e.getX() - c.x) + (e.getZ() - c.z) * (e.getZ() - c.z)
+				<= Math.pow(de.militarymod.entity.Stealth.detectionRange(e, isAir(radarType(e)) ? range : groundRange), 2));
 		// a ship ranks with the vehicles, so a crowd of monsters cannot push it off the screen
 		entities.sort(Comparator.comparingInt((Entity e) -> radarType(e) == TYPE_SHIP ? TYPE_VEHICLE : radarType(e))
 			.thenComparingDouble(e -> (e.getX() - c.x) * (e.getX() - c.x) + (e.getZ() - c.z) * (e.getZ() - c.z)));
 		return entities.size() > max ? entities.subList(0, max) : entities;
+	}
+
+	/** Missiles and aircraft: what the long-range radar sees far out. */
+	public static boolean isAir(int type) {
+		return type == TYPE_MISSILE || type == TYPE_AIRCRAFT;
 	}
 
 	private static ModNetworking.RadarContact contact(Entity e, Vec3 c) {
@@ -163,20 +206,21 @@ public class RadarStationBlockEntity extends BlockEntity {
 	public static void storeTarget(ServerPlayer player, BlockPos pos, int entityId, int x, int y, int z, boolean ground) {
 		ServerLevel level = player.level();
 		Vec3 centre;
+		double reach = RANGE + 16.0;
 		if (entityId >= 0) {
 			if (!(player.getVehicle() instanceof de.militarymod.entity.CommandVehicleEntity vehicle) || vehicle.getId() != entityId || !vehicle.deployed()) {
 				return;
 			}
 			centre = vehicle.position();
 		} else {
-			if (!player.blockPosition().closerThan(pos, 10.0) || !(level.getBlockEntity(pos) instanceof RadarStationBlockEntity)) {
+			if (!player.blockPosition().closerThan(pos, 10.0) || !(level.getBlockEntity(pos) instanceof RadarStationBlockEntity radar)) {
 				return;
 			}
 			centre = Vec3.atBottomCenterOf(pos);
+			reach = radar.range() + 16.0;
 		}
 		double dx = x + 0.5 - centre.x;
 		double dz = z + 0.5 - centre.z;
-		double reach = RANGE + 16.0;
 		if (dx * dx + dz * dz > reach * reach || !level.getWorldBorder().isWithinBounds(x + 0.5, z + 0.5)) {
 			return;
 		}
@@ -191,7 +235,7 @@ public class RadarStationBlockEntity extends BlockEntity {
 
 	public void sendScreen(ServerPlayer player) {
 		if (player.level() instanceof ServerLevel level) {
-			ServerPlayNetworking.send(player, new ModNetworking.RadarDataPayload(this.worldPosition, scan(level), -1, Float.NaN, Float.NaN, 0.0F));
+			ServerPlayNetworking.send(player, new ModNetworking.RadarDataPayload(this.worldPosition, scan(level), -1, Float.NaN, Float.NaN, 0.0F, range()));
 		}
 	}
 }
