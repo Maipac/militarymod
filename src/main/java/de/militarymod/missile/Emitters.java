@@ -91,7 +91,7 @@ public final class Emitters {
 				radius = AirDefenseBlockEntity.PROTECTED_RADIUS;
 				active = ad.ammo() > 0;
 			} else {
-				radius = RadarStationBlockEntity.RANGE;
+				radius = be instanceof RadarStationBlockEntity radar ? radar.range() : RadarStationBlockEntity.RANGE;
 				active = true;
 			}
 			out.add(new ModNetworking.RadarEmitter(kind, pos, radius, active));

@@ -1023,5 +1023,13 @@
   "hud.militarymod.raptor.tracking_far": "Ziel nicht in Sicht …",
   "hud.militarymod.raptor.lock": "LOCK %s · %s m · Rechtsklick: FEUER",
   "hud.militarymod.threat.air_lock": "JÄGER-RADAR AUF DIR · %s m %s",
-  "hud.militarymod.ship.aircraft.5": "F-22 Raptor"
+  "hud.militarymod.ship.aircraft.5": "F-22 Raptor",
+  "block.militarymod.long_radar": "Langstreckenradar",
+  "screen.militarymod.radar.long_title": "LANGSTRECKENRADAR %s %s %s",
+  "message.militarymod.long_radar_air": "Langstreckenradar: %s erfasst · %s Blöcke %s · Höhe %s",
+  "message.militarymod.long_radar_missile": "⚠ LANGSTRECKENRADAR: RAKETE · %s Blöcke %s ⚠",
+  "tooltip.militarymod.long_radar.brief": "Turm mit großer Radarschüssel: sieht Flugzeuge und Raketen schon aus 768 Blöcken",
+  "tooltip.militarymod.long_radar1": "Rechtsklick öffnet den Radarschirm (768 Blöcke): Flugzeuge, Hubschrauber und Raketen schon von Weitem, alles andere nur bis 192 Blöcke wie bei der Radarstation",
+  "tooltip.militarymod.long_radar2": "Frühwarnung: Das erste Auftauchen eines fremden Flugzeugs oder einer Rakete meldet er dir, deinem Team und allen in der Nähe. Redstone-Signal 15 solange etwas im Bereich ist, ein Komparator misst die Nähe",
+  "tooltip.militarymod.long_radar3": "Eigene Flugzeuge (Besitzer und Team) lösen keinen Alarm aus, ein Team-Abzeichen gibt dem Radar ein festes Team. Spionageflugzeuge sieht er nur aus 192 Blöcken, Tarnkappenbomber gar nicht"
 }

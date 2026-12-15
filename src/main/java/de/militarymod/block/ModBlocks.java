@@ -40,6 +40,9 @@ public final class ModBlocks {
 		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(6.0F, 20.0F).sound(SoundType.METAL).noOcclusion(), Rarity.RARE);
 	public static final Block RADAR_STATION = register("radar_station", RadarStationBlock::new,
 		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5.0F, 12.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 5), Rarity.RARE);
+	public static final Block LONG_RADAR = register("long_radar", LongRadarBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(6.0F, 20.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 4), Rarity.EPIC,
+		(block, p) -> new de.militarymod.item.TooltipBlockItem(block, p, "long_radar", 3));
 	public static final Block SATELLITE_TERMINAL = register("satellite_terminal", SatelliteTerminalBlock::new,
 		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(5.0F, 12.0F).sound(SoundType.METAL).lightLevel(s -> 7), Rarity.EPIC);
 	public static final Block CATAPULT = register("catapult", CatapultBlock::new,
@@ -78,6 +81,10 @@ public final class ModBlocks {
 	public static final BlockEntityType<RadarStationBlockEntity> RADAR_STATION_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE, MilitaryMod.id("radar_station"),
 		new BlockEntityType<>(RadarStationBlockEntity::new, Set.of(RADAR_STATION)));
+
+	public static final BlockEntityType<LongRadarBlockEntity> LONG_RADAR_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, MilitaryMod.id("long_radar"),
+		new BlockEntityType<>(LongRadarBlockEntity::new, Set.of(LONG_RADAR)));
 
 	public static final BlockEntityType<CommandCenterBlockEntity> COMMAND_CENTER_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE, MilitaryMod.id("command_center"),

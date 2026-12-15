@@ -1023,5 +1023,13 @@
   "hud.militarymod.raptor.tracking_far": "Target out of sight …",
   "hud.militarymod.raptor.lock": "LOCK %s · %s m · right-click: FIRE",
   "hud.militarymod.threat.air_lock": "FIGHTER RADAR ON YOU · %s m %s",
-  "hud.militarymod.ship.aircraft.5": "F-22 Raptor"
+  "hud.militarymod.ship.aircraft.5": "F-22 Raptor",
+  "block.militarymod.long_radar": "Long-Range Radar",
+  "screen.militarymod.radar.long_title": "LONG-RANGE RADAR %s %s %s",
+  "message.militarymod.long_radar_air": "Long-range radar: %s detected · %s blocks %s · altitude %s",
+  "message.militarymod.long_radar_missile": "⚠ LONG-RANGE RADAR: MISSILE · %s blocks %s ⚠",
+  "tooltip.militarymod.long_radar.brief": "Tower with a big radar dish: sees aircraft and missiles from 768 blocks away",
+  "tooltip.militarymod.long_radar1": "Right-click opens the radar scope (768 blocks): aircraft, helicopters and missiles from far away, everything else only out to 192 blocks like the radar station",
+  "tooltip.militarymod.long_radar2": "Early warning: it reports the first sighting of a foreign aircraft or missile to you, your team and everyone nearby. Redstone signal 15 while anything is in range, a comparator measures how close it is",
+  "tooltip.militarymod.long_radar3": "Your own aircraft (owner and team) raise no alarm, a team badge gives the radar a fixed team. It sees the spy plane only from 192 blocks and the stealth bomber never"
 }
