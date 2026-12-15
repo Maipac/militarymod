@@ -47,7 +47,7 @@ public final class BaseLayout {
 	private static final double ROOM = 30.0;
 
 	public enum Kind {
-		FIGHTER, WARTHOG, BOMBER, STRIKE, HELICOPTER
+		FIGHTER, WARTHOG, BOMBER, STRIKE, HELICOPTER, RAPTOR
 	}
 
 	/**
@@ -77,7 +77,10 @@ public final class BaseLayout {
 	/** A taxi route: waypoints (world coordinates), and for a way back into the stall the point to reverse to. */
 	public record Taxi(List<Vec3> route, @Nullable Vec3 reverseGoal, float yaw) {}
 
-	/** Five fighters, four A-10s, then the gap for the control tower, then two heavy bombers. */
+	/** The last this many stalls of the first hangar (the ones nearest the tower) hold an F-22 Raptor instead of a fighter jet. */
+	private static final int RAPTORS = 2;
+
+	/** Three fighters and two Raptors, four A-10s, then the gap for the control tower, then two heavy bombers. */
 	public static final List<Hangar> HANGARS = List.of(
 		hangar(-114, Kind.FIGHTER, 5, 12),
 		hangar(-52, Kind.WARTHOG, 4, 16),
@@ -121,7 +124,9 @@ public final class BaseLayout {
 		for (int i = 0; i < raw.size(); i++) {
 			int hangar = raw.get(i)[0];
 			int rank = pilots.indexOf(i);
-			stalls.add(new Stall(i, hangar, raw.get(i)[1], HANGARS.get(hangar).kind(), rank >= 0, Math.max(rank, 0) * 110));
+			Hangar hall = HANGARS.get(hangar);
+			Kind kind = hall.kind() == Kind.FIGHTER && raw.get(i)[2] >= hall.count() - RAPTORS ? Kind.RAPTOR : hall.kind();
+			stalls.add(new Stall(i, hangar, raw.get(i)[1], kind, rank >= 0, Math.max(rank, 0) * 110));
 		}
 		return List.copyOf(stalls);
 	}
@@ -139,6 +144,7 @@ public final class BaseLayout {
 		return switch (kind) {
 			case FIGHTER -> ModEntities.FIGHTER_JET;
 			case WARTHOG -> ModEntities.WARTHOG;
+			case RAPTOR -> ModEntities.RAPTOR;
 			case BOMBER -> ModEntities.HEAVY_BOMBER;
 			case STRIKE -> ModEntities.STRIKE_JET;
 			case HELICOPTER -> ModEntities.ATTACK_HELICOPTER;
@@ -147,7 +153,7 @@ public final class BaseLayout {
 
 	/** Is this one of the aircraft with a taxi autopilot (the others stand there for the players to fly)? */
 	public static boolean isJet(Kind kind) {
-		return kind == Kind.FIGHTER || kind == Kind.WARTHOG;
+		return kind == Kind.FIGHTER || kind == Kind.WARTHOG || kind == Kind.RAPTOR;
 	}
 
 	// ------------------------------------------------------------------ coordinates

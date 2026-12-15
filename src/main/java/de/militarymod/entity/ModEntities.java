@@ -60,6 +60,8 @@ public final class ModEntities {
 		EntityType.Builder.<GuidedNukeEntity>of(GuidedNukeEntity::new, MobCategory.MISC).noLootTable().sized(0.8F, 0.8F).clientTrackingRange(24).updateInterval(1).fireImmune());
 	public static final EntityType<WarthogEntity> WARTHOG = register("warthog",
 		EntityType.Builder.of(WarthogEntity::new, MobCategory.MISC).sized(4.0F, 2.2F).eyeHeight(1.6F).clientTrackingRange(20).updateInterval(1).fireImmune());
+	public static final EntityType<RaptorEntity> RAPTOR = register("raptor",
+		EntityType.Builder.of(RaptorEntity::new, MobCategory.MISC).sized(4.0F, 2.2F).eyeHeight(1.6F).clientTrackingRange(24).updateInterval(1).fireImmune());
 	public static final EntityType<SamMissile> SAM_MISSILE = register("sam_missile",
 		EntityType.Builder.<SamMissile>of(SamMissile::new, MobCategory.MISC).noLootTable().noSave().sized(0.4F, 0.4F).clientTrackingRange(16).updateInterval(1).fireImmune());
 
@@ -140,6 +142,7 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(SPY_PLANE, SpyPlaneEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(HEAVY_BOMBER, HeavyBomberEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(WARTHOG, WarthogEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(RAPTOR, RaptorEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(STEALTH_BOMBER, StealthBomberEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(DESTROYER, ShipEntity.createAttributes(ShipEntity.Type.DESTROYER));
 		FabricDefaultAttributeRegistry.register(MISSILE_CRUISER, ShipEntity.createAttributes(ShipEntity.Type.CRUISER));

@@ -124,6 +124,8 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.GUIDED_NUKE, ctx -> new ThrownItemRenderer<>(ctx, 3.2F, true));
 		ModelLayerRegistry.registerModelLayer(WarthogModel.LAYER, WarthogModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.WARTHOG, WarthogRenderer::new);
+		ModelLayerRegistry.registerModelLayer(RaptorModel.LAYER, RaptorModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.RAPTOR, RaptorRenderer::new);
 		EntityRendererRegistry.register(ModEntities.GIANT_BOMB, ctx -> new ThrownItemRenderer<>(ctx, 2.6F, false));
 		EntityRendererRegistry.register(ModEntities.INCENDIARY_BOMB, ctx -> new ThrownItemRenderer<>(ctx, 1.8F, false));
 		EntityRendererRegistry.register(ModEntities.BUNKER_BUSTER, ctx -> new ThrownItemRenderer<>(ctx, 2.2F, false));
@@ -196,6 +198,7 @@ public class MilitaryModClient implements ClientModInitializer {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.StrikeRadarPayload.TYPE, (payload, context) -> StrikeRadar.onRadar(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SamLockPayload.TYPE, (payload, context) -> ThreatWarning.onLock(payload));
+		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.RaptorRadarPayload.TYPE, (payload, context) -> RaptorHud.onRadar(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.CarrierApproachPayload.TYPE, (payload, context) -> CarrierApproach.onApproach(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.DroneLinkPayload.TYPE, (payload, context) -> DroneClient.onLink(payload));
 		// USB radio: read first, so that the drone's input of this tick is up to date; the view turns after the tick
@@ -336,6 +339,7 @@ public class MilitaryModClient implements ClientModInitializer {
 			ThreatWarning.onFlares(client);
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(ThreatWarning::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(RaptorHud::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(StealthStrikeScreen::tickState);
 		ClientTickEvents.END_CLIENT_TICK.register(StrikeRadar::tick);
 
@@ -544,6 +548,10 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.StealthBomberEntity stealth) {
 				StealthHud.draw(graphics, mc, stealth, delta.getGameTimeDeltaPartialTick(true));
+				return;
+			}
+			if (mc.player.getVehicle() instanceof de.militarymod.entity.RaptorEntity raptor) {
+				RaptorHud.draw(graphics, mc, raptor, delta.getGameTimeDeltaPartialTick(true));
 				return;
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.WarthogEntity warthog) {

@@ -12,12 +12,17 @@ public final class Stealth {
 	public static final double SPY_PLANE = 0.25;
 	/** The flying wing of the stealth bomber reflects nothing: it cannot be detected or locked on to at all. */
 	public static final double STEALTH_BOMBER = 0.0;
+	/** The air superiority fighter is shaped and coated to be hard to see: a radar picks it up from a third of its range. */
+	public static final double RAPTOR = 0.35;
 
 	private Stealth() {}
 
 	public static double signature(Entity e) {
 		if (e instanceof StealthBomberEntity) {
 			return STEALTH_BOMBER;
+		}
+		if (e instanceof RaptorEntity) {
+			return RAPTOR;
 		}
 		return e instanceof SpyPlaneEntity ? SPY_PLANE : 1.0;
 	}

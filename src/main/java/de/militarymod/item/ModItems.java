@@ -105,6 +105,12 @@ public final class ModItems {
 	public static final Item GUIDED_NUKE = register("guided_nuke", p -> new TooltipItem(p, "guided_nuke", 3), new Item.Properties().stacksTo(2).rarity(Rarity.EPIC));
 	public static final Item WARTHOG = register("warthog", p -> new JetItem(() -> de.militarymod.entity.ModEntities.WARTHOG, "warthog", 5, p),
 		new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item RAPTOR = register("raptor", p -> new JetItem(() -> de.militarymod.entity.ModEntities.RAPTOR, "raptor", 5, p),
+		new Item.Properties().rarity(Rarity.EPIC));
+	/** Long-range radar-guided air-to-air missile of the Raptor (AIM-120 style). */
+	public static final Item AIM_120 = register("aim_120", p -> new TooltipItem(p, "aim120", 2), new Item.Properties().stacksTo(6).rarity(Rarity.RARE));
+	/** Short-range heat-seeking air-to-air missile of the Raptor (AIM-9 style). */
+	public static final Item AIM_9 = register("aim_9", p -> new TooltipItem(p, "aim9", 2), new Item.Properties().stacksTo(4).rarity(Rarity.RARE));
 	public static final Item GIANT_BOMB = register("giant_bomb", p -> new TooltipItem(p, "giant_bomb", 1), new Item.Properties().stacksTo(8).rarity(Rarity.RARE));
 	public static final Item INCENDIARY_BOMB = register("incendiary_bomb", p -> new TooltipItem(p, "incendiary_bomb", 1), new Item.Properties().stacksTo(8).rarity(Rarity.RARE));
 	public static final Item BUNKER_BUSTER = register("bunker_buster", p -> new TooltipItem(p, "bunker_buster", 1), new Item.Properties().stacksTo(8).rarity(Rarity.RARE));

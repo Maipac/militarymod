@@ -27,6 +27,8 @@ final class ThreatWarning {
 	private static final double MISSILE_RANGE = 320.0;
 	private static long lockUntil = Long.MIN_VALUE;
 	private static @Nullable BlockPos lockSite;
+	/** The lock is a fighter's radar and not a SAM site. */
+	private static boolean lockAir;
 	// far in the past, but not so far that "now - lastFlares" overflows
 	private static long lastFlares = Long.MIN_VALUE / 2;
 	private static @Nullable SamMissile incoming;
@@ -43,6 +45,7 @@ final class ThreatWarning {
 		}
 		lockUntil = mc.level.getGameTime() + 30;
 		lockSite = payload.site();
+		lockAir = payload.air();
 	}
 
 	/** Called when the local player releases flares, for the cooldown display. */
@@ -126,7 +129,7 @@ final class ThreatWarning {
 		} else if (now < lockUntil && lockSite != null) {
 			Vec3 site = Vec3.atCenterOf(lockSite);
 			int dist = (int) Math.round(Math.sqrt(Mth.square(site.x - p.getX()) + Mth.square(site.z - p.getZ())));
-			g.centeredText(mc.font, Component.translatable("hud.militarymod.threat.lock", dist, ContactStyle.compass(site.x - p.getX(), site.z - p.getZ())),
+			g.centeredText(mc.font, Component.translatable(lockAir ? "hud.militarymod.threat.air_lock" : "hud.militarymod.threat.lock", dist, ContactStyle.compass(site.x - p.getX(), site.z - p.getZ())),
 				w / 2, y, 0xFFFF9020);
 			chevron(g, p, site, w / 2, h / 2, 0xFFFF9020);
 		}
