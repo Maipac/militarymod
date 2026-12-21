@@ -123,7 +123,7 @@ public final class SatelliteScanner {
 	}
 
 	public static void start(ServerPlayer player, int x, int z, int scale) {
-		JOBS.put(player.getUUID(), new Job((ServerLevel) player.level(), x, z, Mth.clamp(scale, 1, 4)));
+		JOBS.put(player.getUUID(), new Job(de.militarymod.station.SpaceStation.surface(player), x, z, Mth.clamp(scale, 1, 4)));
 		ServerPlayNetworking.send(player, new ModNetworking.SatelliteProgressPayload(0));
 	}
 
@@ -141,7 +141,7 @@ public final class SatelliteScanner {
 				it.remove();
 				continue;
 			}
-			if (player.level() != job.level) {
+			if (de.militarymod.station.SpaceStation.surface(player) != job.level) {
 				// the player left the dimension the picture is taken for: the client must not wait for it
 				release(job);
 				it.remove();

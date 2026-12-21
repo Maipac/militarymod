@@ -185,8 +185,7 @@ public class LongRangeMissile extends Entity {
 			boolean orbital = missileType().orbital();
 			if (phase() == ASCENT && (this.getY() > launchY + (orbital ? 260 : icbm ? 180 : 110) || this.getY() > server.getMaxY() + (orbital ? 96 : 32) || this.tickCount > (orbital ? 420 : icbm ? 320 : 160))) {
 				if (missileType().satellite()) {
-					de.militarymod.missile.SatelliteNetwork.reachOrbit(server, this.position(),
-						missileType() == MissileType.WEAPON_SATELLITE ? de.militarymod.missile.Satellite.Kind.WEAPON : de.militarymod.missile.Satellite.Kind.RECON, team);
+					de.militarymod.missile.SatelliteNetwork.reachOrbit(server, this.position(), missileType().satelliteKind(), team);
 				} else if (missileType() == MissileType.ASAT) {
 					de.militarymod.missile.SatelliteNetwork.asatStrike(server, this.position(), satellite, team);
 				} else {

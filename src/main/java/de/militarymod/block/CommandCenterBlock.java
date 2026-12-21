@@ -108,6 +108,7 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 		int satellites = 0;
 		int weaponSatellites = 0;
 		int asat = 0;
+		int stations = 0;
 		List<BlockPos> pads = controlledPads(level, pos);
 		for (BlockPos p : pads) {
 			MissileType t = padMissile(level.getBlockState(p));
@@ -117,6 +118,7 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 			if (t.satellite()) satellites++;
 			if (t == MissileType.WEAPON_SATELLITE) weaponSatellites++;
 			if (t == MissileType.ASAT) asat++;
+			if (t == MissileType.STATION) stations++;
 		}
 		// a target on the target memory the player carries is taken over by the console, every time it is opened
 		BlockPos stored = TargetMemoryItem.target(player);
@@ -131,8 +133,8 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 		int mode = block instanceof MissileSiloBlock ? ModNetworking.MODE_SILO
 			: block instanceof IcbmComplexBlock ? ModNetworking.MODE_ICBM_COMPLEX : ModNetworking.MODE_COMMAND_CENTER;
 		List<ModNetworking.SpaceTrack> tracks = asat > 0
-			? SatelliteNetwork.get(level.getServer()).tracks(Teams.of(player), level.getServer().overworld().getGameTime()) : List.of();
-		ServerPlayNetworking.send(player, new ModNetworking.OpenConsolePayload(pos, mode, -1, tx, tz, pads.size(), cruise, ballistic, icbm, satellites, weaponSatellites, asat, tracks));
+			? SatelliteNetwork.get(level.getServer()).tracks(level.getServer(), Teams.of(player)) : List.of();
+		ServerPlayNetworking.send(player, new ModNetworking.OpenConsolePayload(pos, mode, -1, tx, tz, pads.size(), cruise, ballistic, icbm, satellites, weaponSatellites, asat, stations, tracks));
 	}
 
 	/** Handles a console action sent by a player. */
@@ -184,7 +186,7 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 				// spread a salvo a little around the aim point
 				aim = target.add((level.getRandom().nextDouble() * 2 - 1) * 6, 0, (level.getRandom().nextDouble() * 2 - 1) * 6);
 			}
-			de.militarymod.missile.MissileStrikes.queueLaunch(level, pad, aim, delay);
+			de.militarymod.missile.MissileStrikes.queueLaunch(level, pad, aim, delay, de.militarymod.missile.Satellite.teamId(Teams.of(player)), -1);
 			int countdown = type.strategic() ? StrategicLauncherBlock.COUNTDOWN : 0;
 			if (type.satellite()) {
 				satelliteLaunch = true;

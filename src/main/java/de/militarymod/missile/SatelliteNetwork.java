@@ -28,6 +28,9 @@ public class SatelliteNetwork extends SavedData {
 	/** Chance that an anti-satellite rocket destroys a reconnaissance satellite / a combat satellite (which shoots back). */
 	public static final float ASAT_HIT_RECON = 0.9F;
 	public static final float ASAT_HIT_WEAPON = 0.6F;
+	/** A space station is big and easy to hit, but one hit only damages the hull (percent). */
+	public static final float ASAT_HIT_STATION = 0.75F;
+	public static final int ASAT_STATION_DAMAGE = 34;
 
 	public static final Codec<SatelliteNetwork> CODEC = RecordCodecBuilder.create(
 		i -> i.group(
@@ -76,17 +79,17 @@ public class SatelliteNetwork extends SavedData {
 
 	/** Reconnaissance satellites a viewer on this team may use. */
 	public int usableRecon(@Nullable Team viewer) {
-		return count(Satellite.Kind.RECON, viewer);
+		return count(true, viewer);
 	}
 
 	public int usableWeapons(@Nullable Team viewer) {
-		return count(Satellite.Kind.WEAPON, viewer);
+		return count(false, viewer);
 	}
 
-	private int count(Satellite.Kind kind, @Nullable Team viewer) {
+	private int count(boolean scan, @Nullable Team viewer) {
 		int n = 0;
 		for (Satellite s : list) {
-			if (s.kind() == kind && s.usableBy(viewer)) {
+			if ((scan ? s.kind().canScan() : s.kind().canFire()) && s.usableBy(viewer)) {
 				n++;
 			}
 		}
@@ -94,11 +97,14 @@ public class SatelliteNetwork extends SavedData {
 	}
 
 	/** Every satellite as the screens of a viewer on {@code viewer}'s team show it. */
-	public List<de.militarymod.network.ModNetworking.SpaceTrack> tracks(@Nullable Team viewer, long now) {
+	public List<de.militarymod.network.ModNetworking.SpaceTrack> tracks(MinecraftServer server, @Nullable Team viewer) {
+		long now = server.overworld().getGameTime();
 		List<de.militarymod.network.ModNetworking.SpaceTrack> out = new ArrayList<>();
 		for (Satellite s : list) {
+			boolean station = s.kind() == Satellite.Kind.STATION;
 			out.add(new de.militarymod.network.ModNetworking.SpaceTrack(s.id(), s.kind().ordinal(), s.team(),
-				(int) Math.max(0, Math.min(Integer.MAX_VALUE, s.readyAt() - now)), s.usableBy(viewer)));
+				(int) Math.max(0, Math.min(Integer.MAX_VALUE, s.readyAt() - now)), s.usableBy(viewer),
+				station ? s.hull() : Satellite.FULL_HULL, station ? de.militarymod.station.SpaceStation.crew(server, s.id()) : 0));
 		}
 		return out;
 	}
@@ -123,7 +129,19 @@ public class SatelliteNetwork extends SavedData {
 		for (int i = 0; i < list.size(); i++) {
 			Satellite s = list.get(i);
 			if (s.id() == id) {
-				list.set(i, new Satellite(s.id(), s.kind(), s.team(), s.launched(), readyAt));
+				list.set(i, s.withReadyAt(readyAt));
+				setDirty();
+				return;
+			}
+		}
+	}
+
+	/** The condition of a space station changed (percent). */
+	public void setHull(int id, int hull) {
+		for (int i = 0; i < list.size(); i++) {
+			Satellite s = list.get(i);
+			if (s.id() == id) {
+				list.set(i, s.withHull(hull));
 				setDirty();
 				return;
 			}
@@ -165,8 +183,25 @@ public class SatelliteNetwork extends SavedData {
 			broadcast(server, Component.translatable("message.militarymod.asat_gone", "SAT-" + id).withStyle(ChatFormatting.GRAY));
 			return;
 		}
-		float chance = sat.kind() == Satellite.Kind.WEAPON ? ASAT_HIT_WEAPON : ASAT_HIT_RECON;
-		if (level.getRandom().nextFloat() < chance) {
+		float chance = switch (sat.kind()) {
+			case WEAPON -> ASAT_HIT_WEAPON;
+			case STATION -> ASAT_HIT_STATION;
+			case RECON -> ASAT_HIT_RECON;
+		};
+		if (sat.kind() == Satellite.Kind.STATION && level.getRandom().nextFloat() < chance) {
+			int hull = de.militarymod.station.SpaceStation.hit(server, id, ASAT_STATION_DAMAGE);
+			if (hull > 0) {
+				broadcast(server, Component.translatable("message.militarymod.asat_station_hit", sat.describe(), Satellite.shooterName(shooterTeam), hull).withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+			} else {
+				de.militarymod.station.SpaceStation.destroyed(server, id);
+				broadcast(server, Component.translatable("message.militarymod.asat_hit", sat.describe(), Satellite.shooterName(shooterTeam)).withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+			}
+			for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+				p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.FIREWORK_ROCKET_TWINKLE_FAR, SoundSource.HOSTILE, 1.0F, 0.6F);
+			}
+			return;
+		}
+		if (sat.kind() != Satellite.Kind.STATION && level.getRandom().nextFloat() < chance) {
 			net.remove(id);
 			broadcast(server, Component.translatable("message.militarymod.asat_hit", sat.describe(), Satellite.shooterName(shooterTeam)).withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
 			for (ServerPlayer p : server.getPlayerList().getPlayers()) {

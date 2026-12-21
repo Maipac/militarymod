@@ -20,7 +20,9 @@ public enum MissileType implements StringRepresentable {
 	/** Combat satellite (orbital laser and kinetic rod): flies straight into orbit like the spy satellite. */
 	WEAPON_SATELLITE("weapon_satellite", 0.0F, 6.0, 0, 0, 0, false, 4.5F, 0.0F, () -> ModItems.WEAPON_SATELLITE),
 	/** Anti-satellite rocket: climbs out of the atmosphere and tries to destroy one chosen satellite. Strategic launcher only. */
-	ASAT("asat", 0.0F, 6.0, 0, 0, 0, false, 4.0F, 0.0F, () -> ModItems.ASAT_MISSILE);
+	ASAT("asat", 0.0F, 6.0, 0, 0, 0, false, 4.0F, 0.0F, () -> ModItems.ASAT_MISSILE),
+	/** Space station module: flies into orbit like a satellite and becomes a station that can be boarded. */
+	STATION("station", 0.0F, 6.0, 0, 0, 0, false, 5.5F, 0.0F, () -> ModItems.SPACE_STATION);
 
 	private final String name;
 	public final float power;
@@ -59,7 +61,16 @@ public enum MissileType implements StringRepresentable {
 
 	/** Rockets that carry a satellite into orbit. */
 	public boolean satellite() {
-		return this == SATELLITE || this == WEAPON_SATELLITE;
+		return this == SATELLITE || this == WEAPON_SATELLITE || this == STATION;
+	}
+
+	/** The kind of satellite this rocket puts into orbit. */
+	public Satellite.Kind satelliteKind() {
+		return switch (this) {
+			case WEAPON_SATELLITE -> Satellite.Kind.WEAPON;
+			case STATION -> Satellite.Kind.STATION;
+			default -> Satellite.Kind.RECON;
+		};
 	}
 
 	/** Rockets that climb straight up out of the atmosphere (satellites and the anti-satellite rocket) and have no ground target. */

@@ -47,7 +47,8 @@ public class SatelliteTerminalBlock extends Block {
 				return InteractionResult.SUCCESS;
 			}
 			level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.6F, 1.6F);
-			ServerPlayNetworking.send(sp, new ModNetworking.OpenSatellitePayload(pos, sats, sp.getBlockX(), sp.getBlockZ()));
+			BlockPos center = de.militarymod.station.SpaceStation.surfaceCenter(sp);
+			ServerPlayNetworking.send(sp, new ModNetworking.OpenSatellitePayload(pos, sats, center.getX(), center.getZ()));
 			// a screen that is opened again shows the real state of the scan, not what it remembers from before
 			SatelliteScanner.syncProgress(sp);
 		}
@@ -63,7 +64,8 @@ public class SatelliteTerminalBlock extends Block {
 			reject(player, action, Component.translatable("message.militarymod.no_recon_satellite"));
 			return;
 		}
-		if (Math.abs(x - pos.getX()) > MAX_DISTANCE || Math.abs(z - pos.getZ()) > MAX_DISTANCE) {
+		BlockPos center = de.militarymod.station.SpaceStation.surfaceCenter(player);
+		if (Math.abs(x - center.getX()) > MAX_DISTANCE || Math.abs(z - center.getZ()) > MAX_DISTANCE) {
 			reject(player, action, Component.translatable("message.militarymod.satellite_too_far", MAX_DISTANCE));
 			return;
 		}
@@ -76,7 +78,7 @@ public class SatelliteTerminalBlock extends Block {
 			SatelliteScanner.start(player, x, z, scale);
 			player.level().playSound(null, pos, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 1.0F, 1.8F);
 		} else if (action == ModNetworking.SAT_DESIGNATE) {
-			ServerLevel level = (ServerLevel) player.level();
+			ServerLevel level = de.militarymod.station.SpaceStation.surface(player);
 			int y = level.hasChunk(x >> 4, z >> 4) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) : level.getSeaLevel();
 			BlockPos target = new BlockPos(x, y, z);
 			if (!de.militarymod.item.TargetMemoryItem.store(player, target)) {
@@ -104,6 +106,14 @@ public class SatelliteTerminalBlock extends Block {
 			sendTracks(player, pos, true);
 			return;
 		}
+		if (action == ModNetworking.ORBIT_BOARD) {
+			Component error = de.militarymod.station.SpaceStation.board(player, satelliteId);
+			if (error != null) {
+				feedback(player, error, false);
+				sendTracks(player, pos, false);
+			}
+			return;
+		}
 		OrbitalStrikes.Weapon weapon = action == ModNetworking.ORBIT_LASER ? OrbitalStrikes.Weapon.LASER
 			: action == ModNetworking.ORBIT_ROD ? OrbitalStrikes.Weapon.ROD : null;
 		if (weapon == null) {
@@ -125,7 +135,7 @@ public class SatelliteTerminalBlock extends Block {
 		BlockPos target = de.militarymod.item.TargetMemoryItem.target(player);
 		ServerPlayNetworking.send(player, new ModNetworking.SpaceTracksPayload(pos, open, target != null,
 			target == null ? 0 : target.getX(), target == null ? 0 : target.getZ(),
-			SatelliteNetwork.get(server).tracks(Teams.of(player), server.overworld().getGameTime())));
+			de.militarymod.station.SpaceStation.aboard(player), SatelliteNetwork.get(server).tracks(server, Teams.of(player))));
 	}
 
 	/** The screen covers the action bar, so results are also shown inside the satellite screen. */

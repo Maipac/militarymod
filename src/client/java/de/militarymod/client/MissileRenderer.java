@@ -20,6 +20,7 @@ public class MissileRenderer extends EntityRenderer<LongRangeMissile, MissileRen
 	private static final Identifier SATELLITE = MilitaryMod.id("textures/entity/satellite_rocket.png");
 	private static final Identifier WEAPON_SATELLITE = MilitaryMod.id("textures/entity/weapon_satellite_rocket.png");
 	private static final Identifier ASAT = MilitaryMod.id("textures/entity/asat_rocket.png");
+	private static final Identifier STATION = MilitaryMod.id("textures/entity/space_station_rocket.png");
 	public static final Identifier INTERCEPTOR = MilitaryMod.id("textures/entity/interceptor.png");
 
 	public static Identifier texture(MissileType type) {
@@ -29,6 +30,7 @@ public class MissileRenderer extends EntityRenderer<LongRangeMissile, MissileRen
 			case SATELLITE -> SATELLITE;
 			case WEAPON_SATELLITE -> WEAPON_SATELLITE;
 			case ASAT -> ASAT;
+			case STATION -> STATION;
 			default -> CRUISE;
 		};
 	}

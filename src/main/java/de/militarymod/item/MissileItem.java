@@ -32,6 +32,10 @@ public class MissileItem extends Item {
 			ModTooltips.add(builder, ModTooltips.brief("weapon_satellite"), out -> ModTooltips.numbered(out, "weapon_satellite_hint", 3));
 			return;
 		}
+		if (type == MissileType.STATION) {
+			ModTooltips.add(builder, ModTooltips.brief("space_station"), out -> ModTooltips.numbered(out, "space_station_hint", 4));
+			return;
+		}
 		if (type == MissileType.ASAT) {
 			ModTooltips.add(builder, ModTooltips.brief("asat"), out -> ModTooltips.numbered(out, "asat_hint", 3));
 			return;

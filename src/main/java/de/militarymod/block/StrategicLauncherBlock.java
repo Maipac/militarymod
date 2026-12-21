@@ -42,10 +42,11 @@ import org.jspecify.annotations.Nullable;
 public abstract class StrategicLauncherBlock extends HorizontalDirectionalBlock implements EntityBlock {
 	public static final BooleanProperty LOADED = BooleanProperty.create("loaded");
 	public static final BooleanProperty SATELLITE = BooleanProperty.create("satellite");
-	/** Rocket kind besides ICBM / spy satellite (flag above): 0 = those two, 1 = combat satellite, 2 = anti-satellite rocket. Old worlds have no such value and read 0. */
-	public static final IntegerProperty KIND = IntegerProperty.create("kind", 0, 2);
+	/** Rocket kind besides ICBM / spy satellite (flag above): 0 = those two, 1 = combat satellite, 2 = anti-satellite rocket, 3 = space station. Old worlds have no such value and read 0. */
+	public static final IntegerProperty KIND = IntegerProperty.create("kind", 0, 3);
 	private static final int KIND_WEAPON_SATELLITE = 1;
 	private static final int KIND_ASAT = 2;
+	private static final int KIND_STATION = 3;
 	public static final int COUNTDOWN = 200;
 	/** Distance from the missile model's origin to its tail (MissileModel spans -19..28 px). */
 	public static final double MISSILE_TAIL = 19.0 / 16.0 * 1.6 * MissileType.ICBM.renderScale;
@@ -96,6 +97,7 @@ public abstract class StrategicLauncherBlock extends HorizontalDirectionalBlock 
 		return switch (state.getValue(KIND)) {
 			case KIND_WEAPON_SATELLITE -> MissileType.WEAPON_SATELLITE;
 			case KIND_ASAT -> MissileType.ASAT;
+			case KIND_STATION -> MissileType.STATION;
 			default -> state.getValue(SATELLITE) ? MissileType.SATELLITE : MissileType.ICBM;
 		};
 	}
@@ -103,7 +105,7 @@ public abstract class StrategicLauncherBlock extends HorizontalDirectionalBlock 
 	/** The state of a launcher with {@code type} loaded. */
 	public static BlockState loaded(BlockState state, MissileType type) {
 		return state.setValue(LOADED, true).setValue(SATELLITE, type == MissileType.SATELLITE)
-			.setValue(KIND, type == MissileType.WEAPON_SATELLITE ? KIND_WEAPON_SATELLITE : type == MissileType.ASAT ? KIND_ASAT : 0);
+			.setValue(KIND, type == MissileType.WEAPON_SATELLITE ? KIND_WEAPON_SATELLITE : type == MissileType.ASAT ? KIND_ASAT : type == MissileType.STATION ? KIND_STATION : 0);
 	}
 
 	/** The state of an empty launcher. */

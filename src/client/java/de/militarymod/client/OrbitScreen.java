@@ -19,10 +19,11 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Orbital weapons of the satellite terminal: every satellite in orbit with its owner and its state, and the two weapons
- * of a combat satellite (orbital laser, rod of god), fired at the target on the target memory.
+ * of a combat satellite or a space station (orbital laser, rod of god), fired at the target on the target memory.
+ * A space station can also be boarded from here.
  */
 public class OrbitScreen extends Screen {
-	private static final int W = 330;
+	private static final int W = 400;
 	private static final int ROWS = 8;
 	private static final int ROW_H = 14;
 	private static final int ARMED_LASER = 1;
@@ -38,6 +39,7 @@ public class OrbitScreen extends Screen {
 	private int armed;
 	private Button laser;
 	private Button rod;
+	private Button board;
 	private Button up;
 	private Button down;
 
@@ -90,7 +92,11 @@ public class OrbitScreen extends Screen {
 	}
 
 	private static boolean isWeapon(ModNetworking.SpaceTrack t) {
-		return t.kind() == Satellite.Kind.WEAPON.ordinal();
+		return Satellite.Kind.byId(t.kind()).canFire();
+	}
+
+	private static boolean isStation(ModNetworking.SpaceTrack t) {
+		return t.kind() == Satellite.Kind.STATION.ordinal();
 	}
 
 	/** Ticks left until the satellite can fire, counted down on the client since the list arrived. */
@@ -119,7 +125,7 @@ public class OrbitScreen extends Screen {
 	}
 
 	private int panelHeight() {
-		return 36 + ROWS * ROW_H + 8 + 70;
+		return 36 + ROWS * ROW_H + 8 + 94;
 	}
 
 	private int listTop() {
@@ -135,15 +141,28 @@ public class OrbitScreen extends Screen {
 		int l = left();
 		int bt = buttonsTop();
 		laser = this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.orbit.laser"), b -> fire(ARMED_LASER))
-			.bounds(l + 10, bt, 150, 20).build());
+			.bounds(l + 10, bt, 185, 20).build());
 		rod = this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.orbit.rod"), b -> fire(ARMED_ROD))
-			.bounds(l + 170, bt, 150, 20).build());
+			.bounds(l + 205, bt, 185, 20).build());
 		up = this.addRenderableWidget(Button.builder(Component.literal("▲"), b -> page = Math.max(0, page - 1))
 			.bounds(l + W - 28, listTop(), 18, 18).build());
 		down = this.addRenderableWidget(Button.builder(Component.literal("▼"), b -> page = Math.min(maxPage(), page + 1))
 			.bounds(l + W - 28, listTop() + ROWS * ROW_H - 18, 18, 18).build());
+		board = this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.orbit.board"), b -> board())
+			.bounds(l + 10, bt + 24, 380, 20).build());
 		this.addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> this.onClose())
-			.bounds(l + 10, bt + 24, 310, 20).build());
+			.bounds(l + 10, bt + 48, 380, 20).build());
+	}
+
+	private void board() {
+		ModNetworking.SpaceTrack t = selectedTrack();
+		if (t != null && canBoard(t)) {
+			ClientPlayNetworking.send(new ModNetworking.OrbitActionPayload(data.pos(), ModNetworking.ORBIT_BOARD, t.id()));
+		}
+	}
+
+	private boolean canBoard(ModNetworking.SpaceTrack t) {
+		return isStation(t) && t.usable() && data.aboard() < 0;
 	}
 
 	private int maxPage() {
@@ -238,7 +257,6 @@ public class OrbitScreen extends Screen {
 			Component owner = Satellite.teamName(t.team());
 			Component name = Component.literal("SAT-" + t.id() + "  ").append(kind).append(Component.literal("  ")).append(owner);
 			int color = t.usable() ? 0xFFFFFFFF : 0xFF808890;
-			g.text(this.font, name, l + 28, y + 3, color, false);
 			Component state;
 			int stateColor;
 			if (!t.usable()) {
@@ -254,6 +272,15 @@ public class OrbitScreen extends Screen {
 				state = Component.translatable("screen.militarymod.orbit.ready");
 				stateColor = 0xFF60FF60;
 			}
+			if (isStation(t) && t.usable()) {
+				// the station shows its hull and how many people are aboard before the weapon state
+				state = Component.translatable("screen.militarymod.orbit.station_state", t.hull(), t.crew()).append(Component.literal("  ")).append(state);
+			}
+			// a long state (stations show hull and crew) leaves no room for the owner's name: the colour square says it
+			if (this.font.width(name) > W - 36 - this.font.width(state) - 28 - 8) {
+				name = Component.literal("SAT-" + t.id() + "  ").append(kind);
+			}
+			g.text(this.font, name, l + 28, y + 3, color, false);
 			g.text(this.font, state, l + W - 36 - this.font.width(state), y + 3, stateColor, false);
 		}
 		g.text(this.font, Component.translatable("screen.militarymod.orbit.page", page + 1, maxPage() + 1, all.size()), l + 10, lt + ROWS * ROW_H + 4, 0xFF8090A0, false);
@@ -263,6 +290,7 @@ public class OrbitScreen extends Screen {
 		boolean can = sel != null && canFire(sel);
 		laser.active = can;
 		rod.active = can;
+		board.active = sel != null && canBoard(sel);
 		laser.setMessage(armed == ARMED_LASER ? Component.translatable("screen.militarymod.orbit.confirm").withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
 			: Component.translatable("screen.militarymod.orbit.laser"));
 		rod.setMessage(armed == ARMED_ROD ? Component.translatable("screen.militarymod.orbit.confirm").withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
@@ -273,6 +301,7 @@ public class OrbitScreen extends Screen {
 		int sy = buttonsTop() - 12;
 		Component hint = sel == null
 			? Component.translatable("screen.militarymod.orbit.pick")
+			: isStation(sel) && sel.usable() && data.aboard() >= 0 ? Component.translatable("screen.militarymod.orbit.aboard_hint")
 			: !isWeapon(sel) ? Component.translatable("screen.militarymod.orbit.not_weapon")
 			: !sel.usable() ? Component.translatable("screen.militarymod.orbit.foreign_hint")
 			: !data.hasTarget() ? Component.translatable("screen.militarymod.orbit.target_hint")

@@ -76,6 +76,7 @@ public final class ModItems {
 	// --- reconnaissance, air force, navy
 	public static final Item SPY_SATELLITE = register("spy_satellite", p -> new MissileItem(de.militarymod.missile.MissileType.SATELLITE, p), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
 	public static final Item WEAPON_SATELLITE = register("weapon_satellite", p -> new MissileItem(de.militarymod.missile.MissileType.WEAPON_SATELLITE, p), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
+	public static final Item SPACE_STATION = register("space_station", p -> new MissileItem(de.militarymod.missile.MissileType.STATION, p), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
 	public static final Item ASAT_MISSILE = register("asat_missile", p -> new MissileItem(de.militarymod.missile.MissileType.ASAT, p), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
 	public static final Item FIGHTER_JET = register("fighter_jet", JetItem::new, new Item.Properties().rarity(Rarity.EPIC));
 	public static final Item AIRCRAFT_BOMB = register("aircraft_bomb", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));

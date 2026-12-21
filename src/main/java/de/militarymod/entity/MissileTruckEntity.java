@@ -344,7 +344,7 @@ public class MissileTruckEntity extends Mob {
 		int tx = hasTarget ? targetX : this.getBlockX();
 		int tz = hasTarget ? targetZ : this.getBlockZ();
 		ServerPlayNetworking.send(player, new ModNetworking.OpenConsolePayload(this.blockPosition(), ModNetworking.MODE_TRUCK, this.getId(),
-			tx, tz, 1, cruise, ballistic, 0, 0, 0, 0, java.util.List.of()));
+			tx, tz, 1, cruise, ballistic, 0, 0, 0, 0, 0, java.util.List.of()));
 	}
 
 	public void handleConsole(ServerPlayer player, int x, int z, int action) {
