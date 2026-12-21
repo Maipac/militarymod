@@ -63,6 +63,12 @@ public final class ModEntities {
 		EntityType.Builder.of(WarthogEntity::new, MobCategory.MISC).sized(4.0F, 2.2F).eyeHeight(1.6F).clientTrackingRange(20).updateInterval(1).fireImmune());
 	public static final EntityType<RaptorEntity> RAPTOR = register("raptor",
 		EntityType.Builder.of(RaptorEntity::new, MobCategory.MISC).sized(4.0F, 2.2F).eyeHeight(1.6F).clientTrackingRange(24).updateInterval(1).fireImmune());
+	/** The transport plane: seats, a rear ramp and a cargo hold (hitbox as wide as the cabin; the wings are not part of it). */
+	public static final EntityType<TransportPlaneEntity> TRANSPORT_PLANE = register("transport_plane",
+		EntityType.Builder.of(TransportPlaneEntity::new, MobCategory.MISC).sized(5.0F, 5.2F).eyeHeight(4.6F).clientTrackingRange(24).updateInterval(1).fireImmune());
+	/** A person or a crate under a round parachute. */
+	public static final EntityType<ParachuteEntity> PARACHUTE = register("parachute",
+		EntityType.Builder.of(ParachuteEntity::new, MobCategory.MISC).sized(0.8F, 0.5F).eyeHeight(0.3F).clientTrackingRange(16).updateInterval(1).fireImmune());
 	public static final EntityType<SamMissile> SAM_MISSILE = register("sam_missile",
 		EntityType.Builder.<SamMissile>of(SamMissile::new, MobCategory.MISC).noLootTable().noSave().sized(0.4F, 0.4F).clientTrackingRange(16).updateInterval(1).fireImmune());
 
@@ -150,6 +156,9 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(HEAVY_BOMBER, HeavyBomberEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(WARTHOG, WarthogEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(RAPTOR, RaptorEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(TRANSPORT_PLANE, TransportPlaneEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(PARACHUTE, ParachuteEntity.createAttributes());
+		ParachuteEntity.init();
 		FabricDefaultAttributeRegistry.register(STEALTH_BOMBER, StealthBomberEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(DESTROYER, ShipEntity.createAttributes(ShipEntity.Type.DESTROYER));
 		FabricDefaultAttributeRegistry.register(MISSILE_CRUISER, ShipEntity.createAttributes(ShipEntity.Type.CRUISER));

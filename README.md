@@ -246,6 +246,15 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - Nach dem Abwurf folgt die Karte der Bombe: Sie fällt kurz frei, steuert dann mit begrenzter Kurvenrate ins Ziel (bis 2,3 Blöcke je Tick) und explodiert am Boden, im Wasser oder am Ziel. **Ein Klick auf die Karte lenkt sie um**, solange das Ziel in Reichweite bleibt; kurz vor dem Ziel zoomt die Ansicht von selbst ein. Während die Ansicht offen ist, hält das Flugzeug Kurs und Höhe selbst. Die Bombe wird von keiner Luftabwehr verfolgt.
 - Die Explosion ist die gleiche Atomexplosion wie beim ICBM (Krater, Druckwelle, Feuerball, Pilz, Fallout). Die Spielregel `militarymod:nuke_block_damage` (Standard: an) schaltet den Blockschaden für beide aus: Druckwelle, Feuerball und Fallout bleiben, aber es gibt keinen Krater und keine versengte Erde.
 
+**Transportflugzeug (C-130-artig)**
+- Dickes, träges Frachtflugzeug mit Heckrampe, **ohne Bordwaffen**: Höchsttempo etwa 76 km/h, es hebt schon ab etwa 32 km/h ab und verliert unter 22 km/h den Auftrieb. 180 Rumpf, Panzerung 6, Handfeuerwaffen richten nur ein Viertel ihres Schadens an. Fliegt wie der Kampfjet (Maus = Kurs, W/S = Schub), **B** stößt Täuschkörper aus. Der Rumpf ist innen hohl: Du siehst Bänke, Laderaum und die Besatzung.
+- **Plätze (14)**: Rechtsklick auf das Flugzeug setzt dich auf den nächsten freien Platz, zuerst Pilot, dann Kopilot, dann 12 Truppensitze im Laderaum. Nur der Pilot steuert. Deine **Soldaten im Folgen-Modus** (Befehlstablet) im Umkreis von 18 Blöcken steigen mit dem ersten Spieler zu, solange die Rampe geschlossen ist. Schleichen + Soldat-Item auf das leere Flugzeug setzt wie bei den Jets einen Soldaten als (unbewaffneten) Piloten ans Steuer.
+- **Rampe (V, nur der Pilot)**: öffnet und schließt die Heckrampe (kurze Animation). Offen am Boden steigen die Soldaten hinten aus, einer nach dem anderen. Offen in der Luft (ab 12 Blöcken über dem Boden) leuchtet das **grüne Licht** im HUD, und die Soldaten **springen im Abstand von etwa einer drittel Sekunde** ab, der hinterste zuerst. Der Fallschirm öffnet sich von selbst. Wer als Spieler in der Luft raus will, braucht die offene Rampe (sonst bleibt er sitzen), dann: Schleichen = Absprung.
+- **Fallschirm**: Du steuerst ihn mit der Maus, **W** gleitet schneller (etwa 30 km/h, sinkt 5,4 m/s), **S** bremst (sinkt nur 2,4 m/s), kurz über dem Boden hilft Schleichen beim Absteigen. Die Landung kostet keinen Fallschaden. Mitten in der Luft lässt der Schirm dich nicht los, erst kurz über dem Boden.
+- **Fracht**: Schleichen + Rechtsklick mit einem Gegenstand in der Hand lädt den ganzen Stapel in den Laderaum (6 Plätze, jeder Stapel ein Platz), auch Fahrzeuge, Geschütze und Kisten. Schleichen + leere Hand lädt den zuletzt geladenen Stapel wieder aus. **Der Pilot wirft die Fracht mit Rechtsklick ab**, solange die Rampe offen ist und das Flugzeug fliegt: Sie hängt an einem Container-Fallschirm und wird nach der Landung aufgestellt, als hättest du das Item auf den Boden gerechtsklickt (Jeep, Panzer, Geschütz, Kiste); bleibt ein Rest vom Stapel übrig, liegt er daneben. Stürzt das Flugzeug ab, fällt die Fracht heraus.
+- Ein Eisenblock repariert (25 Rumpf), Schleichen + leere Hand packt das leere Flugzeug (ohne Fracht und Besatzung, mindestens halber Rumpf) wieder ein. Der Flugzeugträger nimmt es nicht auf.
+- **Fallschirm-Rucksack**: In der Hand im freien Fall rechtsklicken öffnet einen Fallschirm (auch ohne Flugzeug, nicht mit Elytren), danach 3 Sekunden Pause.
+
 **Drohnen**
 - Rechtsklick mit der Drohne startet sie vor dir, und du schaust durch ihre Kamera. Dein Körper steht währenddessen still und schutzlos da: Nimmt er Schaden, bricht die Verbindung ab, die Drohne schwebt dann auf der Stelle.
 - Steuerung: **WASD** fliegen, **Leertaste / Schleichen** hoch und runter, **Sprint** Turbo, **R** zurück in den eigenen Körper (die Drohne schwebt). Ein Rechtsklick auf die Drohne übernimmt sie wieder, Schleichen + Rechtsklick packt sie ein.
@@ -316,6 +325,8 @@ Alle Rezepte des Mods schalten sich wie in Vanilla im Rezeptbuch der Werkbank fr
 - **Schwerer Bomber**: 5 Eisenblöcke, 2 Kampfjets, Glocke, Stahl
 - **B-2 Spirit**: 4 schwarzer Beton, Elektronik, 2 Stahl, Schwerer Bomber, Spionageflugzeug
 - **Gelenkte Atombombe**: Atomsprengkopf, Riesenbombe, 2 Elektronik, 3 Stahl
+- **Transportflugzeug**: 4 Eisenblöcke, 3 Stahl, Kampfjet, Elektronik
+- **Fallschirm-Rucksack**: 3 weiße Wolle, 3 Faden, Leder
 - **A-10 Warthog**: 2 Eisenblöcke, 3 Stahl, 2 Waffenläufe, Kampfjet, Elektronik
 - **F-22 Raptor**: 2 schwarzer Beton, Radarstation, 2 Stahl, Kampfjet, 3 Elektronik
 - **AIM-120** (×2): 3 Stahl, 3 Elektronik, TNT

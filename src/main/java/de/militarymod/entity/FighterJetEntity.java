@@ -384,7 +384,7 @@ public class FighterJetEntity extends Mob {
 
 	/** Seats a soldier as the pilot; the spot where the aircraft stands now becomes its home. Returns false if the cockpit is taken. */
 	public boolean seatPilot(SoldierEntity soldier) {
-		if (!this.getPassengers().isEmpty() || !this.isAlive()) {
+		if (!pilotSeatFree() || !this.isAlive()) {
 			return false;
 		}
 		if (!soldier.startRiding(this, true, true)) {
@@ -395,6 +395,11 @@ public class FighterJetEntity extends Mob {
 		this.homeYaw = this.getYRot();
 		this.brain = null;
 		return true;
+	}
+
+	/** Whether nobody sits at the controls (and a soldier may be seated there). */
+	public boolean pilotSeatFree() {
+		return this.getPassengers().isEmpty();
 	}
 
 	/** The pilot climbs out and stands next to the aircraft. */
@@ -523,10 +528,18 @@ public class FighterJetEntity extends Mob {
 	@Override
 	protected void addPassenger(Entity passenger) {
 		super.addPassenger(passenger);
+		if (!takesControls(passenger)) {
+			return;
+		}
 		double launch = this.entityData.get(DATA_LAUNCH);
 		throttle = launch > 0.0 ? 0.9F : 0.0F;
 		speed = launch;
 		crashed = false;
+	}
+
+	/** Whether this passenger sits at the controls: only the pilot's arrival resets the flight state (aircraft with more seats say no to the others). */
+	protected boolean takesControls(Entity passenger) {
+		return true;
 	}
 
 	@Override
@@ -536,13 +549,22 @@ public class FighterJetEntity extends Mob {
 			// keep the momentum when the pilot bails out
 			this.setDeltaMovement(serverVelocity);
 			if (passenger instanceof LivingEntity crew && (passenger instanceof Player || passenger instanceof SoldierEntity) && !groundBelow(4)) {
-				// ejection seat
-				crew.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 400, 0));
-				crew.setDeltaMovement(crew.getDeltaMovement().add(0, 1.2, 0));
-				crew.needsSync = true;
-				this.playSound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 2.0F, 0.6F);
+				bailOut(crew);
 			}
 		}
+	}
+
+	/** A crew member left the aircraft in the air: the fighters have an ejection seat (the transport plane lets them jump with a parachute instead). */
+	protected void bailOut(LivingEntity crew) {
+		crew.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 400, 0));
+		crew.setDeltaMovement(crew.getDeltaMovement().add(0, 1.2, 0));
+		crew.needsSync = true;
+		this.playSound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 2.0F, 0.6F);
+	}
+
+	/** Nobody flies the aircraft: it is parked, or it falls and crashes when it hits something. */
+	protected boolean unmanned() {
+		return !this.isVehicle();
 	}
 
 	protected boolean groundBelow(int blocks) {
@@ -726,7 +748,7 @@ public class FighterJetEntity extends Mob {
 
 	@Override
 	public boolean causeFallDamage(double fallDistance, float damageModifier, DamageSource damageSource) {
-		if (!this.isVehicle() && fallDistance > 10.0 && this.level() instanceof ServerLevel level) {
+		if (unmanned() && fallDistance > 10.0 && this.level() instanceof ServerLevel level) {
 			crash(level);
 		}
 		return false;
@@ -1003,7 +1025,7 @@ public class FighterJetEntity extends Mob {
 				serverVelocity = serverVelocity.scale(0.5).add(pos.subtract(lastServerPos).scale(0.5));
 			}
 			lastServerPos = pos;
-			if (!this.isVehicle()) {
+			if (unmanned()) {
 				// unmanned jet (pilot bailed out): crash when it hits something hard
 				boolean hit = this.horizontalCollision && before.horizontalDistance() > 0.6 || this.onGround() && prevServerVy < -0.7;
 				prevServerVy = before.y;

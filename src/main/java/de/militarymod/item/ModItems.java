@@ -109,6 +109,11 @@ public final class ModItems {
 		new Item.Properties().rarity(Rarity.EPIC));
 	public static final Item RAPTOR = register("raptor", p -> new JetItem(() -> de.militarymod.entity.ModEntities.RAPTOR, "raptor", 5, p),
 		new Item.Properties().rarity(Rarity.EPIC));
+	/** The transport plane (C-130 style): troops, parachute jumps and air-dropped cargo. */
+	public static final Item TRANSPORT_PLANE = register("transport_plane", p -> new JetItem(() -> de.militarymod.entity.ModEntities.TRANSPORT_PLANE, "transport_plane", 6, p),
+		new Item.Properties().rarity(Rarity.EPIC));
+	/** Parachute pack: right click while falling opens the parachute. */
+	public static final Item PARACHUTE_PACK = register("parachute_pack", ParachutePackItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 	/** Long-range radar-guided air-to-air missile of the Raptor (AIM-120 style). */
 	public static final Item AIM_120 = register("aim_120", p -> new TooltipItem(p, "aim120", 2), new Item.Properties().stacksTo(6).rarity(Rarity.RARE));
 	/** Short-range heat-seeking air-to-air missile of the Raptor (AIM-9 style). */

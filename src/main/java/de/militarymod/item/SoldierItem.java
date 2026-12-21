@@ -74,7 +74,7 @@ public class SoldierItem extends Item {
 		if (!(player.level() instanceof ServerLevel level) || !(player instanceof ServerPlayer sp)) {
 			return InteractionResult.SUCCESS;
 		}
-		if (!jet.getPassengers().isEmpty()) {
+		if (!jet.pilotSeatFree()) {
 			sp.sendOverlayMessage(Component.translatable("message.militarymod.pilot_taken").withStyle(ChatFormatting.RED));
 			return InteractionResult.SUCCESS;
 		}

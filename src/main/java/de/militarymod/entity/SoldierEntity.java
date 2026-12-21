@@ -290,7 +290,7 @@ public class SoldierEntity extends PathfinderMob {
 
 	/** True while the soldier sits at the controls of an aircraft: the aircraft's autopilot does the thinking (see AirPilot). */
 	public boolean isPilot() {
-		return this.getVehicle() instanceof FighterJetEntity;
+		return this.getVehicle() instanceof FighterJetEntity jet && jet.aiPilot() == this;
 	}
 
 	public void setGarrison(boolean garrison) {
