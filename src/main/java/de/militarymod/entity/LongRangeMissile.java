@@ -52,6 +52,8 @@ public class LongRangeMissile extends Entity {
 	private int targetEntityId = -1;
 	private @Nullable Vec3 lastTargetPos;
 	private Vec3 targetStep = Vec3.ZERO;
+	/** Client: the missile was in water a tick ago (it has just come out of the sea). */
+	private boolean wasWet;
 
 	public LongRangeMissile(EntityType<? extends LongRangeMissile> type, Level level) {
 		super(type, level);
@@ -161,7 +163,9 @@ public class LongRangeMissile extends Entity {
 				to = to.add(v.normalize().scale(28.0 / 16.0 * 1.6 * missileType().renderScale));
 			}
 			if (!(phase() != DESCENT && this.tickCount < 6)) {
-				BlockHitResult hit = this.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
+				// a missile that leaves a submarine climbs out of the water: only blocks stop it on the way up
+				ClipContext.Fluid fluid = phase() == ASCENT ? ClipContext.Fluid.NONE : ClipContext.Fluid.ANY;
+				BlockHitResult hit = this.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, fluid, this));
 				if (hit.getType() != HitResult.Type.MISS) {
 					this.setPos(hit.getLocation());
 					detonate(server);
@@ -303,6 +307,25 @@ public class LongRangeMissile extends Entity {
 		Level level = this.level();
 		Vec3 back = v.lengthSqr() > 1.0E-6 ? v.normalize() : new Vec3(0, 1, 0);
 		float s = missileType().renderScale;
+		// launched from a submarine: a stream of bubbles under water, a burst of spray where it breaks through
+		boolean wet = this.isInWater();
+		if (wet) {
+			for (int i = 0; i < 5; i++) {
+				level.addParticle(ParticleTypes.BUBBLE, this.getX() + rnd(0.5), this.getY() - i * 0.7 + rnd(0.3), this.getZ() + rnd(0.5), rnd(0.1), 0.1, rnd(0.1));
+			}
+			level.addParticle(ParticleTypes.BUBBLE_COLUMN_UP, this.getX(), this.getY(), this.getZ(), 0, 0.2, 0);
+		} else if (wasWet) {
+			for (int i = 0; i < 40; i++) {
+				level.addParticle(ParticleTypes.SPLASH, this.getX() + rnd(1.5), this.getY() + rnd(0.5), this.getZ() + rnd(1.5), rnd(0.5), 0.4 + this.random.nextDouble() * 0.6, rnd(0.5));
+			}
+			for (int i = 0; i < 12; i++) {
+				level.addParticle(ParticleTypes.CLOUD, this.getX() + rnd(1.0), this.getY(), this.getZ() + rnd(1.0), rnd(0.3), 0.2, rnd(0.3));
+			}
+		}
+		wasWet = wet;
+		if (wet) {
+			return;
+		}
 		// distance from the entity origin to the nozzle (model units 19px * render scale)
 		double tail = 19.0 / 16.0 * 1.6 * s;
 		int puffs = s > 2 ? 8 : 3;

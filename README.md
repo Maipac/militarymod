@@ -179,6 +179,14 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
   - **Schnellboot**: kleines, schnelles Boot mit Außenborder für 2 Personen (vorn der Fahrer, hinten der Beifahrer), etwa doppelt so schnell wie ein Holzboot. Gesteuert wird wie bei jedem Boot (W vorwärts, A/D lenken), es braucht Wasser. Rezept siehe unten, es lässt sich als Item einpacken und überall aufs Wasser setzen.
 - Der Schiffsrumpf ist größer als seine Trefferbox: Treffer in der Mitte zählen sicher, die Enden werden von Geschossen manchmal verfehlt. Mannschaft und Treffer: Wird das Schiff zerstört, gehen Munition und Raketen in einer Kette hoch.
 
+**Raketen-U-Boot (ballistisch)**
+- Ein 30 Blöcke langes Boot mit Turm und **8 Startrohren** hinter dem Turm (320 Rumpf, Panzerung 12). Es kommt aus dem Item aufs Wasser (Rechtsklick auf tiefes, offenes Wasser; es braucht etwa 30 x 5 Blöcke Platz und 4 Blöcke Tiefe). Rechtsklick auf das Boot steigt ein, bis zu **4 Plätze**: Der Kapitän sitzt im Turm, drei weitere in der Röhre (Besatzung bekommt unter Wasser Luft). Schleichen + leere Hand packt es samt Raketen ein, solange niemand an Bord ist, ein Eisenblock repariert.
+- **Steuern** (der Kapitän, das Boot fährt serverseitig): **W/S** Fahrstufe (rückwärts ist langsamer), **A/D** Ruder, **Leertaste** auftauchen, **Strg (Sprint)** abtauchen, ohne Taste hält es die Tiefe. Aufgetaucht schafft es etwa 30 km/h, getaucht etwa 20 km/h. An Felsen und Ufern bleibt es stehen.
+- **Beladen**: Marschflugkörper oder ballistische Raketen aufs Boot rechtsklicken (zusammen höchstens 8). Ziel: Ein **Zielspeicher** im Inventar übernimmt sein Ziel beim Rechtsklick aufs Boot und beim Abschuss.
+- **Abschuss**: **Linksklick** startet die gewählte Rakete aufs Ziel, **V** wählt zwischen Marschflugkörper und ballistischer Rakete, **H** öffnet die **Feuerleitung** (Koordinaten eintippen, eine Rakete oder eine ganze **Salve**, alle 0,7 Sekunden ein Rohr). Reichweiten wie bei der Startrampe (Marschflugkörper 48 bis 1500, ballistisch 64 bis 4000 Blöcke). Gestartet wird **auch getaucht**: Die Luke des Rohrs schwingt auf, die Rakete steigt unter Wasser auf und bricht durch die Oberfläche, dann geht sie wie beim Raketenkreuzer in den Steigflug. Dafür muss das Boot fast stehen und über ihm der Himmel frei sein (kein Eis, keine Brücke).
+- **Tauchen und Radar**: Aufgetaucht sehen Radarstationen, Radarfahrzeuge und Jet-Radare das Boot als Schiff. In Sehrohrtiefe (nur der Turm ragt heraus) bleibt nur ein Drittel der Signatur, ganz getaucht ist das Boot für alle Radare unsichtbar (auch für Abwehrstellungen und Schiffe). Ein Abschuss verrät es etwa 20 Sekunden lang, dann taucht es wieder ab.
+- Der Rumpf hat wie die Schiffe eigene Trefferboxen. Gewehrkugeln richten nur ein Zehntel an, und ganz getaucht dämpft das Wasser Explosionen und Geschosse auf 40 Prozent. Geht das Boot unter, explodieren die Raketen in den Rohren.
+
 **NPC-Soldaten**
 - Rekruten gibt es in vier Rollen: **Schütze** (Sturmgewehr, Feuerstöße bis 40 Blöcke), **MG-Schütze** (lange Feuerstöße, Unterdrückungsfeuer bis 32 Blöcke), **Scharfschütze** (ein schwerer Schuss bis 72 Blöcke) und **Sanitäter** (Pistole, heilt verletzte Kameraden und Spieler des Teams).
 - Ein Rechtsklick auf den Boden ruft einen Soldaten deines Teams. Ohne Team trittst du dabei automatisch dem roten Team bei. Er folgt dir zuerst.
@@ -320,6 +328,7 @@ Alle Rezepte des Mods schalten sich wie in Vanilla im Rezeptbuch der Werkbank fr
 - **Falken-Drohne**: 4 Stahl, 2 Elektronik, 2 Raketen, Kamikaze-Drohne
 - **Zerstörer**: 2 Stahl, 105-mm-Granate, 2 Elektronik, Eichenboot, 3 Eisenblöcke
 - **Raketenkreuzer**: 2 Radarstationen, Marschflugkörper, 2 Stahl, Zerstörer, 3 Eisenblöcke
+- **Raketen-U-Boot**: 2 Stahl, ballistische Rakete, 2 Elektronik, Zerstörer, 3 Eisenblöcke
 - **Fahrender Flugzeugträger**: 2 Elektronik, Kampfjet, Flugzeugträger (Bauwerk), 5 Eisenblöcke
 - **Mörser**: Waffenlauf, Waffenmechanismus, 5 Stahl
 - **Haubitze**: 3 Stahl, 2 Waffenläufe, Waffenmechanismus, 2 Eisenblöcke, Elektronik

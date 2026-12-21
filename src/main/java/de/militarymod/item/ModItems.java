@@ -146,6 +146,9 @@ public final class ModItems {
 	public static final Item TANK_DESTROYER = register("tank_destroyer",
 		p -> new ConvoyItem(p, () -> de.militarymod.entity.ModEntities.TANK_DESTROYER, "tank_destroyer"), new Item.Properties().rarity(Rarity.EPIC));
 
+	/** The ballistic missile submarine: dives, hides from radar and fires cruise and ballistic missiles from its tubes. */
+	public static final Item SUBMARINE = register("submarine", SubmarineItem::new, new Item.Properties().rarity(Rarity.EPIC));
+
 	/** A small, fast motor boat for two (and the boat of the dock of the aircraft carrier). */
 	public static final Item SPEEDBOAT = register("speedboat", SpeedboatItem::new, new Item.Properties().rarity(Rarity.RARE));
 
