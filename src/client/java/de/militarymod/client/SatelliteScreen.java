@@ -136,8 +136,11 @@ public class SatelliteScreen extends Screen {
 			.bounds(l, t + ROW_SCAN, PANEL_W, 20).build());
 		designateButton = this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.satellite.designate"), b -> designate())
 			.bounds(l, t + ROW_DESIGNATE, PANEL_W, 20).build());
+		this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.satellite.orbit"), b ->
+				ClientPlayNetworking.send(new ModNetworking.OrbitActionPayload(pos, ModNetworking.ORBIT_OPEN, 0)))
+			.bounds(l, doneTop(), PANEL_W - 58, 20).build());
 		this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> this.onClose())
-			.bounds(l, doneTop(), PANEL_W, 20).build());
+			.bounds(l + PANEL_W - 54, doneTop(), 54, 20).build());
 	}
 
 	private static Component scaleLabel() {

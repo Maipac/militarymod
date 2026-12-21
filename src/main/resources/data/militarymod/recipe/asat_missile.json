@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "Y": "minecraft:ender_eye",
+    "E": "militarymod:electronics",
+    "S": "militarymod:steel_ingot",
+    "B": "militarymod:ballistic_missile"
+  },
+  "pattern": [
+    " Y ",
+    "ESE",
+    "SBS"
+  ],
+  "result": {
+    "id": "militarymod:asat_missile",
+    "count": 1
+  }
+}

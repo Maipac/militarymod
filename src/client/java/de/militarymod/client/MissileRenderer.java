@@ -18,6 +18,8 @@ public class MissileRenderer extends EntityRenderer<LongRangeMissile, MissileRen
 	private static final Identifier BALLISTIC = MilitaryMod.id("textures/entity/ballistic_missile.png");
 	private static final Identifier ICBM = MilitaryMod.id("textures/entity/icbm.png");
 	private static final Identifier SATELLITE = MilitaryMod.id("textures/entity/satellite_rocket.png");
+	private static final Identifier WEAPON_SATELLITE = MilitaryMod.id("textures/entity/weapon_satellite_rocket.png");
+	private static final Identifier ASAT = MilitaryMod.id("textures/entity/asat_rocket.png");
 	public static final Identifier INTERCEPTOR = MilitaryMod.id("textures/entity/interceptor.png");
 
 	public static Identifier texture(MissileType type) {
@@ -25,6 +27,8 @@ public class MissileRenderer extends EntityRenderer<LongRangeMissile, MissileRen
 			case BALLISTIC -> BALLISTIC;
 			case ICBM -> ICBM;
 			case SATELLITE -> SATELLITE;
+			case WEAPON_SATELLITE -> WEAPON_SATELLITE;
+			case ASAT -> ASAT;
 			default -> CRUISE;
 		};
 	}

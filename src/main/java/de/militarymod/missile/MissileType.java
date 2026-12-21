@@ -16,7 +16,11 @@ public enum MissileType implements StringRepresentable {
 	/** Intercontinental ballistic missile with a nuclear warhead. Needs the ICBM launch complex. */
 	ICBM("icbm", 0.0F, 6.0, 500, 30000, 0, true, 4.5F, 0.3F, () -> ModItems.ICBM),
 	/** Reconnaissance satellite: no warhead, flies straight into orbit. Needs a launch complex or silo. */
-	SATELLITE("satellite", 0.0F, 6.0, 0, 0, 0, false, 4.5F, 0.0F, () -> ModItems.SPY_SATELLITE);
+	SATELLITE("satellite", 0.0F, 6.0, 0, 0, 0, false, 4.5F, 0.0F, () -> ModItems.SPY_SATELLITE),
+	/** Combat satellite (orbital laser and kinetic rod): flies straight into orbit like the spy satellite. */
+	WEAPON_SATELLITE("weapon_satellite", 0.0F, 6.0, 0, 0, 0, false, 4.5F, 0.0F, () -> ModItems.WEAPON_SATELLITE),
+	/** Anti-satellite rocket: climbs out of the atmosphere and tries to destroy one chosen satellite. Strategic launcher only. */
+	ASAT("asat", 0.0F, 6.0, 0, 0, 0, false, 4.0F, 0.0F, () -> ModItems.ASAT_MISSILE);
 
 	private final String name;
 	public final float power;
@@ -50,7 +54,17 @@ public enum MissileType implements StringRepresentable {
 
 	/** Heavy rockets for the ICBM launch complex and the missile silo. */
 	public boolean strategic() {
-		return this == ICBM || this == SATELLITE;
+		return this == ICBM || satellite() || this == ASAT;
+	}
+
+	/** Rockets that carry a satellite into orbit. */
+	public boolean satellite() {
+		return this == SATELLITE || this == WEAPON_SATELLITE;
+	}
+
+	/** Rockets that climb straight up out of the atmosphere (satellites and the anti-satellite rocket) and have no ground target. */
+	public boolean orbital() {
+		return satellite() || this == ASAT;
 	}
 
 	/** Missiles that fit on a normal launch pad or the missile truck. */

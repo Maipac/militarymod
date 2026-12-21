@@ -48,8 +48,8 @@ public final class ModNetworking {
 	public static final int MODE_SUBMARINE = 4;
 
 	/** Server -> client: open the missile console screen with its current status. */
-	public record OpenConsolePayload(BlockPos pos, int mode, int vehicleId, int targetX, int targetZ, int pads, int cruise, int ballistic, int icbm, int satellites)
-		implements CustomPacketPayload {
+	public record OpenConsolePayload(BlockPos pos, int mode, int vehicleId, int targetX, int targetZ, int pads, int cruise, int ballistic, int icbm, int satellites,
+		int weaponSatellites, int asat, java.util.List<SpaceTrack> tracks) implements CustomPacketPayload {
 		public static final Type<OpenConsolePayload> TYPE = new Type<>(MilitaryMod.id("open_console"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, OpenConsolePayload> CODEC = StreamCodec.composite(
 			BlockPos.STREAM_CODEC, OpenConsolePayload::pos,
@@ -62,6 +62,9 @@ public final class ModNetworking {
 			ByteBufCodecs.VAR_INT, OpenConsolePayload::ballistic,
 			ByteBufCodecs.VAR_INT, OpenConsolePayload::icbm,
 			ByteBufCodecs.VAR_INT, OpenConsolePayload::satellites,
+			ByteBufCodecs.VAR_INT, OpenConsolePayload::weaponSatellites,
+			ByteBufCodecs.VAR_INT, OpenConsolePayload::asat,
+			SpaceTrack.STREAM_CODEC.apply(ByteBufCodecs.list(256)), OpenConsolePayload::tracks,
 			OpenConsolePayload::new);
 
 		@Override
@@ -164,6 +167,61 @@ public final class ModNetworking {
 			ByteBufCodecs.VAR_INT, OpenSatellitePayload::x,
 			ByteBufCodecs.VAR_INT, OpenSatellitePayload::z,
 			OpenSatellitePayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * One satellite as the screens show it.
+	 *
+	 * @param kind     {@link de.militarymod.missile.Satellite.Kind} ordinal
+	 * @param team     team ordinal, -1 for a free satellite
+	 * @param cooldown ticks until a combat satellite can fire again (0: ready)
+	 * @param usable   whether the viewer's team may use it
+	 */
+	public record SpaceTrack(int id, int kind, int team, int cooldown, boolean usable) {
+		public static final StreamCodec<RegistryFriendlyByteBuf, SpaceTrack> STREAM_CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, SpaceTrack::id,
+			ByteBufCodecs.VAR_INT, SpaceTrack::kind,
+			ByteBufCodecs.VAR_INT, SpaceTrack::team,
+			ByteBufCodecs.VAR_INT, SpaceTrack::cooldown,
+			ByteBufCodecs.BOOL, SpaceTrack::usable,
+			SpaceTrack::new);
+	}
+
+	/** Server -> client: every satellite in orbit and the stored target; opens the orbital weapons screen when {@code open}. */
+	public record SpaceTracksPayload(BlockPos pos, boolean open, boolean hasTarget, int targetX, int targetZ, java.util.List<SpaceTrack> tracks) implements CustomPacketPayload {
+		public static final Type<SpaceTracksPayload> TYPE = new Type<>(MilitaryMod.id("space_tracks"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, SpaceTracksPayload> CODEC = StreamCodec.composite(
+			BlockPos.STREAM_CODEC, SpaceTracksPayload::pos,
+			ByteBufCodecs.BOOL, SpaceTracksPayload::open,
+			ByteBufCodecs.BOOL, SpaceTracksPayload::hasTarget,
+			ByteBufCodecs.VAR_INT, SpaceTracksPayload::targetX,
+			ByteBufCodecs.VAR_INT, SpaceTracksPayload::targetZ,
+			SpaceTrack.STREAM_CODEC.apply(ByteBufCodecs.list(256)), SpaceTracksPayload::tracks,
+			SpaceTracksPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	public static final int ORBIT_OPEN = 0;
+	public static final int ORBIT_LASER = 1;
+	public static final int ORBIT_ROD = 2;
+
+	/** Client -> server: open the orbital weapons screen of a satellite terminal / fire combat satellite {@code satellite}. */
+	public record OrbitActionPayload(BlockPos pos, int action, int satellite) implements CustomPacketPayload {
+		public static final Type<OrbitActionPayload> TYPE = new Type<>(MilitaryMod.id("orbit_action"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, OrbitActionPayload> CODEC = StreamCodec.composite(
+			BlockPos.STREAM_CODEC, OrbitActionPayload::pos,
+			ByteBufCodecs.VAR_INT, OrbitActionPayload::action,
+			ByteBufCodecs.VAR_INT, OrbitActionPayload::satellite,
+			OrbitActionPayload::new);
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {
@@ -650,6 +708,8 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(SatelliteProgressPayload.TYPE, SatelliteProgressPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SatelliteImagePayload.TYPE, SatelliteImagePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SatelliteStatusPayload.TYPE, SatelliteStatusPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(SpaceTracksPayload.TYPE, SpaceTracksPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(OrbitActionPayload.TYPE, OrbitActionPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(JetControlPayload.TYPE, JetControlPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ShipControlPayload.TYPE, ShipControlPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SubmarineControlPayload.TYPE, SubmarineControlPayload.CODEC);
@@ -715,6 +775,8 @@ public final class ModNetworking {
 		});
 		ServerPlayNetworking.registerGlobalReceiver(SatelliteActionPayload.TYPE, (payload, context) ->
 			de.militarymod.block.SatelliteTerminalBlock.handleAction(context.player(), payload.pos(), payload.action(), payload.x(), payload.z(), payload.scale()));
+		ServerPlayNetworking.registerGlobalReceiver(OrbitActionPayload.TYPE, (payload, context) ->
+			de.militarymod.block.SatelliteTerminalBlock.handleOrbitAction(context.player(), payload.pos(), payload.action(), payload.satellite()));
 		ServerPlayNetworking.registerGlobalReceiver(JetControlPayload.TYPE, (payload, context) -> {
 			if (context.player().getVehicle() instanceof de.militarymod.entity.FighterJetEntity jet) {
 				jet.control(context.player(), payload.action());

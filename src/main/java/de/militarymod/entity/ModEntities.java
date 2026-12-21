@@ -36,6 +36,9 @@ public final class ModEntities {
 	public static final EntityType<LongRangeMissile> LONG_RANGE_MISSILE = register("long_range_missile",
 		EntityType.Builder.<LongRangeMissile>of(LongRangeMissile::new, MobCategory.MISC).noLootTable().noSave().sized(0.8F, 0.8F).clientTrackingRange(16).updateInterval(1).fireImmune());
 
+	public static final EntityType<OrbitalBeamEntity> ORBITAL_BEAM = register("orbital_beam",
+		EntityType.Builder.<OrbitalBeamEntity>of(OrbitalBeamEntity::new, MobCategory.MISC).noLootTable().noSave().sized(0.5F, 0.5F).clientTrackingRange(40).updateInterval(20).fireImmune());
+
 	public static final EntityType<InterceptorMissile> INTERCEPTOR = register("interceptor",
 		EntityType.Builder.<InterceptorMissile>of(InterceptorMissile::new, MobCategory.MISC).noLootTable().noSave().sized(0.4F, 0.4F).clientTrackingRange(16).updateInterval(1).fireImmune());
 
