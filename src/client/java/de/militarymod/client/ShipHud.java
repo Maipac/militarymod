@@ -58,7 +58,7 @@ final class ShipHud {
 		boolean dry = ship.interceptors() == 0 && ship.sam() == 0;
 		box(g, mc, defense, (w - mc.font.width(defense)) / 2, h - 128, dry ? 0xFFFF9050 : 0xFF70E0A0);
 
-		SonarLine.draw(g, mc, ship.sonarDistance(), ship.sonarYaw(), ship.sonarMine(), ship.sonarTorpedo(), w, h - 144);
+		SonarLine.draw(g, mc, ship.sonarDistance(), ship.sonarYaw(), ship.sonarMine(), ship.sonarTorpedo(), ship.sonarFriendly(), (int) ship.sonarRange(), w, h - 144);
 
 		Component keys = Component.translatable(type == ShipEntity.Type.DESTROYER ? "hud.militarymod.ship.keys_destroyer" : "hud.militarymod.ship.keys",
 			MilitaryModClient.jetWeaponKey.getTranslatedKeyMessage(), MilitaryModClient.shipAirDefenseKey.getTranslatedKeyMessage(),

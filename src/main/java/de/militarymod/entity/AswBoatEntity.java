@@ -61,7 +61,7 @@ public class AswBoatEntity extends Mob implements HullOwner, Owned {
 	public static final int SEATS = 2;
 	public static final int TORPEDOES = 6;
 	public static final int MINES = 8;
-	/** Range of the sonar in blocks (a quiet submarine is heard from a third of it, see {@link SubmarineEntity#noise}). */
+	/** Range of the sonar in blocks (a submarine that lies still under water is heard from half of it, see {@link SubmarineEntity#noise}). */
 	public static final double SONAR_RANGE = 240.0;
 	/** A torpedo is fired at a contact closer than this. */
 	private static final double FIRE_RANGE = 190.0;
@@ -210,11 +210,16 @@ public class AswBoatEntity extends Mob implements HullOwner, Owned {
 	}
 
 	public boolean sonarMine() {
-		return (this.entityData.get(DATA_SONAR_FLAGS) & 1) != 0;
+		return (this.entityData.get(DATA_SONAR_FLAGS) & Sonar.FLAG_MINE) != 0;
 	}
 
 	public boolean sonarTorpedo() {
-		return (this.entityData.get(DATA_SONAR_FLAGS) & 2) != 0;
+		return (this.entityData.get(DATA_SONAR_FLAGS) & Sonar.FLAG_TORPEDO) != 0;
+	}
+
+	/** The submarine on the sonar display is one of ours. */
+	public boolean sonarFriendly() {
+		return (this.entityData.get(DATA_SONAR_FLAGS) & Sonar.FLAG_FRIENDLY) != 0;
 	}
 
 	public int mode() {
@@ -741,17 +746,20 @@ public class AswBoatEntity extends Mob implements HullOwner, Owned {
 		Vec3 at = this.position().add(0.0, DRAFT - 0.6, 0.0);
 		contacts = Sonar.ping(level, at, SONAR_RANGE, owner, team(), this);
 		Sonar.Contact nearest = Sonar.nearestSubmarine(contacts);
-		int distance = nearest == null ? -1 : (int) nearest.distance();
+		Sonar.Contact shown = Sonar.shown(contacts);
+		int distance = shown == null ? -1 : (int) shown.distance();
 		if (this.entityData.get(DATA_SONAR_DIST) != distance) {
 			this.entityData.set(DATA_SONAR_DIST, distance);
 		}
-		if (nearest != null) {
-			this.entityData.set(DATA_SONAR_YAW, nearest.bearing());
+		if (shown != null) {
+			this.entityData.set(DATA_SONAR_YAW, shown.bearing());
 		}
-		int flags = Sonar.flags(contacts);
-		if (this.entityData.get(DATA_SONAR_FLAGS) != flags) {
+		int flags = Sonar.flags(contacts, shown);
+		int before = this.entityData.get(DATA_SONAR_FLAGS);
+		if (before != flags) {
 			this.entityData.set(DATA_SONAR_FLAGS, flags);
-			if (flags != 0) {
+			int danger = flags & (Sonar.FLAG_MINE | Sonar.FLAG_TORPEDO);
+			if (danger != 0 && danger != (before & (Sonar.FLAG_MINE | Sonar.FLAG_TORPEDO))) {
 				warn(Sonar.flagMessage(flags));
 			}
 		}

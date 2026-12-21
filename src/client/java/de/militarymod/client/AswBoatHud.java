@@ -49,7 +49,7 @@ final class AswBoatHud {
 		}
 		box(g, mc, ready, (w - mc.font.width(ready)) / 2, h - 128, readyColor);
 
-		SonarLine.draw(g, mc, boat.sonarDistance(), boat.sonarYaw(), boat.sonarMine(), boat.sonarTorpedo(), w, h - 144);
+		SonarLine.draw(g, mc, boat.sonarDistance(), boat.sonarYaw(), boat.sonarMine(), boat.sonarTorpedo(), boat.sonarFriendly(), (int) AswBoatEntity.SONAR_RANGE, w, h - 144);
 
 		Component keys = Component.translatable(captain ? "hud.militarymod.asw.keys" : "hud.militarymod.asw.keys_crew",
 			MilitaryModClient.jetWeaponKey.getTranslatedKeyMessage(), MilitaryModClient.gunshipAutopilotKey.getTranslatedKeyMessage());
