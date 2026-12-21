@@ -35,6 +35,7 @@ public class StealthStrikeScreen extends Screen {
 	private static ModNetworking.@Nullable SatelliteImagePayload image;
 	private static int scale = 4;
 	private static int progress = -1;
+	private static long progressAt;
 	private static @Nullable Component status;
 	private static int statusColor;
 	private static long statusUntil;
@@ -69,6 +70,7 @@ public class StealthStrikeScreen extends Screen {
 
 	public static void onProgress(ModNetworking.SatelliteProgressPayload payload) {
 		progress = payload.percent();
+		progressAt = Util.getMillis();
 	}
 
 	public static void onStatus(ModNetworking.SatelliteStatusPayload payload) {
@@ -136,6 +138,13 @@ public class StealthStrikeScreen extends Screen {
 
 	/** Called every client tick: forgets a bomb that has not reported for a while (the server stopped, the pilot left). */
 	public static void tickState(Minecraft mc) {
+		// a scan that nobody reports on any more (the server dropped it) must not keep the buttons locked for ever
+		if (progress >= 0 && (mc.level == null || Util.getMillis() - progressAt > 20000L)) {
+			progress = -1;
+			if (mc.level != null) {
+				showStatus(Component.translatable("message.militarymod.satellite_lost"), 0xFFFF6060);
+			}
+		}
 		if (bombId >= 0 && mc.level != null && mc.level.getGameTime() - bombSeen > 80 && bombPhase < 2) {
 			bombId = -1;
 		}
@@ -249,6 +258,7 @@ public class StealthStrikeScreen extends Screen {
 			return;
 		}
 		progress = 0;
+		progressAt = Util.getMillis();
 		ClientPlayNetworking.send(new ModNetworking.StealthActionPayload(ModNetworking.STEALTH_SCAN, x, z, s));
 	}
 
