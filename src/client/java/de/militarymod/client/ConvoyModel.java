@@ -24,7 +24,8 @@ public class ConvoyModel extends EntityModel<ConvoyRenderState> {
 		HOWITZER("self_propelled_howitzer", 1.9F),
 		TROOP_CARRIER("troop_carrier", 1.7F),
 		COMMAND("command_vehicle", 2.2F),
-		JEEP("recon_jeep", 1.1F);
+		JEEP("recon_jeep", 1.1F),
+		TANK_DESTROYER("tank_destroyer", 1.9F);
 
 		public final String id;
 		public final float shadow;
@@ -91,6 +92,7 @@ public class ConvoyModel extends EntityModel<ConvoyRenderState> {
 			case TROOP_CARRIER -> troopCarrier(root);
 			case COMMAND -> command(root);
 			case JEEP -> jeep(root);
+			case TANK_DESTROYER -> tankDestroyer(root);
 		}
 		return LayerDefinition.create(mesh, 256, 256);
 	}
@@ -245,6 +247,43 @@ public class ConvoyModel extends EntityModel<ConvoyRenderState> {
 		box(mg, DARK, -2.5F, -2.5F, -3.0F, 5.0F, 5.0F, 8.0F);
 		box(mg, DARK, -6.0F, -6.0F, -6.0F, 12.0F, 7.0F, 1.0F);
 		turret.addOrReplaceChild("gun", mg, PartPose.offset(0.0F, -10.0F, 0.0F));
+	}
+
+	/**
+	 * Tank destroyer: a low casemate with a sloped front plate and a long gun in a mantlet that swings only a little
+	 * ("turret" is the mantlet, "gun" the barrel).
+	 */
+	private static void tankDestroyer(PartDefinition root) {
+		CubeListBuilder tracks = cubes();
+		box(tracks, TREAD, -23.0F, 10.0F, -30.0F, 10.0F, 14.0F, 58.0F);
+		box(tracks, TREAD, 13.0F, 10.0F, -30.0F, 10.0F, 14.0F, 58.0F);
+		root.addOrReplaceChild("tracks", tracks, PartPose.ZERO);
+		CubeListBuilder hull = cubes();
+		box(hull, CAMO, -20.0F, 6.0F, -34.0F, 40.0F, 8.0F, 66.0F);
+		box(hull, CAMO, -16.0F, -4.0F, -22.0F, 32.0F, 10.0F, 46.0F);
+		box(hull, CAMO, -16.0F, -1.0F, 24.0F, 32.0F, 7.0F, 8.0F);
+		// the wedge under the sloped front plate
+		box(hull, CAMO, -17.0F, 0.0F, -26.0F, 34.0F, 6.0F, 4.0F);
+		box(hull, CAMO, -17.0F, 3.5F, -30.0F, 34.0F, 2.5F, 4.0F);
+		// fenders over the tracks
+		box(hull, CAMO, -24.0F, 8.0F, -31.0F, 12.0F, 2.0F, 60.0F);
+		box(hull, CAMO, 12.0F, 8.0F, -31.0F, 12.0F, 2.0F, 60.0F);
+		// hatches, commander's cupola with its periscope, engine grille
+		box(hull, DARK, 3.0F, -6.0F, -10.0F, 8.0F, 2.0F, 8.0F);
+		box(hull, DARK, -9.0F, -7.0F, 8.0F, 8.0F, 3.0F, 8.0F);
+		box(hull, GLASS, -8.0F, -8.0F, 9.0F, 6.0F, 1.0F, 6.0F);
+		box(hull, DARK, -10.0F, -2.0F, 26.0F, 20.0F, 1.0F, 5.0F);
+		root.addOrReplaceChild("hull", hull, PartPose.ZERO);
+		// glacis: a thin plate from the lower nose up to the front of the casemate roof
+		root.addOrReplaceChild("glacis", cubes().texOffs(0, CAMO).addBox(-18.0F, 0.0F, 0.0F, 36.0F, 3.0F, 15.6F),
+			PartPose.offsetAndRotation(0.0F, 6.0F, -34.0F, 0.695F, 0.0F, 0.0F));
+		PartDefinition mantlet = root.addOrReplaceChild("turret", cubes().texOffs(0, CAMO).addBox(-7.0F, -4.0F, -6.0F, 14.0F, 8.0F, 8.0F),
+			PartPose.offset(0.0F, 0.0F, -24.0F));
+		CubeListBuilder barrel = cubes();
+		box(barrel, DARK, -2.5F, -2.5F, -42.0F, 5.0F, 5.0F, 42.0F);
+		box(barrel, DARK, -3.5F, -3.5F, -48.0F, 7.0F, 7.0F, 6.0F);
+		box(barrel, DARK, -3.5F, -3.5F, -22.0F, 7.0F, 7.0F, 8.0F);
+		mantlet.addOrReplaceChild("gun", barrel, PartPose.offset(0.0F, 0.0F, -6.0F));
 	}
 
 	@Override

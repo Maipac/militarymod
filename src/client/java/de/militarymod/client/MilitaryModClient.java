@@ -72,6 +72,7 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.GUIDED_MISSILE, ctx -> new ThrownItemRenderer<>(ctx, 1.25F, true));
 		EntityRendererRegistry.register(ModEntities.ARTILLERY_ROCKET, ctx -> new ThrownItemRenderer<>(ctx, 1.5F, true));
 		EntityRendererRegistry.register(ModEntities.TANK_SHELL, ctx -> new ThrownItemRenderer<>(ctx, 1.0F, true));
+		EntityRendererRegistry.register(ModEntities.AP_SHELL, ctx -> new ThrownItemRenderer<>(ctx, 0.8F, true));
 		EntityRendererRegistry.register(ModEntities.GRENADE, ctx -> new ThrownItemRenderer<>(ctx, 0.75F, false));
 		EntityRendererRegistry.register(ModEntities.SMOKE_GRENADE, ctx -> new ThrownItemRenderer<>(ctx, 0.75F, false));
 		ModelLayerRegistry.registerModelLayer(TankModel.LAYER, TankModel::createLayer);
@@ -87,6 +88,7 @@ public class MilitaryModClient implements ClientModInitializer {
 		convoy(ModEntities.TROOP_CARRIER, ConvoyModel.Kind.TROOP_CARRIER);
 		convoy(ModEntities.COMMAND_VEHICLE, ConvoyModel.Kind.COMMAND);
 		convoy(ModEntities.RECON_JEEP, ConvoyModel.Kind.JEEP);
+		convoy(ModEntities.TANK_DESTROYER, ConvoyModel.Kind.TANK_DESTROYER);
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.ICBM_COMPLEX_ENTITY, IcbmComplexRenderer::new);
 		ModelLayerRegistry.registerModelLayer(TurretModel.LAYER, TurretModel::createLayer);
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.SENTRY_TURRET_ENTITY, TurretRenderer::new);

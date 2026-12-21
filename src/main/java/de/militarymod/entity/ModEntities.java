@@ -14,6 +14,7 @@ public final class ModEntities {
 	public static final EntityType<ExplosiveProjectile> GUIDED_MISSILE = projectile("guided_missile", ExplosiveProjectile.Kind.GUIDED_MISSILE);
 	public static final EntityType<ExplosiveProjectile> ARTILLERY_ROCKET = projectile("artillery_rocket", ExplosiveProjectile.Kind.ARTILLERY_ROCKET);
 	public static final EntityType<ExplosiveProjectile> TANK_SHELL = projectile("tank_shell", ExplosiveProjectile.Kind.TANK_SHELL);
+	public static final EntityType<ExplosiveProjectile> AP_SHELL = projectile("ap_shell", ExplosiveProjectile.Kind.AP_SHELL);
 	public static final EntityType<ExplosiveProjectile> AIRCRAFT_BOMB = projectile("aircraft_bomb", ExplosiveProjectile.Kind.BOMB);
 	public static final EntityType<ExplosiveProjectile> GIANT_BOMB = projectile("giant_bomb", ExplosiveProjectile.Kind.GIANT_BOMB);
 	public static final EntityType<ExplosiveProjectile> INCENDIARY_BOMB = projectile("incendiary_bomb", ExplosiveProjectile.Kind.INCENDIARY_BOMB);
@@ -107,6 +108,8 @@ public final class ModEntities {
 		EntityType.Builder.of(CommandVehicleEntity::new, MobCategory.MISC).sized(3.0F, 2.4F).eyeHeight(1.9F).clientTrackingRange(10).updateInterval(1));
 	public static final EntityType<ReconJeepEntity> RECON_JEEP = register("recon_jeep",
 		EntityType.Builder.of(ReconJeepEntity::new, MobCategory.MISC).sized(1.7F, 1.5F).eyeHeight(1.2F).clientTrackingRange(10).updateInterval(1));
+	public static final EntityType<TankDestroyerEntity> TANK_DESTROYER = register("tank_destroyer",
+		EntityType.Builder.of(TankDestroyerEntity::new, MobCategory.MISC).sized(2.9F, 1.75F).eyeHeight(1.45F).clientTrackingRange(10).updateInterval(1));
 
 	public static final EntityType<SoldierEntity> SOLDIER = register("soldier",
 		EntityType.Builder.of(SoldierEntity::new, MobCategory.MISC).sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8).updateInterval(2));
@@ -140,6 +143,7 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(TROOP_CARRIER, TroopCarrierEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(COMMAND_VEHICLE, CommandVehicleEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(RECON_JEEP, ReconJeepEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(TANK_DESTROYER, TankDestroyerEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(FIGHTER_JET, FighterJetEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(GUNSHIP, GunshipEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(ATTACK_HELICOPTER, AttackHelicopterEntity.createAttributes());
