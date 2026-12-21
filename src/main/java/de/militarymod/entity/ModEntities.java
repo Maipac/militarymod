@@ -83,6 +83,9 @@ public final class ModEntities {
 	/** The small fast boat for two: see {@link SpeedboatEntity}. */
 	public static final EntityType<SpeedboatEntity> SPEEDBOAT = register("speedboat",
 		EntityType.Builder.<SpeedboatEntity>of(SpeedboatEntity::new, MobCategory.MISC).sized(1.5F, 0.6F).eyeHeight(0.5F).clientTrackingRange(10).updateInterval(1));
+	/** The ballistic missile submarine: the hitbox is a small block amidships, the hull is covered by {@link ShipPart} boxes. */
+	public static final EntityType<SubmarineEntity> SUBMARINE = register("submarine",
+		EntityType.Builder.<SubmarineEntity>of(SubmarineEntity::new, MobCategory.MISC).sized(2.5F, 5.0F).eyeHeight(4.0F).clientTrackingRange(24).updateInterval(1).fireImmune());
 	public static final EntityType<ArtilleryPieceEntity> MORTAR = register("mortar",
 		EntityType.Builder.of(ArtilleryPieceEntity::new, MobCategory.MISC).sized(1.1F, 1.3F).eyeHeight(1.0F).clientTrackingRange(10).updateInterval(2));
 	public static final EntityType<ArtilleryPieceEntity> HOWITZER = register("howitzer",
@@ -147,6 +150,7 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(DESTROYER, ShipEntity.createAttributes(ShipEntity.Type.DESTROYER));
 		FabricDefaultAttributeRegistry.register(MISSILE_CRUISER, ShipEntity.createAttributes(ShipEntity.Type.CRUISER));
 		FabricDefaultAttributeRegistry.register(CARRIER_SHIP, ShipEntity.createAttributes(ShipEntity.Type.CARRIER));
+		FabricDefaultAttributeRegistry.register(SUBMARINE, SubmarineEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(RECON_DRONE, DroneEntity.createAttributes(8.0));
 		FabricDefaultAttributeRegistry.register(KAMIKAZE_DRONE, DroneEntity.createAttributes(4.0));
 		FabricDefaultAttributeRegistry.register(FALCON_DRONE, DroneEntity.createAttributes(6.0));

@@ -6,6 +6,7 @@ import net.minecraft.world.entity.Entity;
  * Radar signature of aircraft. A radar of range R only picks up an entity within {@code R * signature}; SAM sites also
  * need a lot longer to lock on to a small signature. Ordinary aircraft have the signature 1. The stealth bomber has the
  * signature 0: no radar, SAM site, air-defence vehicle, ship or enemy fighter ever sees it (see {@link #invisible}).
+ * A submarine under water has the signature 0 as well (see {@link SubmarineEntity#radarSignature}).
  */
 public final class Stealth {
 	/** The spy plane is built from composites and flies high: radars see it only at a quarter of their range. */
@@ -18,6 +19,9 @@ public final class Stealth {
 	private Stealth() {}
 
 	public static double signature(Entity e) {
+		if (e instanceof SubmarineEntity sub) {
+			return sub.radarSignature();
+		}
 		if (e instanceof StealthBomberEntity) {
 			return STEALTH_BOMBER;
 		}

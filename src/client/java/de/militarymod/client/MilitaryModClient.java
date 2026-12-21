@@ -103,6 +103,8 @@ public class MilitaryModClient implements ClientModInitializer {
 			ModelLayerRegistry.registerModelLayer(ShipModel.layer(shipType), () -> ShipModel.createLayer(shipType));
 			EntityRendererRegistry.register(shipType.entity(), ctx -> new ShipRenderer(ctx, shipType));
 		}
+		ModelLayerRegistry.registerModelLayer(SubmarineModel.LAYER, SubmarineModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.SUBMARINE, SubmarineRenderer::new);
 		ModelLayerRegistry.registerModelLayer(SpeedboatModel.LAYER, SpeedboatModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.SPEEDBOAT, SpeedboatRenderer::new);
 		ModelLayerRegistry.registerModelLayer(GunshipModel.LAYER, GunshipModel::createLayer);
@@ -397,6 +399,22 @@ public class MilitaryModClient implements ClientModInitializer {
 			ShipHud.stationChanged(client, ship, seat);
 		});
 
+		// Submarine: left click launches the selected missile, V switches cruise / ballistic, H opens the fire control.
+		ClientTickEvents.START_CLIENT_TICK.register(client -> {
+			if (client.player == null || !(client.player.getVehicle() instanceof de.militarymod.entity.SubmarineEntity) || client.gui.screen() != null) {
+				return;
+			}
+			while (client.options.keyAttack.consumeClick()) {
+				ClientPlayNetworking.send(new ModNetworking.SubmarineControlPayload(de.militarymod.entity.SubmarineEntity.ACTION_FIRE));
+			}
+			while (jetWeaponKey.consumeClick()) {
+				ClientPlayNetworking.send(new ModNetworking.SubmarineControlPayload(de.militarymod.entity.SubmarineEntity.ACTION_SWITCH));
+			}
+			while (gunshipAutopilotKey.consumeClick()) {
+				ClientPlayNetworking.send(new ModNetworking.SubmarineControlPayload(de.militarymod.entity.SubmarineEntity.ACTION_CONSOLE));
+			}
+		});
+
 		// Convoy vehicles: left click fires (the roof machine gun keeps firing while the button is held), right click
 		// works the radar / laser rangefinder, the air-defence key changes the SAM mode of the anti-air vehicle.
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
@@ -534,6 +552,10 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.ShipEntity warship) {
 				ShipHud.draw(graphics, mc, warship);
+				return;
+			}
+			if (mc.player.getVehicle() instanceof de.militarymod.entity.SubmarineEntity sub) {
+				SubmarineHud.draw(graphics, mc, sub);
 				return;
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.GunshipEntity ship) {

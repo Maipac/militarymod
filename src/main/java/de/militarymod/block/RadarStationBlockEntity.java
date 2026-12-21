@@ -183,7 +183,7 @@ public class RadarStationBlockEntity extends BlockEntity {
 		if (e instanceof TankEntity || e instanceof MissileTruckEntity || e instanceof de.militarymod.entity.ConvoyVehicleEntity) {
 			return TYPE_VEHICLE;
 		}
-		if (e instanceof de.militarymod.entity.ShipEntity) {
+		if (e instanceof de.militarymod.entity.ShipEntity || e instanceof de.militarymod.entity.SubmarineEntity) {
 			return TYPE_SHIP;
 		}
 		if (e instanceof Player p) {

@@ -116,6 +116,7 @@ public class CommandCenterScreen extends Screen {
 			case ModNetworking.MODE_ICBM_COMPLEX -> Component.translatable("screen.militarymod.console.icbm_title");
 			case ModNetworking.MODE_SILO -> Component.translatable("screen.militarymod.console.silo_title");
 			case ModNetworking.MODE_TRUCK -> Component.translatable("screen.militarymod.console.truck_title");
+			case ModNetworking.MODE_SUBMARINE -> Component.translatable("screen.militarymod.console.sub_title");
 			default -> this.title;
 		};
 		graphics.centeredText(this.font, title, l + W / 2, t + 8, status.icbm() > 0 ? 0xFFFF6050 : status.satellites() > 0 ? 0xFF70D0FF : 0xFF60FF60);
@@ -124,6 +125,7 @@ public class CommandCenterScreen extends Screen {
 			case ModNetworking.MODE_ICBM_COMPLEX -> Component.translatable("screen.militarymod.console.complex");
 			case ModNetworking.MODE_SILO -> Component.translatable("screen.militarymod.console.silo");
 			case ModNetworking.MODE_TRUCK -> Component.translatable("screen.militarymod.console.truck");
+			case ModNetworking.MODE_SUBMARINE -> Component.translatable("screen.militarymod.console.sub");
 			default -> Component.translatable("screen.militarymod.console.pads", status.pads(), CommandCenterBlock.RADIUS);
 		};
 		graphics.text(this.font, padsLine, l + 12, t + 36, 0xFFB0D0B0, false);

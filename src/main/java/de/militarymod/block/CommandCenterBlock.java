@@ -131,6 +131,8 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 		if (vehicleId >= 0) {
 			if (level.getEntity(vehicleId) instanceof de.militarymod.entity.MissileTruckEntity truck) {
 				truck.handleConsole(player, x, z, action);
+			} else if (level.getEntity(vehicleId) instanceof de.militarymod.entity.SubmarineEntity sub) {
+				sub.handleConsole(player, x, z, action);
 			}
 			return;
 		}

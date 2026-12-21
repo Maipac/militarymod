@@ -45,6 +45,7 @@ public final class ModNetworking {
 	public static final int MODE_ICBM_COMPLEX = 1;
 	public static final int MODE_TRUCK = 2;
 	public static final int MODE_SILO = 3;
+	public static final int MODE_SUBMARINE = 4;
 
 	/** Server -> client: open the missile console screen with its current status. */
 	public record OpenConsolePayload(BlockPos pos, int mode, int vehicleId, int targetX, int targetZ, int pads, int cruise, int ballistic, int icbm, int satellites)
@@ -393,6 +394,18 @@ public final class ModNetworking {
 		}
 	}
 
+	/** Client -> server: a crew member of the submarine fires, switches the missile or opens the fire control ({@link de.militarymod.entity.SubmarineEntity#ACTION_FIRE}). */
+	public record SubmarineControlPayload(int action) implements CustomPacketPayload {
+		public static final Type<SubmarineControlPayload> TYPE = new Type<>(MilitaryMod.id("submarine_control"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, SubmarineControlPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, SubmarineControlPayload::action, SubmarineControlPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Client -> server: the weapon of a ship seat fires ({@link de.militarymod.entity.ShipEntity#ACTION_PRIMARY}) or is switched. */
 	public record ShipControlPayload(int action) implements CustomPacketPayload {
 		public static final Type<ShipControlPayload> TYPE = new Type<>(MilitaryMod.id("ship_control"));
@@ -639,6 +652,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(SatelliteStatusPayload.TYPE, SatelliteStatusPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(JetControlPayload.TYPE, JetControlPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ShipControlPayload.TYPE, ShipControlPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SubmarineControlPayload.TYPE, SubmarineControlPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ShipInteriorPayload.TYPE, ShipInteriorPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(VehicleControlPayload.TYPE, VehicleControlPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(StrikeRadarPayload.TYPE, StrikeRadarPayload.CODEC);
@@ -710,6 +724,12 @@ public final class ModNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(ShipControlPayload.TYPE, (payload, context) -> {
 			if (context.player().getVehicle() instanceof de.militarymod.entity.ShipEntity ship) {
 				ship.control(context.player(), payload.action());
+			}
+		});
+
+		ServerPlayNetworking.registerGlobalReceiver(SubmarineControlPayload.TYPE, (payload, context) -> {
+			if (context.player().getVehicle() instanceof de.militarymod.entity.SubmarineEntity sub) {
+				sub.control(context.player(), payload.action());
 			}
 		});
 
