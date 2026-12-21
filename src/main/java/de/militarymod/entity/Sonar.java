@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Active sonar. A ship sends a ping every two seconds and hears what answers under water: submarines (the louder, the
- * farther: a boat that lies still hears much shorter than one under full power), mines (small and quiet, a fraction of the
+ * farther: a boat that lies still under water is heard from half the range, one under full power or on the surface from all of it), mines (small and quiet, a fraction of the
  * range) and torpedoes (a ping would give them away, so a warning is all a ship gets).
  *
  * <p>Every sonar contact of a foreign submarine is also held on the radars for a few seconds (see {@link SubmarineEntity#tracked}),
@@ -193,13 +193,36 @@ public final class Sonar {
 		}
 	}
 
-	/** Bit 0: a foreign mine within 70 blocks, bit 1: a foreign torpedo in the water. */
-	public static int flags(List<Contact> contacts) {
-		return (mineNear(contacts, 70.0) ? 1 : 0) | (torpedoIncoming(contacts) ? 2 : 0);
+	/** What a sonar display shows: the nearest foreign submarine or, when there is none, the nearest friendly one (so you can see that it works). */
+	public static @Nullable Contact shown(List<Contact> contacts) {
+		Contact friend = null;
+		for (Contact c : contacts) {
+			if (c.kind() != Kind.SUBMARINE) {
+				continue;
+			}
+			if (!c.friendly()) {
+				return c;
+			}
+			if (friend == null) {
+				friend = c;
+			}
+		}
+		return friend;
 	}
 
-	/** The warning for the {@link #flags}, torpedo before mine. */
+	/** Bit 0 of the flags: a foreign mine within 70 blocks, bit 1: a foreign torpedo in the water. */
+	public static final int FLAG_MINE = 1;
+	public static final int FLAG_TORPEDO = 2;
+	/** Bit 2: the contact on the display is a friendly submarine. */
+	public static final int FLAG_FRIENDLY = 4;
+
+	public static int flags(List<Contact> contacts, @Nullable Contact shown) {
+		return (mineNear(contacts, 70.0) ? FLAG_MINE : 0) | (torpedoIncoming(contacts) ? FLAG_TORPEDO : 0)
+			| (shown != null && shown.friendly() ? FLAG_FRIENDLY : 0);
+	}
+
+	/** The warning for the mine and torpedo bits of the flags, torpedo before mine. */
 	public static Component flagMessage(int flags) {
-		return Component.translatable((flags & 2) != 0 ? "message.militarymod.sonar_torpedo" : "message.militarymod.sonar_mine").withStyle(ChatFormatting.RED);
+		return Component.translatable((flags & FLAG_TORPEDO) != 0 ? "message.militarymod.sonar_torpedo" : "message.militarymod.sonar_mine").withStyle(ChatFormatting.RED);
 	}
 }

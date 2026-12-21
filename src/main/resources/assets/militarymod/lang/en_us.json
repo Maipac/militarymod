@@ -1237,7 +1237,7 @@
   "tooltip.militarymod.asw_boat.2": "W/S speed · A/D rudder · left-click fires a torpedo or lays a sea mine · V switches the weapon · H sends a sonar ping",
   "tooltip.militarymod.asw_boat.3": "Load: right-click the boat holding torpedoes (6) or sea mines (8) · take the target from the target memory (right-click the boat)",
   "tooltip.militarymod.asw_boat.4": "With nobody at the helm it escorts the nearest friendly carrier, listens for foreign submarines with its sonar and attacks them with torpedoes · iron block repairs · sneak + empty hand: pack up",
-  "tooltip.militarymod.asw_boat.5": "Sonar 240 blocks: a submarine at full speed is heard from far, one that lies almost still only from about a third of that",
+  "tooltip.militarymod.asw_boat.5": "Sonar 240 blocks: a submarine at full speed is heard from far, one that lies still under water only from half of that",
   "tooltip.militarymod.torpedo.brief": "Ammunition of the escort boat: a torpedo that runs under water and finds its own target",
   "tooltip.militarymod.torpedo1": "Runs straight under water and turns onto the first foreign ship or submarine (up to 110 blocks); useless on the surface or on land",
   "tooltip.militarymod.torpedo2": "Direct hit for 120 damage: the water does not swallow it, a submerged submarine is hit in full · ships hear it coming on sonar",
@@ -1279,7 +1279,7 @@
   "hud.militarymod.asw.mode.0": "Holding position",
   "hud.militarymod.asw.mode.1": "Escorting the carrier",
   "hud.militarymod.asw.mode.2": "Hunting a submarine",
-  "hud.militarymod.sonar.clear": "Sonar: quiet",
+  "hud.militarymod.sonar.clear": "Sonar: quiet · range %s m",
   "hud.militarymod.sonar.contact": "SONAR: submarine %1$s m · %2$s (%3$s°)",
   "hud.militarymod.sonar.mine": "SONAR: sea mine nearby",
   "hud.militarymod.sonar.torpedo": "SONAR: TORPEDO IN THE WATER!",
@@ -1290,5 +1290,6 @@
   "compass.4": "S",
   "compass.5": "SW",
   "compass.6": "W",
-  "compass.7": "NW"
+  "compass.7": "NW",
+  "hud.militarymod.sonar.friendly": "SONAR: friendly submarine %1$s m · %2$s (%3$s°)"
 }

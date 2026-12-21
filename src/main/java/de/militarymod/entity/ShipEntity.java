@@ -391,11 +391,16 @@ public class ShipEntity extends Mob implements HullOwner, Owned {
 	}
 
 	public boolean sonarMine() {
-		return (this.entityData.get(DATA_SONAR_FLAGS) & 1) != 0;
+		return (this.entityData.get(DATA_SONAR_FLAGS) & Sonar.FLAG_MINE) != 0;
 	}
 
 	public boolean sonarTorpedo() {
-		return (this.entityData.get(DATA_SONAR_FLAGS) & 2) != 0;
+		return (this.entityData.get(DATA_SONAR_FLAGS) & Sonar.FLAG_TORPEDO) != 0;
+	}
+
+	/** The submarine on the sonar display is one of ours. */
+	public boolean sonarFriendly() {
+		return (this.entityData.get(DATA_SONAR_FLAGS) & Sonar.FLAG_FRIENDLY) != 0;
 	}
 
 	public int sam() {
@@ -1648,12 +1653,15 @@ public class ShipEntity extends Mob implements HullOwner, Owned {
 		}
 		List<Sonar.Contact> contacts = Sonar.ping(level, this.position(), sonarRange(), owner, team(), this);
 		Sonar.Contact nearest = Sonar.nearestSubmarine(contacts);
-		int distance = nearest == null ? -1 : (int) nearest.distance();
+		Sonar.Contact shown = Sonar.shown(contacts);
+		int distance = shown == null ? -1 : (int) shown.distance();
 		if (this.entityData.get(DATA_SONAR_DIST) != distance) {
 			this.entityData.set(DATA_SONAR_DIST, distance);
 		}
+		if (shown != null) {
+			this.entityData.set(DATA_SONAR_YAW, shown.bearing());
+		}
 		if (nearest != null) {
-			this.entityData.set(DATA_SONAR_YAW, nearest.bearing());
 			this.playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.5F, 1.0F + (float) Math.max(0.0, 1.0 - nearest.distance() / sonarRange()));
 			if (sonarContact == null || !sonarContact.equals(nearest.entity().getUUID())) {
 				sonarContact = nearest.entity().getUUID();
@@ -1662,10 +1670,11 @@ public class ShipEntity extends Mob implements HullOwner, Owned {
 		} else {
 			sonarContact = null;
 		}
-		int flags = Sonar.flags(contacts);
-		if (this.entityData.get(DATA_SONAR_FLAGS) != flags) {
+		int flags = Sonar.flags(contacts, shown);
+		int before = this.entityData.get(DATA_SONAR_FLAGS);
+		if (before != flags) {
 			this.entityData.set(DATA_SONAR_FLAGS, flags);
-			if (flags != 0) {
+			if ((flags & (Sonar.FLAG_MINE | Sonar.FLAG_TORPEDO)) != 0 && (flags & (Sonar.FLAG_MINE | Sonar.FLAG_TORPEDO)) != (before & (Sonar.FLAG_MINE | Sonar.FLAG_TORPEDO))) {
 				Sonar.warn(this, Sonar.flagMessage(flags));
 			}
 		}

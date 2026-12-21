@@ -1237,7 +1237,7 @@
   "tooltip.militarymod.asw_boat.2": "W/S Fahrt · A/D Ruder · Linksklick feuert einen Torpedo oder legt eine Seemine · V wechselt die Waffe · H sendet einen Sonar-Ping",
   "tooltip.militarymod.asw_boat.3": "Laden: Rechtsklick auf das Boot mit Torpedos (6) oder Seeminen (8) in der Hand · Ziel aus dem Zielspeicher übernehmen (Rechtsklick auf das Boot)",
   "tooltip.militarymod.asw_boat.4": "Ohne Fahrer begleitet es den nächsten eigenen Träger, hört mit dem Sonar nach fremden U-Booten und greift sie mit Torpedos an · Eisenblock repariert · Schleichen + leere Hand: einpacken",
-  "tooltip.militarymod.asw_boat.5": "Sonar 240 Blöcke: ein U-Boot unter voller Fahrt hört man weit, eines das fast stillliegt nur auf etwa ein Drittel",
+  "tooltip.militarymod.asw_boat.5": "Sonar 240 Blöcke: ein U-Boot unter voller Fahrt hört man weit, eines das getaucht stillliegt nur auf die Hälfte",
   "tooltip.militarymod.torpedo.brief": "Munition des U-Jagd-Boots: Torpedo, läuft unter Wasser und sucht sich ein Ziel",
   "tooltip.militarymod.torpedo1": "Läuft unter Wasser geradeaus und lenkt auf das erste fremde Schiff oder U-Boot ein (bis 110 Blöcke); an der Oberfläche oder an Land ist er nutzlos",
   "tooltip.militarymod.torpedo2": "Direkttreffer 120 Schaden: das Wasser schluckt ihn nicht, auch ein getauchtes U-Boot wird voll getroffen · Schiffe hören ihn über Sonar kommen",
@@ -1279,7 +1279,7 @@
   "hud.militarymod.asw.mode.0": "Hält die Stellung",
   "hud.militarymod.asw.mode.1": "Begleitet den Träger",
   "hud.militarymod.asw.mode.2": "Jagt ein U-Boot",
-  "hud.militarymod.sonar.clear": "Sonar: ruhig",
+  "hud.militarymod.sonar.clear": "Sonar: ruhig · Reichweite %s m",
   "hud.militarymod.sonar.contact": "SONAR: U-Boot %1$s m · %2$s (%3$s°)",
   "hud.militarymod.sonar.mine": "SONAR: Seemine in der Nähe",
   "hud.militarymod.sonar.torpedo": "SONAR: TORPEDO IM WASSER!",
@@ -1290,5 +1290,6 @@
   "compass.4": "S",
   "compass.5": "SW",
   "compass.6": "W",
-  "compass.7": "NW"
+  "compass.7": "NW",
+  "hud.militarymod.sonar.friendly": "SONAR: eigenes U-Boot %1$s m · %2$s (%3$s°)"
 }

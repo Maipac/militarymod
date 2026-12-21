@@ -267,14 +267,14 @@ public class SubmarineEntity extends Mob implements HullOwner, Owned {
 	}
 
 	/**
-	 * How loud the boat is under water, 0.35 (lying still) to 1 (full speed, or just after a launch): a sonar hears the boat from
-	 * this share of its range.
+	 * How loud the boat is, 0.5 (lying still under water) to 1 (full speed, on the surface, or just after a launch): a sonar hears
+	 * the boat from this share of its range.
 	 */
 	public double noise() {
-		if (revealTicks > 0) {
+		if (revealTicks > 0 || surfaced()) {
 			return 1.0;
 		}
-		return 0.35 + 0.65 * Math.min(1.0, Math.abs(speed) / DIVED_SPEED);
+		return 0.5 + 0.5 * Math.min(1.0, Math.abs(speed) / DIVED_SPEED);
 	}
 
 	/** A sonar heard the boat: the radars hold it for a while. */
