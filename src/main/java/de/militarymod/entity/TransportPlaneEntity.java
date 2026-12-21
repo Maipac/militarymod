@@ -103,6 +103,9 @@ public class TransportPlaneEntity extends FighterJetEntity {
 	private int jumpTimer;
 	private int dropCooldown;
 	private int squadTimer = -1;
+	/** The last tick somebody sat at the controls (a client re-adds the pilot within the same tick when another passenger comes or goes). */
+	private int lastPilotTick = -100;
+	private static final int PILOT_GRACE_TICKS = 3;
 	private java.util.@Nullable UUID squadLeader;
 	private boolean seatingPilot;
 	private int denyTimer;
@@ -335,7 +338,12 @@ public class TransportPlaneEntity extends FighterJetEntity {
 
 	@Override
 	protected boolean takesControls(Entity passenger) {
-		return seatOf(passenger) == SEAT_PILOT;
+		if (seatOf(passenger) != SEAT_PILOT) {
+			return false;
+		}
+		// A client takes all passengers off and puts them back whenever the passenger list changes (a soldier jumps, the squad
+		// climbs in): that is not the pilot sitting down, and it must not reset his speed and throttle (the plane would stall).
+		return this.tickCount - lastPilotTick > PILOT_GRACE_TICKS;
 	}
 
 	@Override
@@ -592,6 +600,9 @@ public class TransportPlaneEntity extends FighterJetEntity {
 	@Override
 	public void tick() {
 		super.tick();
+		if (this.getControllingPassenger() != null || this.aiPilot() != null) {
+			lastPilotTick = this.tickCount;
+		}
 		if (this.level().isClientSide()) {
 			rampPosO = rampPos;
 			float target = rampOpen() ? 1.0F : 0.0F;
