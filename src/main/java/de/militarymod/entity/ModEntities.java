@@ -96,6 +96,15 @@ public final class ModEntities {
 	/** The ballistic missile submarine: the hitbox is a small block amidships, the hull is covered by {@link ShipPart} boxes. */
 	public static final EntityType<SubmarineEntity> SUBMARINE = register("submarine",
 		EntityType.Builder.<SubmarineEntity>of(SubmarineEntity::new, MobCategory.MISC).sized(2.5F, 5.0F).eyeHeight(4.0F).clientTrackingRange(24).updateInterval(1).fireImmune());
+	/** The anti-submarine escort boat of the carrier group: sonar, torpedoes and sea mines, see {@link AswBoatEntity}. */
+	public static final EntityType<AswBoatEntity> ASW_BOAT = register("asw_boat",
+		EntityType.Builder.<AswBoatEntity>of(AswBoatEntity::new, MobCategory.MISC).sized(2.5F, 3.0F).eyeHeight(4.0F).clientTrackingRange(24).updateInterval(1).fireImmune());
+	/** A homing torpedo: runs under water only. */
+	public static final EntityType<TorpedoEntity> TORPEDO = register("torpedo",
+		EntityType.Builder.<TorpedoEntity>of(TorpedoEntity::new, MobCategory.MISC).noLootTable().noSave().sized(0.6F, 0.6F).clientTrackingRange(16).updateInterval(1).fireImmune());
+	/** A moored sea mine, hangs just below the surface. */
+	public static final EntityType<SeaMineEntity> SEA_MINE = register("sea_mine",
+		EntityType.Builder.<SeaMineEntity>of(SeaMineEntity::new, MobCategory.MISC).noLootTable().sized(1.0F, 1.0F).clientTrackingRange(10).updateInterval(20).fireImmune());
 	public static final EntityType<ArtilleryPieceEntity> MORTAR = register("mortar",
 		EntityType.Builder.of(ArtilleryPieceEntity::new, MobCategory.MISC).sized(1.1F, 1.3F).eyeHeight(1.0F).clientTrackingRange(10).updateInterval(2));
 	public static final EntityType<ArtilleryPieceEntity> HOWITZER = register("howitzer",
@@ -167,6 +176,7 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(MISSILE_CRUISER, ShipEntity.createAttributes(ShipEntity.Type.CRUISER));
 		FabricDefaultAttributeRegistry.register(CARRIER_SHIP, ShipEntity.createAttributes(ShipEntity.Type.CARRIER));
 		FabricDefaultAttributeRegistry.register(SUBMARINE, SubmarineEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(ASW_BOAT, AswBoatEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(RECON_DRONE, DroneEntity.createAttributes(8.0));
 		FabricDefaultAttributeRegistry.register(KAMIKAZE_DRONE, DroneEntity.createAttributes(4.0));
 		FabricDefaultAttributeRegistry.register(FALCON_DRONE, DroneEntity.createAttributes(6.0));

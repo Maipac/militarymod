@@ -156,6 +156,13 @@ public final class ModItems {
 	/** The ballistic missile submarine: dives, hides from radar and fires cruise and ballistic missiles from its tubes. */
 	public static final Item SUBMARINE = register("submarine", SubmarineItem::new, new Item.Properties().rarity(Rarity.EPIC));
 
+	/** The anti-submarine escort boat: sonar, torpedoes, sea mines, shadows the carrier by itself. */
+	public static final Item ASW_BOAT = register("asw_boat", AswBoatItem::new, new Item.Properties().rarity(Rarity.EPIC));
+	/** Ammunition of the escort boat: a homing torpedo. */
+	public static final Item TORPEDO = register("torpedo", p -> new TooltipItem(p, "torpedo", 3), new Item.Properties().rarity(Rarity.RARE).stacksTo(16));
+	/** A moored sea mine: right-click on the water to lay it, or load it into the escort boat. */
+	public static final Item SEA_MINE = register("sea_mine", SeaMineItem::new, new Item.Properties().rarity(Rarity.RARE).stacksTo(16));
+
 	/** A small, fast motor boat for two (and the boat of the dock of the aircraft carrier). */
 	public static final Item SPEEDBOAT = register("speedboat", SpeedboatItem::new, new Item.Properties().rarity(Rarity.RARE));
 

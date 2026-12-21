@@ -792,6 +792,8 @@ public final class ModNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(SubmarineControlPayload.TYPE, (payload, context) -> {
 			if (context.player().getVehicle() instanceof de.militarymod.entity.SubmarineEntity sub) {
 				sub.control(context.player(), payload.action());
+			} else if (context.player().getVehicle() instanceof de.militarymod.entity.AswBoatEntity boat) {
+				boat.control(context.player(), payload.action());
 			}
 		});
 
