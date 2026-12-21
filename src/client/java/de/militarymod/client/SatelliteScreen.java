@@ -25,6 +25,9 @@ public class SatelliteScreen extends Screen {
 	private static ModNetworking.@Nullable SatelliteImagePayload lastImage;
 	private static int scale = 1;
 	private static int progress = -1;
+	private static long progressAt;
+	/** The server reports a running scan at least every second; no word for this long means the scan is lost. */
+	private static final long PROGRESS_TIMEOUT_MS = 20000L;
 	private static @Nullable Integer selectedX;
 	private static @Nullable Integer selectedZ;
 	private static @Nullable Component status;
@@ -64,6 +67,23 @@ public class SatelliteScreen extends Screen {
 
 	public static void onProgress(ModNetworking.SatelliteProgressPayload payload) {
 		progress = payload.percent();
+		progressAt = net.minecraft.util.Util.getMillis();
+	}
+
+	/**
+	 * Called every client tick: a scan that nobody reports on any more (the server dropped it, the connection or the world
+	 * changed) must not leave the screen waiting for ever with a greyed-out "take image" button.
+	 */
+	public static void tickState(Minecraft mc) {
+		if (progress < 0) {
+			return;
+		}
+		if (mc.level == null) {
+			progress = -1;
+		} else if (net.minecraft.util.Util.getMillis() - progressAt > PROGRESS_TIMEOUT_MS) {
+			progress = -1;
+			showStatus(Component.translatable("message.militarymod.satellite_lost"), 0xFFFF6060);
+		}
 	}
 
 	public static void onStatus(ModNetworking.SatelliteStatusPayload payload) {
@@ -162,6 +182,7 @@ public class SatelliteScreen extends Screen {
 			return;
 		}
 		progress = 0;
+		progressAt = net.minecraft.util.Util.getMillis();
 		ClientPlayNetworking.send(new ModNetworking.SatelliteActionPayload(pos, ModNetworking.SAT_SCAN, x, z, scale));
 	}
 
