@@ -164,7 +164,8 @@ public class RadarStationBlockEntity extends BlockEntity {
 			tz = (float) (m.target().z - c.z);
 		}
 		// a ship's position is its keel: report the sea surface
-		int y = e instanceof de.militarymod.entity.ShipEntity ? (int) Math.round(e.getY() + de.militarymod.entity.ShipEntity.DRAFT) : (int) e.getY();
+		int y = e instanceof de.militarymod.entity.ShipEntity ? (int) Math.round(e.getY() + de.militarymod.entity.ShipEntity.DRAFT)
+			: e instanceof de.militarymod.entity.AswBoatEntity ? (int) Math.round(e.getY() + de.militarymod.entity.AswBoatEntity.DRAFT) : (int) e.getY();
 		return new ModNetworking.RadarContact(type, (float) (e.getX() - c.x), (float) (e.getZ() - c.z), y, label,
 			(float) v.x, (float) v.z, tx, tz);
 	}
@@ -183,7 +184,7 @@ public class RadarStationBlockEntity extends BlockEntity {
 		if (e instanceof TankEntity || e instanceof MissileTruckEntity || e instanceof de.militarymod.entity.ConvoyVehicleEntity) {
 			return TYPE_VEHICLE;
 		}
-		if (e instanceof de.militarymod.entity.ShipEntity || e instanceof de.militarymod.entity.SubmarineEntity) {
+		if (e instanceof de.militarymod.entity.ShipEntity || e instanceof de.militarymod.entity.SubmarineEntity || e instanceof de.militarymod.entity.AswBoatEntity) {
 			return TYPE_SHIP;
 		}
 		if (e instanceof Player p) {

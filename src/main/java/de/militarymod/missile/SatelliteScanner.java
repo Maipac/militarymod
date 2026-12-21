@@ -13,9 +13,11 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,6 +40,14 @@ public final class SatelliteScanner {
 	public static final int SIZE = 128;
 	private static final int MAX_LOADING = 8;
 	private static final int MAX_RENDER_PER_TICK = 6;
+	/** A chunk that has not loaded after this many ticks is left black instead of holding the whole picture back. */
+	private static final int CHUNK_TIMEOUT = 20 * 90;
+	/** A chunk that reported "done" but is not visible yet gets this many ticks before it is given up. */
+	private static final int CHUNK_SETTLE = 10;
+	/** The whole picture is sent after this many ticks at the latest, with whatever has been scanned so far. */
+	private static final int JOB_TIMEOUT = 20 * 300;
+	/** The client is told how far the scan is at least this often, so it can tell "slow" from "lost". */
+	private static final int HEARTBEAT = 10;
 	private static final TicketType TICKET = Registry.register(BuiltInRegistries.TICKET_TYPE, MilitaryMod.id("satellite_scan"),
 		new TicketType(200L, TicketType.FLAG_LOADING));
 	private static final Map<UUID, Job> JOBS = new HashMap<>();
@@ -57,10 +67,13 @@ public final class SatelliteScanner {
 		final byte[] colorIds = new byte[SIZE * SIZE];
 		final byte[] depth = new byte[SIZE * SIZE];
 		final ArrayDeque<ChunkPos> pending = new ArrayDeque<>();
-		final Map<ChunkPos, CompletableFuture<?>> loading = new LinkedHashMap<>();
+		final Map<ChunkPos, Load> loading = new LinkedHashMap<>();
 		final int total;
 		int done;
+		int skipped;
+		int age;
 		int lastPercent = -1;
+		int lastSent;
 
 		Job(ServerLevel level, int centerX, int centerZ, int scale) {
 			this.level = level;
@@ -82,8 +95,31 @@ public final class SatelliteScanner {
 		}
 	}
 
+	/** One chunk on its way: the future, whether this job put a ticket on it, when it started and how often it was "done" but still invisible. */
+	private static final class Load {
+		final CompletableFuture<?> future;
+		final boolean ticket;
+		final int since;
+		int settle;
+
+		Load(CompletableFuture<?> future, boolean ticket, int since) {
+			this.future = future;
+			this.ticket = ticket;
+			this.since = since;
+		}
+	}
+
 	public static boolean busy(ServerPlayer player) {
 		return JOBS.containsKey(player.getUUID());
+	}
+
+	/**
+	 * Tells the client how far its scan is, or that there is none. A screen that was closed and reopened (or one that
+	 * missed the end of a scan) would otherwise keep showing an old progress bar for ever.
+	 */
+	public static void syncProgress(ServerPlayer player) {
+		Job job = JOBS.get(player.getUUID());
+		ServerPlayNetworking.send(player, new ModNetworking.SatelliteProgressPayload(job == null ? -1 : job.done * 100 / Math.max(1, job.total)));
 	}
 
 	public static void start(ServerPlayer player, int x, int z, int scale) {
@@ -100,27 +136,69 @@ public final class SatelliteScanner {
 			Map.Entry<UUID, Job> entry = it.next();
 			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
 			Job job = entry.getValue();
-			if (player == null || de.militarymod.station.SpaceStation.surface(player) != job.level) {
+			if (player == null) {
 				release(job);
 				it.remove();
 				continue;
 			}
-			if (step(job)) {
-				ServerPlayNetworking.send(player, finish(job));
+			if (de.militarymod.station.SpaceStation.surface(player) != job.level) {
+				// the player left the dimension the picture is taken for: the client must not wait for it
+				release(job);
 				it.remove();
-			} else {
-				int percent = job.done * 100 / Math.max(1, job.total);
-				if (percent / 5 != job.lastPercent / 5) {
-					job.lastPercent = percent;
-					ServerPlayNetworking.send(player, new ModNetworking.SatelliteProgressPayload(percent));
+				abort(player, "message.militarymod.satellite_aborted");
+				continue;
+			}
+			boolean drop = false;
+			try {
+				job.age++;
+				boolean finished = step(job);
+				if (!finished && job.age >= JOB_TIMEOUT) {
+					// whatever could not be loaded in time stays black, but the picture still arrives
+					MilitaryMod.LOGGER.warn("Satellite scan for {} timed out after {} of {} chunks", player.getGameProfile().name(), job.done, job.total);
+					job.skipped += job.pending.size() + job.loading.size();
+					finished = true;
 				}
+				if (finished) {
+					drop = true;
+					ServerPlayNetworking.send(player, finish(job));
+					if (job.skipped > 0) {
+						ServerPlayNetworking.send(player, new ModNetworking.SatelliteStatusPayload(
+							Component.translatable("message.militarymod.satellite_partial").withStyle(ChatFormatting.YELLOW), false));
+					}
+				} else {
+					int percent = job.done * 100 / Math.max(1, job.total);
+					if (percent / 5 != job.lastPercent / 5 || job.age - job.lastSent >= HEARTBEAT) {
+						job.lastPercent = percent;
+						job.lastSent = job.age;
+						ServerPlayNetworking.send(player, new ModNetworking.SatelliteProgressPayload(percent));
+					}
+				}
+			} catch (RuntimeException e) {
+				// a broken chunk must not take the server down, and the client must not wait for a picture that never comes
+				MilitaryMod.LOGGER.error("Satellite scan for {} failed", player.getGameProfile().name(), e);
+				drop = true;
+				abort(player, "message.militarymod.satellite_aborted");
+			}
+			if (drop) {
+				release(job);
+				it.remove();
 			}
 		}
 	}
 
+	/** Ends the scan of a player without a picture: the client drops its progress bar and shows why. */
+	private static void abort(ServerPlayer player, String key) {
+		Component message = Component.translatable(key).withStyle(ChatFormatting.RED);
+		player.sendOverlayMessage(message);
+		ServerPlayNetworking.send(player, new ModNetworking.SatelliteProgressPayload(-1));
+		ServerPlayNetworking.send(player, new ModNetworking.SatelliteStatusPayload(message, false));
+	}
+
 	private static void release(Job job) {
-		for (ChunkPos pos : job.loading.keySet()) {
-			job.level.getChunkSource().removeTicketWithRadius(TICKET, pos, 0);
+		for (Map.Entry<ChunkPos, Load> e : job.loading.entrySet()) {
+			if (e.getValue().ticket) {
+				job.level.getChunkSource().removeTicketWithRadius(TICKET, e.getKey(), 0);
+			}
 		}
 		job.loading.clear();
 	}
@@ -128,18 +206,32 @@ public final class SatelliteScanner {
 	/** Advances a job; true when every chunk has been rendered. */
 	private static boolean step(Job job) {
 		int rendered = 0;
-		Iterator<Map.Entry<ChunkPos, CompletableFuture<?>>> it = job.loading.entrySet().iterator();
+		Iterator<Map.Entry<ChunkPos, Load>> it = job.loading.entrySet().iterator();
 		while (it.hasNext() && rendered < MAX_RENDER_PER_TICK) {
-			Map.Entry<ChunkPos, CompletableFuture<?>> e = it.next();
-			if (!e.getValue().isDone()) {
+			Map.Entry<ChunkPos, Load> e = it.next();
+			Load load = e.getValue();
+			ChunkPos pos = e.getKey();
+			if (!load.future.isDone()) {
+				if (job.age - load.since > CHUNK_TIMEOUT) {
+					// this chunk never loads: give it up instead of waiting for it for ever
+					giveUp(job, pos, load);
+					it.remove();
+				}
 				continue;
 			}
-			ChunkPos pos = e.getKey();
 			LevelChunk chunk = job.level.getChunkSource().getChunkNow(pos.x(), pos.z());
+			if (chunk == null && ++load.settle < CHUNK_SETTLE) {
+				// loaded a moment ago, but the chunk map shows it only from the next tick on
+				continue;
+			}
 			if (chunk != null) {
 				render(job, chunk);
+			} else {
+				job.skipped++;
 			}
-			job.level.getChunkSource().removeTicketWithRadius(TICKET, pos, 0);
+			if (load.ticket) {
+				job.level.getChunkSource().removeTicketWithRadius(TICKET, pos, 0);
+			}
 			it.remove();
 			job.done++;
 			rendered++;
@@ -159,12 +251,20 @@ public final class SatelliteScanner {
 		while (job.loading.size() < MAX_LOADING && !job.pending.isEmpty()) {
 			ChunkPos pos = job.pending.poll();
 			if (job.level.getChunkSource().getChunkNow(pos.x(), pos.z()) != null) {
-				job.loading.put(pos, CompletableFuture.completedFuture(null));
+				job.loading.put(pos, new Load(CompletableFuture.completedFuture(null), false, job.age));
 			} else {
-				job.loading.put(pos, job.level.getChunkSource().addTicketAndLoadWithRadius(TICKET, pos, 0));
+				job.loading.put(pos, new Load(job.level.getChunkSource().addTicketAndLoadWithRadius(TICKET, pos, 0), true, job.age));
 			}
 		}
 		return job.pending.isEmpty() && job.loading.isEmpty();
+	}
+
+	private static void giveUp(Job job, ChunkPos pos, Load load) {
+		if (load.ticket) {
+			job.level.getChunkSource().removeTicketWithRadius(TICKET, pos, 0);
+		}
+		job.done++;
+		job.skipped++;
 	}
 
 	private static void render(Job job, LevelChunk chunk) {

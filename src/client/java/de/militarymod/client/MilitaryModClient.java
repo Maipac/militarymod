@@ -108,6 +108,12 @@ public class MilitaryModClient implements ClientModInitializer {
 		}
 		ModelLayerRegistry.registerModelLayer(SubmarineModel.LAYER, SubmarineModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.SUBMARINE, SubmarineRenderer::new);
+		ModelLayerRegistry.registerModelLayer(AswBoatModel.LAYER, AswBoatModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.ASW_BOAT, AswBoatRenderer::new);
+		ModelLayerRegistry.registerModelLayer(TorpedoModel.LAYER, TorpedoModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.TORPEDO, TorpedoRenderer::new);
+		ModelLayerRegistry.registerModelLayer(SeaMineModel.LAYER, SeaMineModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.SEA_MINE, SeaMineRenderer::new);
 		ModelLayerRegistry.registerModelLayer(SpeedboatModel.LAYER, SpeedboatModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.SPEEDBOAT, SpeedboatRenderer::new);
 		ModelLayerRegistry.registerModelLayer(GunshipModel.LAYER, GunshipModel::createLayer);
@@ -366,6 +372,7 @@ public class MilitaryModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(ThreatWarning::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(RaptorHud::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(StealthStrikeScreen::tickState);
+		ClientTickEvents.END_CLIENT_TICK.register(SatelliteScreen::tickState);
 		ClientTickEvents.END_CLIENT_TICK.register(StrikeRadar::tick);
 
 		// G on foot (or in a small boat): into the room below the deck of the ship next to you, and out of it again.
@@ -421,8 +428,10 @@ public class MilitaryModClient implements ClientModInitializer {
 		});
 
 		// Submarine: left click launches the selected missile, V switches cruise / ballistic, H opens the fire control.
+		// The escort boat uses the same keys: left click fires the torpedo or lays the mine, V switches, H pings the sonar.
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
-			if (client.player == null || !(client.player.getVehicle() instanceof de.militarymod.entity.SubmarineEntity) || client.gui.screen() != null) {
+			if (client.player == null || !(client.player.getVehicle() instanceof de.militarymod.entity.SubmarineEntity
+				|| client.player.getVehicle() instanceof de.militarymod.entity.AswBoatEntity) || client.gui.screen() != null) {
 				return;
 			}
 			while (client.options.keyAttack.consumeClick()) {
@@ -577,6 +586,10 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.SubmarineEntity sub) {
 				SubmarineHud.draw(graphics, mc, sub);
+				return;
+			}
+			if (mc.player.getVehicle() instanceof de.militarymod.entity.AswBoatEntity boat) {
+				AswBoatHud.draw(graphics, mc, boat);
 				return;
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.GunshipEntity ship) {

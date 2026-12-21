@@ -64,7 +64,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Model space: x to port (left), z to the bow, y up from the keel. The hull is a tube of 5 blocks with the sail 5 to 7.5.
  */
-public class SubmarineEntity extends Mob implements HullOwner {
+public class SubmarineEntity extends Mob implements HullOwner, Owned {
 	public static final double LENGTH = 30.0;
 	public static final double BEAM = 5.0;
 	/** Height of the pressure hull above the keel; the sail rises to {@link #SAIL_TOP}. */
@@ -142,6 +142,10 @@ public class SubmarineEntity extends Mob implements HullOwner {
 	private float rudder;
 	private double climb;
 	private int revealTicks;
+	/** Held on the radars after a sonar ping heard the boat (see {@link Sonar}). */
+	private int sonarTicks;
+	/** Pause before the crew is told about the next ping. */
+	private int pingWarnCooldown;
 	private final int[] hatchTimers = new int[TUBES];
 	/** A salvo from the fire control: the aim point of every missile still to go, and the pause before the next one. */
 	private final List<PendingShot> salvo = new ArrayList<>();
@@ -259,7 +263,44 @@ public class SubmarineEntity extends Mob implements HullOwner {
 	 */
 	public double radarSignature() {
 		double base = surfaced() ? 1.0 : periscopeDepth() ? 0.3 : 0.0;
-		return revealTicks > 0 ? Math.max(base, 0.6) : base;
+		return revealTicks > 0 || sonarTicks > 0 ? Math.max(base, 0.6) : base;
+	}
+
+	/**
+	 * How loud the boat is under water, 0.35 (lying still) to 1 (full speed, or just after a launch): a sonar hears the boat from
+	 * this share of its range.
+	 */
+	public double noise() {
+		if (revealTicks > 0) {
+			return 1.0;
+		}
+		return 0.35 + 0.65 * Math.min(1.0, Math.abs(speed) / DIVED_SPEED);
+	}
+
+	/** A sonar heard the boat: the radars hold it for a while. */
+	public void tracked(int ticks) {
+		sonarTicks = Math.max(sonarTicks, ticks);
+	}
+
+	/** A foreign sonar pings the boat from the direction {@code yaw}: the crew is told (not too often). */
+	public void hearPing(float yaw, double distance) {
+		if (pingWarnCooldown > 0) {
+			return;
+		}
+		pingWarnCooldown = 100;
+		Component warning = Component.translatable("message.militarymod.sub_ping", (int) distance,
+			Component.translatable("compass." + Sonar.octant(yaw)), Sonar.compass(yaw)).withStyle(ChatFormatting.YELLOW);
+		for (Entity passenger : this.getPassengers()) {
+			if (passenger instanceof ServerPlayer player) {
+				player.sendOverlayMessage(warning);
+			}
+		}
+		this.playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 2.0F, 1.7F);
+	}
+
+	@Override
+	public @Nullable UUID owner() {
+		return owner;
 	}
 
 	public int seatOf(Entity passenger) {
@@ -903,6 +944,12 @@ public class SubmarineEntity extends Mob implements HullOwner {
 		if (revealTicks > 0) {
 			revealTicks--;
 		}
+		if (sonarTicks > 0) {
+			sonarTicks--;
+		}
+		if (pingWarnCooldown > 0) {
+			pingWarnCooldown--;
+		}
 		int mask = this.entityData.get(DATA_HATCHES);
 		for (int i = 0; i < TUBES; i++) {
 			if (hatchTimers[i] > 0 && --hatchTimers[i] == 0) {
@@ -965,8 +1012,9 @@ public class SubmarineEntity extends Mob implements HullOwner {
 		if (source.is(ModDamageTypes.BULLET)) {
 			damage *= 0.1F;
 		}
-		// the water takes the force out of blasts and shells: a boat that is deep down hardly feels them
-		if (submerged() && (source.is(DamageTypeTags.IS_EXPLOSION) || source.is(DamageTypeTags.IS_PROJECTILE))) {
+		// the water takes the force out of blasts and shells: a boat that is deep down hardly feels them (torpedoes and mines are made for it)
+		boolean waterWeapon = source.getDirectEntity() instanceof TorpedoEntity || source.getDirectEntity() instanceof SeaMineEntity;
+		if (!waterWeapon && submerged() && (source.is(DamageTypeTags.IS_EXPLOSION) || source.is(DamageTypeTags.IS_PROJECTILE))) {
 			damage *= 0.4F;
 		}
 		// an explosion reaches the boat through several boxes of its hull in the same moment: it hurts once, with its largest hit

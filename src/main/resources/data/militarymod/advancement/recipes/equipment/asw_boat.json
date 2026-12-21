@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_torpedo": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "militarymod:torpedo"
+          }
+        ]
+      }
+    },
+    "has_speedboat": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "militarymod:speedboat"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "militarymod:asw_boat"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_torpedo",
+      "has_speedboat"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "militarymod:asw_boat"
+    ]
+  }
+}

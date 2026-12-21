@@ -49,26 +49,30 @@ public class SatelliteTerminalBlock extends Block {
 			level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.6F, 1.6F);
 			BlockPos center = de.militarymod.station.SpaceStation.surfaceCenter(sp);
 			ServerPlayNetworking.send(sp, new ModNetworking.OpenSatellitePayload(pos, sats, center.getX(), center.getZ()));
+			// a screen that is opened again shows the real state of the scan, not what it remembers from before
+			SatelliteScanner.syncProgress(sp);
 		}
 		return InteractionResult.SUCCESS;
 	}
 
 	public static void handleAction(ServerPlayer player, BlockPos pos, int action, int x, int z, int scale) {
 		if (!player.blockPosition().closerThan(pos, 10.0) || !player.level().getBlockState(pos).is(ModBlocks.SATELLITE_TERMINAL)) {
+			reject(player, action, Component.translatable("message.militarymod.satellite_away"));
 			return;
 		}
 		if (SatelliteNetwork.get(player.level().getServer()).usableRecon(Teams.of(player)) <= 0) {
-			feedback(player, Component.translatable("message.militarymod.no_recon_satellite"), false);
+			reject(player, action, Component.translatable("message.militarymod.no_recon_satellite"));
 			return;
 		}
 		BlockPos center = de.militarymod.station.SpaceStation.surfaceCenter(player);
 		if (Math.abs(x - center.getX()) > MAX_DISTANCE || Math.abs(z - center.getZ()) > MAX_DISTANCE) {
-			feedback(player, Component.translatable("message.militarymod.satellite_too_far", MAX_DISTANCE), false);
+			reject(player, action, Component.translatable("message.militarymod.satellite_too_far", MAX_DISTANCE));
 			return;
 		}
 		if (action == ModNetworking.SAT_SCAN) {
 			if (SatelliteScanner.busy(player)) {
 				feedback(player, Component.translatable("message.militarymod.satellite_busy"), false);
+				SatelliteScanner.syncProgress(player);
 				return;
 			}
 			SatelliteScanner.start(player, x, z, scale);
@@ -82,6 +86,14 @@ public class SatelliteTerminalBlock extends Block {
 				return;
 			}
 			feedback(player, Component.translatable("message.militarymod.satellite_designated", x, z), true);
+		}
+	}
+
+	/** A refused request: says why, and a refused scan also tells the screen to stop waiting for a picture. */
+	private static void reject(ServerPlayer player, int action, Component message) {
+		feedback(player, message, false);
+		if (action == ModNetworking.SAT_SCAN) {
+			SatelliteScanner.syncProgress(player);
 		}
 	}
 
