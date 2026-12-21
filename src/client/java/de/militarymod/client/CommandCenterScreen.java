@@ -15,7 +15,23 @@ public class CommandCenterScreen extends Screen {
 	private static final int W = 280;
 
 	private int panelHeight() {
-		return status.icbm() > 0 || status.satellites() > 0 ? 222 : 196;
+		return 196 + (strategicRow() ? 26 : 0) + (status.asat() > 0 ? 52 : 0);
+	}
+
+	/** Whether the ICBM / satellite launch button takes a row. */
+	private boolean strategicRow() {
+		return status.icbm() > 0 || status.satellites() > 0;
+	}
+
+	/** Satellites an anti-satellite rocket may go after: everyone's but the own team's. */
+	private java.util.List<ModNetworking.SpaceTrack> asatTargets() {
+		java.util.List<ModNetworking.SpaceTrack> out = new java.util.ArrayList<>();
+		for (ModNetworking.SpaceTrack t : status.tracks()) {
+			if (!(t.usable() && t.team() != de.militarymod.missile.Satellite.NO_TEAM)) {
+				out.add(t);
+			}
+		}
+		return out;
 	}
 
 	private final ModNetworking.OpenConsolePayload status;
@@ -25,6 +41,9 @@ public class CommandCenterScreen extends Screen {
 	private Button salvo;
 	private Button nuke;
 	private boolean nukeArmed;
+	private Button asatChoice;
+	private Button asatFire;
+	private int asatIndex;
 
 	public CommandCenterScreen(ModNetworking.OpenConsolePayload status) {
 		super(Component.translatable("screen.militarymod.console"));
@@ -76,6 +95,20 @@ public class CommandCenterScreen extends Screen {
 			this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.console.satellite"), b -> send(CommandCenterBlock.ACTION_ICBM, true))
 				.bounds(l + 20, t + 184, 240, 20).build());
 		}
+		if (status.asat() > 0) {
+			int y = t + (strategicRow() ? 210 : 184);
+			asatChoice = this.addRenderableWidget(Button.builder(Component.empty(), b -> {
+				int n = asatTargets().size();
+				asatIndex = n == 0 ? 0 : (asatIndex + 1) % n;
+			}).bounds(l + 20, y, 240, 20).build());
+			asatFire = this.addRenderableWidget(Button.builder(Component.translatable("screen.militarymod.console.asat"), b -> {
+				java.util.List<ModNetworking.SpaceTrack> targets = asatTargets();
+				if (!targets.isEmpty()) {
+					ClientPlayNetworking.send(new ModNetworking.ConsoleActionPayload(status.pos(), status.vehicleId(), targets.get(asatIndex % targets.size()).id(), 0, CommandCenterBlock.ACTION_ASAT));
+					this.onClose();
+				}
+			}).bounds(l + 20, y + 26, 240, 20).build());
+		}
 		this.setInitialFocus(xBox);
 	}
 
@@ -104,7 +137,7 @@ public class CommandCenterScreen extends Screen {
 		int l = left();
 		int t = top();
 		int H = panelHeight();
-		int frame = status.icbm() > 0 ? 0xFFE04030 : status.satellites() > 0 ? 0xFF40B0E0 : 0xFF40C040;
+		int frame = status.icbm() > 0 ? 0xFFE04030 : status.satellites() > 0 || status.asat() > 0 ? 0xFF40B0E0 : 0xFF40C040;
 		graphics.fill(l, t, l + W, t + H, 0xE0101810);
 		graphics.fill(l, t, l + W, t + 1, frame);
 		graphics.fill(l, t + H - 1, l + W, t + H, frame);
@@ -119,7 +152,7 @@ public class CommandCenterScreen extends Screen {
 			case ModNetworking.MODE_SUBMARINE -> Component.translatable("screen.militarymod.console.sub_title");
 			default -> this.title;
 		};
-		graphics.centeredText(this.font, title, l + W / 2, t + 8, status.icbm() > 0 ? 0xFFFF6050 : status.satellites() > 0 ? 0xFF70D0FF : 0xFF60FF60);
+		graphics.centeredText(this.font, title, l + W / 2, t + 8, status.icbm() > 0 ? 0xFFFF6050 : status.satellites() > 0 || status.asat() > 0 ? 0xFF70D0FF : 0xFF60FF60);
 		graphics.text(this.font, Component.translatable("screen.militarymod.console.position", status.pos().getX(), status.pos().getY(), status.pos().getZ()), l + 12, t + 24, 0xFFB0D0B0, false);
 		Component padsLine = switch (status.mode()) {
 			case ModNetworking.MODE_ICBM_COMPLEX -> Component.translatable("screen.militarymod.console.complex");
@@ -129,12 +162,16 @@ public class CommandCenterScreen extends Screen {
 			default -> Component.translatable("screen.militarymod.console.pads", status.pads(), CommandCenterBlock.RADIUS);
 		};
 		graphics.text(this.font, padsLine, l + 12, t + 36, 0xFFB0D0B0, false);
-		Component loadedLine = status.satellites() > 0
+		Component loadedLine = status.weaponSatellites() > 0
+			? Component.translatable("screen.militarymod.console.loaded_weapon_satellite")
+			: status.satellites() > 0
 			? Component.translatable("screen.militarymod.console.loaded_satellite")
+			: status.asat() > 0
+			? Component.translatable("screen.militarymod.console.loaded_asat")
 			: status.icbm() > 0
 			? Component.translatable("screen.militarymod.console.loaded_icbm", status.cruise(), status.ballistic(), status.icbm())
 			: Component.translatable("screen.militarymod.console.loaded", status.cruise(), status.ballistic());
-		graphics.text(this.font, loadedLine, l + 12, t + 48, status.cruise() + status.ballistic() + status.icbm() + status.satellites() > 0 ? 0xFFFFD060 : 0xFFFF6060, false);
+		graphics.text(this.font, loadedLine, l + 12, t + 48, status.cruise() + status.ballistic() + status.icbm() + status.satellites() + status.asat() > 0 ? 0xFFFFD060 : 0xFFFF6060, false);
 		graphics.text(this.font, Component.translatable("screen.militarymod.console.target"), l + 12, t + 64, 0xFF60FF60, false);
 		graphics.text(this.font, "X", l + 28, t + 81, 0xFFFFFFFF, false);
 		graphics.text(this.font, "Z", l + 158, t + 81, 0xFFFFFFFF, false);
@@ -162,6 +199,21 @@ public class CommandCenterScreen extends Screen {
 		if (status.satellites() > 0 && status.icbm() + status.cruise() + status.ballistic() == 0) {
 			info = Component.translatable("screen.militarymod.console.satellite_info");
 			color = 0xFF70D0FF;
+		} else if (status.asat() > 0 && status.icbm() + status.cruise() + status.ballistic() == 0) {
+			info = Component.translatable("screen.militarymod.console.asat_info");
+			color = 0xFF70D0FF;
+		}
+		if (asatChoice != null) {
+			java.util.List<ModNetworking.SpaceTrack> targets = asatTargets();
+			asatFire.active = !targets.isEmpty();
+			if (targets.isEmpty()) {
+				asatChoice.setMessage(Component.translatable("screen.militarymod.console.asat_none"));
+				asatChoice.active = false;
+			} else {
+				ModNetworking.SpaceTrack chosen = targets.get(asatIndex % targets.size());
+				asatChoice.setMessage(Component.translatable("screen.militarymod.console.asat_target", "SAT-" + chosen.id(),
+					de.militarymod.missile.Satellite.Kind.byId(chosen.kind()).displayName(), de.militarymod.missile.Satellite.teamName(chosen.team())));
+			}
 		}
 		graphics.text(this.font, info, l + 12, t + 104, color, false);
 		graphics.text(this.font, Component.translatable("screen.militarymod.console.hint"), l + 12, t + 116, 0xFF708070, false);

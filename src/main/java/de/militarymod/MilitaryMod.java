@@ -33,11 +33,13 @@ public class MilitaryMod implements ModInitializer {
 		de.militarymod.team.TeamCommand.init();
 		de.militarymod.entity.PatrolCommand.init();
 		de.militarymod.structure.BaseCommand.init();
+		de.militarymod.missile.SpaceCommand.init();
 		de.militarymod.ship.ShipInterior.init();
 
 		ServerTickEvents.END_SERVER_TICK.register(ArtilleryStrikes::tick);
 		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.missile.MissileStrikes::tick);
 		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.missile.NuclearBlast::tick);
+		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.missile.OrbitalStrikes::tick);
 		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.missile.SatelliteScanner::tick);
 		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.entity.SmokeScreens::tick);
 		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.entity.ArtilleryFire::tick);
@@ -46,6 +48,7 @@ public class MilitaryMod implements ModInitializer {
 			de.militarymod.entity.SmokeScreens.clear();
 			de.militarymod.entity.ArtilleryFire.clear();
 			de.militarymod.entity.PatrolSpawner.clear();
+			de.militarymod.missile.OrbitalStrikes.clear();
 		});
 
 		de.militarymod.entity.RemoteView.init();

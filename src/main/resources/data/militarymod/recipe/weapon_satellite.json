@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "D": "minecraft:diamond",
+    "N": "minecraft:netherite_ingot",
+    "E": "militarymod:electronics",
+    "K": "militarymod:spy_satellite",
+    "B": "minecraft:beacon"
+  },
+  "pattern": [
+    "DND",
+    "EKE",
+    " B "
+  ],
+  "result": {
+    "id": "militarymod:weapon_satellite",
+    "count": 1
+  }
+}

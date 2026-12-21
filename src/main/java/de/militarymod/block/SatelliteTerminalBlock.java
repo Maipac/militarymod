@@ -1,5 +1,6 @@
 package de.militarymod.block;
 
+import de.militarymod.missile.OrbitalStrikes;
 import de.militarymod.missile.SatelliteNetwork;
 import de.militarymod.missile.SatelliteScanner;
 import de.militarymod.network.ModNetworking;
@@ -7,6 +8,9 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import de.militarymod.team.Team;
+import de.militarymod.team.Teams;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -19,7 +23,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Ground station for the spy satellites: request a reconnaissance image of any place in the world. */
+/**
+ * Ground station for the satellites: request a reconnaissance image of any place in the world from a spy satellite,
+ * and fire the orbital weapons of the combat satellites ({@link OrbitalStrikes}) at the target on your target memory.
+ * A satellite launched by a team is only used by that team; satellites of nobody are for everyone.
+ */
 public class SatelliteTerminalBlock extends Block {
 	public static final int MAX_DISTANCE = 30000;
 
@@ -30,8 +38,10 @@ public class SatelliteTerminalBlock extends Block {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (!level.isClientSide() && player instanceof ServerPlayer sp) {
-			int sats = SatelliteNetwork.get(sp.level().getServer()).satellites();
-			if (sats <= 0) {
+			SatelliteNetwork net = SatelliteNetwork.get(sp.level().getServer());
+			Team team = Teams.of(sp);
+			int sats = net.usableRecon(team);
+			if (sats + net.usableWeapons(team) <= 0) {
 				sp.sendOverlayMessage(Component.translatable("message.militarymod.no_satellite").withStyle(ChatFormatting.RED));
 				level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.BLOCKS, 0.8F, 0.6F);
 				return InteractionResult.SUCCESS;
@@ -46,8 +56,8 @@ public class SatelliteTerminalBlock extends Block {
 		if (!player.blockPosition().closerThan(pos, 10.0) || !player.level().getBlockState(pos).is(ModBlocks.SATELLITE_TERMINAL)) {
 			return;
 		}
-		if (SatelliteNetwork.get(player.level().getServer()).satellites() <= 0) {
-			feedback(player, Component.translatable("message.militarymod.no_satellite"), false);
+		if (SatelliteNetwork.get(player.level().getServer()).usableRecon(Teams.of(player)) <= 0) {
+			feedback(player, Component.translatable("message.militarymod.no_recon_satellite"), false);
 			return;
 		}
 		if (Math.abs(x - pos.getX()) > MAX_DISTANCE || Math.abs(z - pos.getZ()) > MAX_DISTANCE) {
@@ -71,6 +81,39 @@ public class SatelliteTerminalBlock extends Block {
 			}
 			feedback(player, Component.translatable("message.militarymod.satellite_designated", x, z), true);
 		}
+	}
+
+	/** Opens the orbital weapons screen, or fires a combat satellite at the target stored on the player's target memory. */
+	public static void handleOrbitAction(ServerPlayer player, BlockPos pos, int action, int satelliteId) {
+		if (!player.blockPosition().closerThan(pos, 10.0) || !player.level().getBlockState(pos).is(ModBlocks.SATELLITE_TERMINAL)) {
+			return;
+		}
+		if (action == ModNetworking.ORBIT_OPEN) {
+			sendTracks(player, pos, true);
+			return;
+		}
+		OrbitalStrikes.Weapon weapon = action == ModNetworking.ORBIT_LASER ? OrbitalStrikes.Weapon.LASER
+			: action == ModNetworking.ORBIT_ROD ? OrbitalStrikes.Weapon.ROD : null;
+		if (weapon == null) {
+			return;
+		}
+		Component error = OrbitalStrikes.fire(player, satelliteId, weapon);
+		if (error != null) {
+			feedback(player, error, false);
+		} else {
+			BlockPos target = de.militarymod.item.TargetMemoryItem.target(player);
+			feedback(player, Component.translatable(weapon == OrbitalStrikes.Weapon.LASER ? "message.militarymod.orbital_fired_laser" : "message.militarymod.orbital_fired_rod",
+				"SAT-" + satelliteId, target == null ? 0 : target.getX(), target == null ? 0 : target.getZ()), true);
+		}
+		sendTracks(player, pos, false);
+	}
+
+	private static void sendTracks(ServerPlayer player, BlockPos pos, boolean open) {
+		MinecraftServer server = player.level().getServer();
+		BlockPos target = de.militarymod.item.TargetMemoryItem.target(player);
+		ServerPlayNetworking.send(player, new ModNetworking.SpaceTracksPayload(pos, open, target != null,
+			target == null ? 0 : target.getX(), target == null ? 0 : target.getZ(),
+			SatelliteNetwork.get(server).tracks(Teams.of(player), server.overworld().getGameTime())));
 	}
 
 	/** The screen covers the action bar, so results are also shown inside the satellite screen. */

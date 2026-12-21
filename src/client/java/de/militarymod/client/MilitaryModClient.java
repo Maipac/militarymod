@@ -79,6 +79,7 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.TANK, TankRenderer::new);
 		ModelLayerRegistry.registerModelLayer(MissileModel.LAYER, MissileModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.LONG_RANGE_MISSILE, MissileRenderer::new);
+		EntityRendererRegistry.register(ModEntities.ORBITAL_BEAM, OrbitalBeamRenderer::new);
 		EntityRendererRegistry.register(ModEntities.INTERCEPTOR, InterceptorRenderer::new);
 		ModelLayerRegistry.registerModelLayer(TruckModel.LAYER, TruckModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.MISSILE_TRUCK, TruckRenderer::new);
@@ -198,11 +199,20 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.StealthTrackPayload.TYPE, (payload, context) -> StealthStrikeScreen.onTrack(payload));
+		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SpaceTracksPayload.TYPE, (payload, context) -> {
+			if (context.client().gui.screen() instanceof OrbitScreen orbit && orbit.matches(payload)) {
+				orbit.update(payload);
+			} else if (payload.open()) {
+				context.client().gui.setScreen(new OrbitScreen(payload));
+			}
+		});
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SatelliteStatusPayload.TYPE, (payload, context) -> {
 			if (context.client().gui.screen() instanceof StealthStrikeScreen) {
 				StealthStrikeScreen.onStatus(payload);
 			} else if (context.client().gui.screen() instanceof SatelliteScreen) {
 				SatelliteScreen.onStatus(payload);
+			} else if (context.client().gui.screen() instanceof OrbitScreen) {
+				OrbitScreen.onStatus(payload);
 			}
 			TransferStatus.show(payload.message(), payload.ok());
 		});

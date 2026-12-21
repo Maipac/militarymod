@@ -98,7 +98,16 @@ Die Waffen werden über Magazine nachgeladen (Pistole, MP, STANAG, Scharfschütz
   - **Frühwarnung**: Taucht ein fremdes Flugzeug oder eine Rakete im Bereich auf, meldet der Turm die erste Sichtung (Entfernung, Himmelsrichtung, Höhe) per Action-Bar und Ton an den Besitzer, sein Team und alle, die höchstens 64 Blöcke entfernt stehen. Die Schüssel dreht sich dann doppelt so schnell. Solange so ein Kontakt im Bereich ist, gibt der Turm **Redstone-Signal 15** ab, ein **Komparator** liest die Nähe des nächsten Kontakts (1 am Rand, 15 direkt darüber).
   - **Eigene Flugzeuge** (Besitzer und sein Team, Maschinen mit ihm als Besatzung) lösen keinen Alarm aus. Ein **Team-Abzeichen** gibt dem Turm ein festes Team wie bei den Abwehrtürmen, auch auf dem oberen Teil des Turms. Radarwarner (Kampfjet, Spionageflugzeug) sehen ihn als Radarquelle mit 768 Blöcken Radius.
 - **Spionagesatellit**: Wird wie eine ICBM aus dem Raketensilo oder dem ICBM-Startkomplex gestartet und fliegt senkrecht in den Orbit.
-- **Satelliten-Terminal**: Funktioniert, sobald mindestens ein Satellit im Orbit ist. Es macht Aufklärungsbilder von jedem Ort bis 30000 Blöcke entfernt (128 oder 256 Blöcke breit), auch von Gebieten, die noch nie geladen waren. Ein Klick ins Bild wählt ein Ziel, das sich auf den **Zielspeicher** übertragen lässt.
+- **Satelliten-Terminal**: Funktioniert, sobald mindestens ein Satellit im Orbit ist. Es macht Aufklärungsbilder von jedem Ort bis 30000 Blöcke entfernt (128 oder 256 Blöcke breit), auch von Gebieten, die noch nie geladen waren. Ein Klick ins Bild wählt ein Ziel, das sich auf den **Zielspeicher** übertragen lässt. Der Knopf **Orbitalwaffen** öffnet die Liste aller Satelliten im Orbit.
+
+**Weltraum: Kampfsatelliten und Anti-Satelliten-Raketen**
+- **Satelliten haben einen Besitzer.** Wer mit einem Team startet, dem gehört der Satellit: Nur sein Team nutzt ihn (Aufklärungsbilder, Waffen). Satelliten von Spielern ohne Team gehören allen. Satelliten aus Welten von vor diesem Update zählen als freie Aufklärer. Die Liste im Satelliten-Terminal zeigt alle Satelliten mit Art, Besitzer und Zustand.
+- **Kampfsatellit** (Trägerrakete): Kommt wie der Spionagesatellit in Silo oder ICBM-Startkomplex und braucht kein Ziel. Im Orbit hat er zwei Waffen, die vom Satelliten-Terminal aus auf das Ziel vom **Zielspeicher** feuern (Ziel im Satellitenbild wählen, auf den Zielspeicher übertragen, **Orbitalwaffen**, Satellit und Waffe wählen, zur Sicherheit **zweimal klicken**). Nur in der Oberwelt.
+  - **Orbital-Laser**: 5 Sekunden Aufladung: Ein Ring und ein feiner Strahl markieren das Ziel, alle in der Nähe bekommen Alarm und Countdown. Dann steht 8 Sekunden lang ein Strahl aus dem All auf dem Ziel (4,5 Blöcke Radius), der alles darin schwer verletzt und anzündet, einen Schacht bis 28 Blöcke tief in den Boden brennt und ringsum Feuer legt. Abklingzeit des Satelliten: **3 Minuten**.
+  - **Gottesstab**: Ein Wolframstab fällt aus dem Orbit. 6 Sekunden Warnung (roter Ring, Countdown, Alarm), dann zieht er zwei Sekunden lang einen Feuerstreifen über den Himmel und schlägt mit Sprengkraft 18 ein, dazu ein Ring von Nachexplosionen. Abklingzeit: **10 Minuten**.
+  - Die Spielregel `militarymod:orbital_block_damage` (Standard an) schaltet den Blockschaden beider Waffen ab, sie verletzen dann trotzdem alles in ihrer Reichweite.
+- **Anti-Satelliten-Rakete (ASAT)**: Wird wie eine ICBM in Silo oder ICBM-Startkomplex geladen. An der Konsole wählt man den Satelliten (Knopf klickt durch die Liste, Satelliten des eigenen Teams fehlen), dann **Anti-Satelliten-Rakete starten**: 10 Sekunden Countdown, die Rakete steigt sichtbar in den Himmel und holt den Satelliten herunter. Aufklärer trifft sie zu **90 %**, einen Kampfsatelliten zu **60 %** (er wehrt sich). Das Ergebnis (abgeschossen oder verfehlt, wer geschossen hat) sehen alle Spieler im Chat.
+- **Befehl** `/arsenal space` (Operator): `list`, `add <recon|weapon> [red|blue|green|yellow]` (Satellit sofort in den Orbit, ohne Rakete), `remove <id>`, `clear`, `ready` (alle Kampfsatelliten schussbereit) und `strike <laser|rod> <x y z>` (Orbitalschlag ohne Satellit).
 
 **Langstreckenraketen**
 - **Raketen-Startrampe**: Mit einer Rakete in der Hand rechtsklicken, um sie zu laden. Schleichen + leere Hand entlädt sie.
@@ -291,6 +300,8 @@ Alle Rezepte des Mods schalten sich wie in Vanilla im Rezeptbuch der Werkbank fr
 - **Raketensilo**: 4 Obsidian, Elektronik, 2 Startrampen, Kommandozentrale, Eisenblock
 - **Spionagesatellit**: 2 Tageslichtsensoren, Fernrohr, 2 Elektronik, Enderauge, ballistische Rakete
 - **Satelliten-Terminal**: 3 Glasscheiben, 2 Elektronik, Enderauge, 2 Stahl, Diamant
+- **Kampfsatellit**: 2 Diamanten, Netheritbarren, 2 Elektronik, Spionagesatellit, Leuchtfeuer
+- **Anti-Satelliten-Rakete**: Enderauge, 2 Elektronik, 3 Stahl, ballistische Rakete
 - **Radarstation**: 4 Stahl, Blitzableiter, 2 Elektronik, Kompass, Eisenblock
 - **Langstreckenradar**: 2 Radarstationen, 2 Elektronik, 2 Stahl, 3 Eisenblöcke
 - **Geschützturm**: 4 Stahl, Waffenlauf, 2 Elektronik, Beobachter, Eisenblock
