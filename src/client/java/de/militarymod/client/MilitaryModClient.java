@@ -366,6 +366,7 @@ public class MilitaryModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(ThreatWarning::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(RaptorHud::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(StealthStrikeScreen::tickState);
+		ClientTickEvents.END_CLIENT_TICK.register(SatelliteScreen::tickState);
 		ClientTickEvents.END_CLIENT_TICK.register(StrikeRadar::tick);
 
 		// G on foot (or in a small boat): into the room below the deck of the ship next to you, and out of it again.
