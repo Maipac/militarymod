@@ -2,6 +2,10 @@ package de.militarymod.block;
 
 import de.militarymod.item.TargetMemoryItem;
 import de.militarymod.missile.MissileType;
+import de.militarymod.missile.Satellite;
+import de.militarymod.missile.SatelliteNetwork;
+import de.militarymod.team.Team;
+import de.militarymod.team.Teams;
 import de.militarymod.network.ModNetworking;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,6 +39,8 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 	public static final int ACTION_FIRE_ONE = 1;
 	public static final int ACTION_SALVO = 2;
 	public static final int ACTION_ICBM = 3;
+	/** Anti-satellite rocket; the "x" of the action is the id of the satellite to shoot at. */
+	public static final int ACTION_ASAT = 4;
 
 	public CommandCenterBlock(Properties properties) {
 		super(properties);
@@ -100,13 +106,17 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 		int ballistic = 0;
 		int icbm = 0;
 		int satellites = 0;
+		int weaponSatellites = 0;
+		int asat = 0;
 		List<BlockPos> pads = controlledPads(level, pos);
 		for (BlockPos p : pads) {
 			MissileType t = padMissile(level.getBlockState(p));
 			if (t == MissileType.CRUISE) cruise++;
 			if (t == MissileType.BALLISTIC) ballistic++;
 			if (t == MissileType.ICBM) icbm++;
-			if (t == MissileType.SATELLITE) satellites++;
+			if (t.satellite()) satellites++;
+			if (t == MissileType.WEAPON_SATELLITE) weaponSatellites++;
+			if (t == MissileType.ASAT) asat++;
 		}
 		// a target on the target memory the player carries is taken over by the console, every time it is opened
 		BlockPos stored = TargetMemoryItem.target(player);
@@ -120,7 +130,9 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 		var block = level.getBlockState(pos).getBlock();
 		int mode = block instanceof MissileSiloBlock ? ModNetworking.MODE_SILO
 			: block instanceof IcbmComplexBlock ? ModNetworking.MODE_ICBM_COMPLEX : ModNetworking.MODE_COMMAND_CENTER;
-		ServerPlayNetworking.send(player, new ModNetworking.OpenConsolePayload(pos, mode, -1, tx, tz, pads.size(), cruise, ballistic, icbm, satellites));
+		List<ModNetworking.SpaceTrack> tracks = asat > 0
+			? SatelliteNetwork.get(level.getServer()).tracks(Teams.of(player), level.getServer().overworld().getGameTime()) : List.of();
+		ServerPlayNetworking.send(player, new ModNetworking.OpenConsolePayload(pos, mode, -1, tx, tz, pads.size(), cruise, ballistic, icbm, satellites, weaponSatellites, asat, tracks));
 	}
 
 	/** Handles a console action sent by a player. */
@@ -138,6 +150,10 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 			|| player.distanceToSqr(Vec3.atCenterOf(pos)) > 64.0) {
 			return;
 		}
+		if (action == ACTION_ASAT) {
+			fireAsat(player, level, pos, x);
+			return;
+		}
 		be.setTarget(x, z);
 		if (action == ACTION_SAVE) {
 			player.sendOverlayMessage(Component.translatable("message.militarymod.target_saved", x, z).withStyle(ChatFormatting.GREEN));
@@ -153,11 +169,11 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 		boolean satelliteLaunch = false;
 		for (BlockPos pad : controlledPads(level, pos)) {
 			MissileType type = padMissile(level.getBlockState(pad));
-			if (type == MissileType.NONE || type.strategic() != (action == ACTION_ICBM)) {
+			if (type == MissileType.NONE || type == MissileType.ASAT || type.strategic() != (action == ACTION_ICBM)) {
 				continue;
 			}
 			double dist = Math.sqrt(pad.distToCenterSqr(target.x, pad.getY(), target.z));
-			if (type != MissileType.SATELLITE && (dist < type.minRange || dist > type.maxRange)) {
+			if (!type.satellite() && (dist < type.minRange || dist > type.maxRange)) {
 				outOfRange++;
 				continue;
 			}
@@ -168,7 +184,7 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 			}
 			de.militarymod.missile.MissileStrikes.queueLaunch(level, pad, aim, delay);
 			int countdown = type.strategic() ? StrategicLauncherBlock.COUNTDOWN : 0;
-			if (type == MissileType.SATELLITE) {
+			if (type.satellite()) {
 				satelliteLaunch = true;
 			}
 			maxFlight = Math.max(maxFlight, type.flightSeconds(dist) + (delay + countdown) / 20);
@@ -191,5 +207,30 @@ public class CommandCenterBlock extends HorizontalDirectionalBlock implements En
 		} else {
 			player.sendSystemMessage(Component.translatable("message.militarymod.no_missiles").withStyle(ChatFormatting.RED));
 		}
+	}
+
+	/** Launches the anti-satellite rocket of this complex at satellite {@code satelliteId}. */
+	private static void fireAsat(ServerPlayer player, ServerLevel level, BlockPos pos, int satelliteId) {
+		SatelliteNetwork net = SatelliteNetwork.get(level.getServer());
+		Satellite sat = net.find(satelliteId);
+		if (sat == null) {
+			player.sendSystemMessage(Component.translatable("message.militarymod.asat_gone", "SAT-" + satelliteId).withStyle(ChatFormatting.RED));
+			return;
+		}
+		Team team = Teams.of(player);
+		if (team != null && sat.team() == team.ordinal()) {
+			player.sendSystemMessage(Component.translatable("message.militarymod.asat_own").withStyle(ChatFormatting.RED));
+			return;
+		}
+		for (BlockPos pad : controlledPads(level, pos)) {
+			if (padMissile(level.getBlockState(pad)) == MissileType.ASAT
+				&& !(level.getBlockEntity(pad) instanceof IcbmComplexBlockEntity be && be.countingDown())) {
+				de.militarymod.missile.MissileStrikes.queueLaunch(level, pad, Vec3.atCenterOf(pad), 1, Satellite.teamId(team), sat.id());
+				player.sendSystemMessage(Component.translatable("message.militarymod.asat_launched", sat.describe()).withStyle(ChatFormatting.AQUA));
+				level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.4F);
+				return;
+			}
+		}
+		player.sendSystemMessage(Component.translatable("message.militarymod.no_missiles").withStyle(ChatFormatting.RED));
 	}
 }

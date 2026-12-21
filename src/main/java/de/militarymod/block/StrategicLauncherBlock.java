@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -41,6 +42,10 @@ import org.jspecify.annotations.Nullable;
 public abstract class StrategicLauncherBlock extends HorizontalDirectionalBlock implements EntityBlock {
 	public static final BooleanProperty LOADED = BooleanProperty.create("loaded");
 	public static final BooleanProperty SATELLITE = BooleanProperty.create("satellite");
+	/** Rocket kind besides ICBM / spy satellite (flag above): 0 = those two, 1 = combat satellite, 2 = anti-satellite rocket. Old worlds have no such value and read 0. */
+	public static final IntegerProperty KIND = IntegerProperty.create("kind", 0, 2);
+	private static final int KIND_WEAPON_SATELLITE = 1;
+	private static final int KIND_ASAT = 2;
 	public static final int COUNTDOWN = 200;
 	/** Distance from the missile model's origin to its tail (MissileModel spans -19..28 px). */
 	public static final double MISSILE_TAIL = 19.0 / 16.0 * 1.6 * MissileType.ICBM.renderScale;
@@ -50,12 +55,12 @@ public abstract class StrategicLauncherBlock extends HorizontalDirectionalBlock 
 
 	protected StrategicLauncherBlock(Properties properties) {
 		super(properties);
-		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LOADED, false).setValue(SATELLITE, false));
+		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LOADED, false).setValue(SATELLITE, false).setValue(KIND, 0));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FACING, LOADED, SATELLITE);
+		builder.add(FACING, LOADED, SATELLITE, KIND);
 	}
 
 	// ------------------------------------------------------------------ to implement
@@ -88,7 +93,22 @@ public abstract class StrategicLauncherBlock extends HorizontalDirectionalBlock 
 		if (!(state.getBlock() instanceof StrategicLauncherBlock) || !state.getValue(LOADED)) {
 			return MissileType.NONE;
 		}
-		return state.getValue(SATELLITE) ? MissileType.SATELLITE : MissileType.ICBM;
+		return switch (state.getValue(KIND)) {
+			case KIND_WEAPON_SATELLITE -> MissileType.WEAPON_SATELLITE;
+			case KIND_ASAT -> MissileType.ASAT;
+			default -> state.getValue(SATELLITE) ? MissileType.SATELLITE : MissileType.ICBM;
+		};
+	}
+
+	/** The state of a launcher with {@code type} loaded. */
+	public static BlockState loaded(BlockState state, MissileType type) {
+		return state.setValue(LOADED, true).setValue(SATELLITE, type == MissileType.SATELLITE)
+			.setValue(KIND, type == MissileType.WEAPON_SATELLITE ? KIND_WEAPON_SATELLITE : type == MissileType.ASAT ? KIND_ASAT : 0);
+	}
+
+	/** The state of an empty launcher. */
+	public static BlockState empty(BlockState state) {
+		return state.setValue(LOADED, false).setValue(SATELLITE, false).setValue(KIND, 0);
 	}
 
 	// ------------------------------------------------------------------ block entity
@@ -174,7 +194,7 @@ public abstract class StrategicLauncherBlock extends HorizontalDirectionalBlock 
 				return InteractionResult.FAIL;
 			}
 			if (!level.isClientSide()) {
-				level.setBlockAndUpdate(pos, state.setValue(LOADED, true).setValue(SATELLITE, type == MissileType.SATELLITE));
+				level.setBlockAndUpdate(pos, loaded(state, type));
 				stack.consume(1, player);
 				level.playSound(null, pos, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 2.0F, 0.4F);
 				level.playSound(null, pos, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 2.0F, 0.4F);
@@ -198,7 +218,7 @@ public abstract class StrategicLauncherBlock extends HorizontalDirectionalBlock 
 		if (player.isSecondaryUseActive() && state.getValue(LOADED)
 			&& !(level.getBlockEntity(pos) instanceof IcbmComplexBlockEntity be && be.countingDown())) {
 			ItemStack item = new ItemStack(payload(state).item());
-			level.setBlockAndUpdate(pos, state.setValue(LOADED, false).setValue(SATELLITE, false));
+			level.setBlockAndUpdate(pos, empty(state));
 			if (!player.getInventory().add(item)) {
 				player.spawnAtLocation((ServerLevel) level, item);
 			}
@@ -213,6 +233,14 @@ public abstract class StrategicLauncherBlock extends HorizontalDirectionalBlock 
 
 	/** Starts the countdown. Returns false if the launcher is empty or already counting down. */
 	public static boolean startCountdown(ServerLevel level, BlockPos pos, Vec3 target) {
+		return startCountdown(level, pos, target, -1, -1);
+	}
+
+	/**
+	 * Starts the countdown for a launch on behalf of a team ({@code -1}: none). {@code satellite} is the satellite an
+	 * anti-satellite rocket goes after, {@code -1} for every other rocket.
+	 */
+	public static boolean startCountdown(ServerLevel level, BlockPos pos, Vec3 target, int team, int satellite) {
 		BlockState state = level.getBlockState(pos);
 		if (!(state.getBlock() instanceof StrategicLauncherBlock launcher) || !state.getValue(LOADED)
 			|| !(level.getBlockEntity(pos) instanceof IcbmComplexBlockEntity be) || be.countingDown()) {
@@ -221,6 +249,8 @@ public abstract class StrategicLauncherBlock extends HorizontalDirectionalBlock 
 		be.countdown = COUNTDOWN;
 		be.launchX = target.x;
 		be.launchZ = target.z;
+		be.launchTeam = team;
+		be.launchSatellite = satellite;
 		be.setChanged();
 		level.playSound(null, pos, SoundEvents.RAID_HORN.value(), SoundSource.BLOCKS, 32.0F, 0.6F);
 		launcher.onCountdownStarted(level, pos, state, be);
@@ -240,14 +270,14 @@ public abstract class StrategicLauncherBlock extends HorizontalDirectionalBlock 
 			be.setChanged();
 			return;
 		}
-		boolean satellite = state.getValue(SATELLITE);
+		MissileType loadedType = payload(state);
 		Vec3 base = launcher.exhaust(pos, state);
 		if (be.countdown % 20 == 0 && be.countdown > 0) {
 			int seconds = be.countdown / 20;
 			for (ServerPlayer p : level.players()) {
 				if (p.distanceToSqr(base) < 128 * 128) {
-					p.sendOverlayMessage(Component.translatable(satellite ? "message.militarymod.satellite_countdown" : "message.militarymod.icbm_countdown", seconds)
-						.withStyle(satellite ? ChatFormatting.AQUA : ChatFormatting.RED, ChatFormatting.BOLD));
+					String key = loadedType.satellite() ? "message.militarymod.satellite_countdown" : loadedType == MissileType.ASAT ? "message.militarymod.asat_countdown" : "message.militarymod.icbm_countdown";
+					p.sendOverlayMessage(Component.translatable(key, seconds).withStyle(loadedType.orbital() ? ChatFormatting.AQUA : ChatFormatting.RED, ChatFormatting.BOLD));
 				}
 			}
 			level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 8.0F, seconds <= 3 ? 1.0F : 0.7F);
@@ -265,10 +295,12 @@ public abstract class StrategicLauncherBlock extends HorizontalDirectionalBlock 
 		}
 		be.setChanged();
 		MissileType type = payload(state);
-		level.setBlockAndUpdate(pos, state.setValue(LOADED, false).setValue(SATELLITE, false));
+		level.setBlockAndUpdate(pos, empty(state));
 		Vec3 target = new Vec3(be.launchX, level.getMinY(), be.launchZ);
 		Vec3 start = Vec3.atLowerCornerOf(pos).add(launcher.missileOrigin(state));
-		level.addFreshEntity(LongRangeMissile.ascent(level, type, start, target));
+		LongRangeMissile rocket = LongRangeMissile.ascent(level, type, start, target);
+		rocket.setPayload(be.launchTeam, be.launchSatellite);
+		level.addFreshEntity(rocket);
 		level.playSound(null, base.x, base.y, base.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 16.0F, 0.3F);
 		level.playSound(null, base.x, base.y, base.z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.BLOCKS, 24.0F, 0.2F);
 		level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, true, base.x, base.y + 0.5, base.z, 200, 7.0, 0.6, 7.0, 0.1);

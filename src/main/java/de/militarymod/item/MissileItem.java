@@ -28,6 +28,14 @@ public class MissileItem extends Item {
 			ModTooltips.add(builder, ModTooltips.brief("satellite"), out -> ModTooltips.numbered(out, "satellite_hint", 2));
 			return;
 		}
+		if (type == MissileType.WEAPON_SATELLITE) {
+			ModTooltips.add(builder, ModTooltips.brief("weapon_satellite"), out -> ModTooltips.numbered(out, "weapon_satellite_hint", 3));
+			return;
+		}
+		if (type == MissileType.ASAT) {
+			ModTooltips.add(builder, ModTooltips.brief("asat"), out -> ModTooltips.numbered(out, "asat_hint", 3));
+			return;
+		}
 		builder.accept(Component.translatable("tooltip.militarymod.missile.range", type.minRange, type.maxRange).withStyle(ChatFormatting.GRAY));
 		if (type.nuclear()) {
 			builder.accept(Component.translatable("tooltip.militarymod.missile.nuclear").withStyle(ChatFormatting.RED));

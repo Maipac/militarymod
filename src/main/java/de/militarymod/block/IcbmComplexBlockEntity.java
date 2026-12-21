@@ -15,6 +15,9 @@ public class IcbmComplexBlockEntity extends BlockEntity implements TargetHolder 
 	int countdown = -1;
 	double launchX;
 	double launchZ;
+	/** Team on whose behalf the current launch happens (-1: none) and the satellite an anti-satellite rocket aims at (-1: none). */
+	int launchTeam = -1;
+	int launchSatellite = -1;
 	/** Missile silo: ticks until the blast doors close again. */
 	int hatchTimer;
 
@@ -58,6 +61,8 @@ public class IcbmComplexBlockEntity extends BlockEntity implements TargetHolder 
 		this.countdown = input.getIntOr("Countdown", -1);
 		this.launchX = input.getDoubleOr("LaunchX", 0);
 		this.launchZ = input.getDoubleOr("LaunchZ", 0);
+		this.launchTeam = input.getIntOr("LaunchTeam", -1);
+		this.launchSatellite = input.getIntOr("LaunchSatellite", -1);
 		this.hatchTimer = input.getIntOr("HatchTimer", 0);
 	}
 
@@ -70,6 +75,8 @@ public class IcbmComplexBlockEntity extends BlockEntity implements TargetHolder 
 		output.putInt("Countdown", countdown);
 		output.putDouble("LaunchX", launchX);
 		output.putDouble("LaunchZ", launchZ);
+		output.putInt("LaunchTeam", launchTeam);
+		output.putInt("LaunchSatellite", launchSatellite);
 		output.putInt("HatchTimer", hatchTimer);
 	}
 }

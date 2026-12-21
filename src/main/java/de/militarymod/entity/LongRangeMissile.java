@@ -52,6 +52,9 @@ public class LongRangeMissile extends Entity {
 	private int targetEntityId = -1;
 	private @Nullable Vec3 lastTargetPos;
 	private Vec3 targetStep = Vec3.ZERO;
+	// orbital rockets: team of the launching player (-1: none) and the satellite an anti-satellite rocket goes after
+	private int team = -1;
+	private int satellite = -1;
 
 	public LongRangeMissile(EntityType<? extends LongRangeMissile> type, Level level) {
 		super(type, level);
@@ -93,6 +96,12 @@ public class LongRangeMissile extends Entity {
 		m.setDeltaMovement(velocity);
 		m.updateRotation();
 		return m;
+	}
+
+	/** Whose rocket this is and, for an anti-satellite rocket, which satellite it is after. */
+	public void setPayload(int team, int satellite) {
+		this.team = team;
+		this.satellite = satellite;
 	}
 
 	public MissileType missileType() {
@@ -169,10 +178,13 @@ public class LongRangeMissile extends Entity {
 				}
 			}
 			boolean icbm = missileType().strategic();
-			boolean satellite = missileType() == MissileType.SATELLITE;
-			if (phase() == ASCENT && (this.getY() > launchY + (satellite ? 260 : icbm ? 180 : 110) || this.getY() > server.getMaxY() + (satellite ? 96 : 32) || this.tickCount > (satellite ? 420 : icbm ? 320 : 160))) {
-				if (satellite) {
-					de.militarymod.missile.SatelliteNetwork.reachOrbit(server, this.position());
+			boolean orbital = missileType().orbital();
+			if (phase() == ASCENT && (this.getY() > launchY + (orbital ? 260 : icbm ? 180 : 110) || this.getY() > server.getMaxY() + (orbital ? 96 : 32) || this.tickCount > (orbital ? 420 : icbm ? 320 : 160))) {
+				if (missileType().satellite()) {
+					de.militarymod.missile.SatelliteNetwork.reachOrbit(server, this.position(),
+						missileType() == MissileType.WEAPON_SATELLITE ? de.militarymod.missile.Satellite.Kind.WEAPON : de.militarymod.missile.Satellite.Kind.RECON, team);
+				} else if (missileType() == MissileType.ASAT) {
+					de.militarymod.missile.SatelliteNetwork.asatStrike(server, this.position(), satellite, team);
 				} else {
 					MissileStrikes.inbound(server, missileType(), this.position(), target);
 				}
@@ -275,7 +287,7 @@ public class LongRangeMissile extends Entity {
 		double vy = Math.min(v.y + (icbm ? 0.022 : 0.06), icbm ? 2.6 : 2.2);
 		int tiltStart = icbm ? 90 : 25;
 		Vec3 horiz = Vec3.ZERO;
-		if (this.tickCount > tiltStart && missileType() != MissileType.SATELLITE) {
+		if (this.tickCount > tiltStart && !missileType().orbital()) {
 			Vec3 dir = new Vec3(target.x - this.getX(), 0, target.z - this.getZ());
 			if (dir.lengthSqr() > 1.0E-4) {
 				double tilt = Math.min((this.tickCount - tiltStart) * (icbm ? 0.012 : 0.02), 0.9);
@@ -351,6 +363,8 @@ public class LongRangeMissile extends Entity {
 		this.target = new Vec3(input.getDoubleOr("TargetX", 0), input.getDoubleOr("TargetY", 0), input.getDoubleOr("TargetZ", 0));
 		this.launchY = input.getDoubleOr("LaunchY", this.getY());
 		this.targetEntityId = input.getIntOr("TargetEntity", -1);
+		this.team = input.getIntOr("Team", -1);
+		this.satellite = input.getIntOr("Satellite", -1);
 	}
 
 	@Override
@@ -362,5 +376,7 @@ public class LongRangeMissile extends Entity {
 		output.putDouble("TargetZ", target.z);
 		output.putDouble("LaunchY", launchY);
 		output.putInt("TargetEntity", targetEntityId);
+		output.putInt("Team", team);
+		output.putInt("Satellite", satellite);
 	}
 }

@@ -35,7 +35,7 @@ public final class MissileStrikes {
 	private static final double DESCENT_SPEED = 3.0;
 	private static final int WARNING_TICKS = 160;
 
-	private record Launch(ResourceKey<Level> dimension, BlockPos pad, Vec3 target, int[] delay) {}
+	private record Launch(ResourceKey<Level> dimension, BlockPos pad, Vec3 target, int[] delay, int team, int satellite) {}
 
 	private static final class Flight {
 		final ResourceKey<Level> dimension;
@@ -76,7 +76,12 @@ public final class MissileStrikes {
 	}
 
 	public static void queueLaunch(ServerLevel level, BlockPos pad, Vec3 target, int delay) {
-		LAUNCHES.add(new Launch(level.dimension(), pad, target, new int[] {delay}));
+		queueLaunch(level, pad, target, delay, -1, -1);
+	}
+
+	/** Launch on behalf of a team ({@code -1}: none); {@code satellite} is the target of an anti-satellite rocket ({@code -1}: none). */
+	public static void queueLaunch(ServerLevel level, BlockPos pad, Vec3 target, int delay, int team, int satellite) {
+		LAUNCHES.add(new Launch(level.dimension(), pad, target, new int[] {delay}, team, satellite));
 	}
 
 	/** Called by the ascending missile once it has left the launch area. */
@@ -105,7 +110,7 @@ public final class MissileStrikes {
 			ServerLevel level = server.getLevel(l.dimension());
 			if (level != null && level.isLoaded(l.pad())) {
 				if (level.getBlockState(l.pad()).getBlock() instanceof de.militarymod.block.StrategicLauncherBlock) {
-					de.militarymod.block.StrategicLauncherBlock.startCountdown(level, l.pad(), l.target());
+					de.militarymod.block.StrategicLauncherBlock.startCountdown(level, l.pad(), l.target(), l.team(), l.satellite());
 				} else {
 					LaunchPadBlock.launch(level, l.pad(), l.target());
 				}

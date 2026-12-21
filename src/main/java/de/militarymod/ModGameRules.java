@@ -19,6 +19,14 @@ public final class ModGameRules {
 		.category(GameRuleCategory.MISC)
 		.buildAndRegister(MilitaryMod.id("nuke_block_damage"));
 
+	/**
+	 * Whether the orbital laser and the kinetic rod of the combat satellites tear holes into the ground and start
+	 * fires. When off, they still hurt everybody in their reach but the world stays as it is.
+	 */
+	public static final GameRule<Boolean> ORBITAL_BLOCK_DAMAGE = GameRuleBuilder.forBoolean(true)
+		.category(GameRuleCategory.MISC)
+		.buildAndRegister(MilitaryMod.id("orbital_block_damage"));
+
 	private ModGameRules() {}
 
 	public static void init() {}
