@@ -18,6 +18,7 @@ Die Waffen werden über Magazine nachgeladen (Pistole, MP, STANAG, Scharfschütz
 
 **Fahrzeuge**
 - Fahrbarer Kampfpanzer mit 120-mm-Kanone.
+- **Jagdpanzer**: der zweite Panzertyp, siehe Konvoi-Fahrzeuge.
 - **Kampfjet**: W/S regeln den Schub, gelenkt wird mit der Maus (der Jet dreht dorthin, wohin du schaust). Ab etwa 65 km/h die Nase hochziehen und abheben, Höchstgeschwindigkeit etwa 160 km/h. Wer zu langsam wird, verliert den Auftrieb. Wer zu hart aufsetzt oder gegen eine Wand fliegt, stürzt ab.
   - Linksklick: Bordkanone (.50-BMG-Patronen aus dem Inventar)
   - Rechtsklick: Rakete abfeuern oder Bombe abwerfen, **V** wechselt die Waffe
@@ -136,7 +137,7 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - Linksklick öffnet den Feuerleitstand. Zum Starten muss der LKW stehen, dann richtet er die Startschiene auf.
 - Statt einer Rakete kann jede der zwei Schienen auch eine **Falken-Drohne** tragen (siehe Drohnen): Item auf den LKW rechtsklicken lädt sie. **Rechtsklick als Fahrer** (im Stand) schwenkt die Schiene auf etwa 30° hoch und schießt die Drohne ab, danach fliegst du sie selbst.
 
-**Konvoi-Fahrzeuge** (sechs fahrbare Fahrzeuge für einen Verband)
+**Konvoi-Fahrzeuge** (sieben fahrbare Fahrzeuge für einen Verband)
 - Alle Fahrzeuge fahren wie der Panzer: Item auf den Boden rechtsklicken, Rechtsklick auf das Fahrzeug steigt ein, **W/S** Gas und Rückwärtsgang, **A/D** lenken, Schleichen steigt aus. Wer es aufstellt, ist der Besitzer, dazu darf auch das eigene Mod-Team einsteigen und bedienen (im Kreativmodus jeder). Rechtsklick mit Munition lädt das Fahrzeug, ein Eisenblock repariert 25 % der Panzerung, Schleichen + leere Hand packt es samt Munition wieder ein (nur wenn es mindestens halb heil ist). Die Besatzung ist geschützt: Schaden geht auf das Fahrzeug über. Wird es zerstört, fliegt die Besatzung heraus, und die Munition geht in einer Kette hoch (ohne Blockschaden). Tretminen und Claymores reagieren auch auf Konvoi-Fahrzeuge.
 - Zeilen im HUD unten zeigen Munition und Zustand, darunter steht eine Tastenhilfe für deinen Platz.
 - **Raketenabwehr-Fahrzeug** (Iron Dome auf Rädern): 12 Abfangraketen (Rechtsklick mit dem Item). Es schießt wie die Raketenabwehr-Batterie und das Schiff auf anfliegende Marschflugkörper, ballistische Raketen, Raketen, Lenkflugkörper und Artilleriegranaten, die in der Nähe herunterkommen (Schutzzone 64 Blöcke, bei Granaten 22 Blöcke), und lässt Eigenbeschuss in Ruhe. Die Abwehr arbeitet auch während der Fahrt. Die Besatzung bekommt eine Warnung, sobald es eine Rakete bekämpft.
@@ -145,6 +146,7 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - **Truppentransporter** (APC): 5 Plätze (Fahrer, MG-Schütze, drei Passagiere). Die Besatzung wird im Stand langsam geheilt (ein halbes Herz alle 2,5 Sekunden). Wer einsteigt, nimmt den nächsten freien Platz, der erste ist der Fahrer. Der **MG-Schütze** (Platz 2) hält **Linksklick** gedrückt und schießt mit dem Dach-MG (5,56-mm-Patronen aus seinem Inventar, 90 Blöcke Reichweite), der Turm folgt seinem Blick.
 - **Radar-/Kommandofahrzeug**: 2 Plätze. Sobald es **steht**, fährt der Mast aus (1,5 Sekunden), erst dann arbeitet das Radar. Rechtsklick öffnet den Radarschirm der Radarstation (192 Blöcke Reichweite, Raketen, Flugzeuge, Fahrzeuge, Spieler und Monster mit Kurs). Fährt es los, fährt der Mast wieder ein. Solange der Mast ausgefahren ist, warnt ein Alarm die Besatzung vor anfliegenden Langstreckenraketen. Auf dem Schirm lässt sich ein Kontakt oder ein Punkt anklicken und mit dem Knopf auf den **Zielspeicher** übertragen.
 - **Aufklärungs-Jeep**: Das schnellste und leichteste Fahrzeug, aber nur 70 Lebenspunkte. 2 Plätze: Der Fahrer markiert mit **Rechtsklick** das Ziel unter dem Fadenkreuz direkt auf seinem **Zielspeicher** (Lebewesen leuchten 10 Sekunden für alle), der Beifahrer hat ein MG wie beim APC. So gibt der Jeep der Selbstfahrhaubitze oder dem Mörser ihre Ziele.
+- **Jagdpanzer** (der zweite Panzertyp neben dem Kampfpanzer): niedrig, schnell (rund 20 % schneller als der Kampfpanzer) und mit 150 Rumpf deutlich leichter, dafür mit der härtesten Kanone. Die lange Kanone sitzt in der Frontplatte und schwenkt nur **16° zur Seite** (8° nach unten, 14° nach oben): Sie folgt deinem Blick, aber nur so weit, den Rest musst du die ganze Wanne drehen (**A/D**). Am Anschlag meldet das HUD „Anschlag: Wanne drehen!“. 2 Plätze: Platz 1 fährt und schießt, **Platz 2 ist der Ladeschütze**, mit ihm an Bord lädt die Kanone in 1,3 statt 2,3 Sekunden nach. **Linksklick** feuert eine **panzerbrechende Granate**: sehr schnell und fast ohne Flugbahn-Senkung, 55 Schaden direkt, aber nur ein kleiner Krater (Sprengkraft 1,4 statt 3,0 beim Kampfpanzer). Das Fahrzeug nimmt 10 Granaten auf (Rechtsklick mit der Granate, im Kreativmodus unbegrenzt). **Rechtsklick** schießt Nebelkerzen (Nebelwand um das Fahrzeug, 30 Sekunden Pause), hinter der Soldaten und Türme nicht mehr zielen. Panzerung nach Richtung: von vorn nur 55 % des Schadens, von der Seite voll, von hinten 140 %. Die Granate kann von Raketenabwehr und C-RAM nicht abgefangen werden.
 - Zusammenspiel: Der Jeep spürt Feinde auf, das Kommandofahrzeug behält den Luftraum im Blick, die Haubitze schießt auf Zuruf, Raketenabwehr und Flugabwehr decken den Konvoi nach oben, der APC bringt Soldaten und Sanitäter nach vorn, der Panzer und der Raketen-LKW sind die Faust.
 
 **Interkontinentalrakete mit Atomsprengkopf**
@@ -299,6 +301,8 @@ Alle Rezepte des Mods schalten sich wie in Vanilla im Rezeptbuch der Werkbank fr
 - **Truppentransporter**: 5 Stahl, Waffenlauf, 2 Eisenblöcke, Hochofen
 - **Radar-/Kommandofahrzeug**: 2 Stahl, Radarstation, Kommandozentrale, Hochofen, Elektronik, 3 Eisenblöcke
 - **Aufklärungs-Jeep**: Waffenlauf, Fernrohr, Elektronik, 2 Stahl, Schmelzofen, 2 Eisenbarren
+- **Jagdpanzer**: 2 Stahl, Waffenlauf, 2 Elektronik, Hochofen, 3 Eisenblöcke
+- **Panzerbrechende Granate** (×2): 2 Stahl, 2 Schwarzpulver, Kupferbarren
 - **Schnellboot**: 5 Stahl, 2 Eisenbarren, Elektronik
 - **Spionageflugzeug**: 4 Phantommembranen, Radarstation, 2 Elektronik, Kampfjet
 - **Schwerer Bomber**: 5 Eisenblöcke, 2 Kampfjets, Glocke, Stahl
