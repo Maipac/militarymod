@@ -49,7 +49,7 @@ public final class ModNetworking {
 
 	/** Server -> client: open the missile console screen with its current status. */
 	public record OpenConsolePayload(BlockPos pos, int mode, int vehicleId, int targetX, int targetZ, int pads, int cruise, int ballistic, int icbm, int satellites,
-		int weaponSatellites, int asat, java.util.List<SpaceTrack> tracks) implements CustomPacketPayload {
+		int weaponSatellites, int asat, int stations, java.util.List<SpaceTrack> tracks) implements CustomPacketPayload {
 		public static final Type<OpenConsolePayload> TYPE = new Type<>(MilitaryMod.id("open_console"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, OpenConsolePayload> CODEC = StreamCodec.composite(
 			BlockPos.STREAM_CODEC, OpenConsolePayload::pos,
@@ -64,6 +64,7 @@ public final class ModNetworking {
 			ByteBufCodecs.VAR_INT, OpenConsolePayload::satellites,
 			ByteBufCodecs.VAR_INT, OpenConsolePayload::weaponSatellites,
 			ByteBufCodecs.VAR_INT, OpenConsolePayload::asat,
+			ByteBufCodecs.VAR_INT, OpenConsolePayload::stations,
 			SpaceTrack.STREAM_CODEC.apply(ByteBufCodecs.list(256)), OpenConsolePayload::tracks,
 			OpenConsolePayload::new);
 
@@ -181,19 +182,26 @@ public final class ModNetworking {
 	 * @param team     team ordinal, -1 for a free satellite
 	 * @param cooldown ticks until a combat satellite can fire again (0: ready)
 	 * @param usable   whether the viewer's team may use it
+	 * @param hull     condition of a space station in percent (100 for every other kind)
+	 * @param crew     players aboard a space station right now
 	 */
-	public record SpaceTrack(int id, int kind, int team, int cooldown, boolean usable) {
+	public record SpaceTrack(int id, int kind, int team, int cooldown, boolean usable, int hull, int crew) {
 		public static final StreamCodec<RegistryFriendlyByteBuf, SpaceTrack> STREAM_CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, SpaceTrack::id,
 			ByteBufCodecs.VAR_INT, SpaceTrack::kind,
 			ByteBufCodecs.VAR_INT, SpaceTrack::team,
 			ByteBufCodecs.VAR_INT, SpaceTrack::cooldown,
 			ByteBufCodecs.BOOL, SpaceTrack::usable,
+			ByteBufCodecs.VAR_INT, SpaceTrack::hull,
+			ByteBufCodecs.VAR_INT, SpaceTrack::crew,
 			SpaceTrack::new);
 	}
 
-	/** Server -> client: every satellite in orbit and the stored target; opens the orbital weapons screen when {@code open}. */
-	public record SpaceTracksPayload(BlockPos pos, boolean open, boolean hasTarget, int targetX, int targetZ, java.util.List<SpaceTrack> tracks) implements CustomPacketPayload {
+	/**
+	 * Server -> client: every satellite in orbit and the stored target; opens the orbital weapons screen when {@code open}.
+	 * {@code aboard} is the id of the space station the viewer is on, -1 on the ground.
+	 */
+	public record SpaceTracksPayload(BlockPos pos, boolean open, boolean hasTarget, int targetX, int targetZ, int aboard, java.util.List<SpaceTrack> tracks) implements CustomPacketPayload {
 		public static final Type<SpaceTracksPayload> TYPE = new Type<>(MilitaryMod.id("space_tracks"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, SpaceTracksPayload> CODEC = StreamCodec.composite(
 			BlockPos.STREAM_CODEC, SpaceTracksPayload::pos,
@@ -201,6 +209,7 @@ public final class ModNetworking {
 			ByteBufCodecs.BOOL, SpaceTracksPayload::hasTarget,
 			ByteBufCodecs.VAR_INT, SpaceTracksPayload::targetX,
 			ByteBufCodecs.VAR_INT, SpaceTracksPayload::targetZ,
+			ByteBufCodecs.VAR_INT, SpaceTracksPayload::aboard,
 			SpaceTrack.STREAM_CODEC.apply(ByteBufCodecs.list(256)), SpaceTracksPayload::tracks,
 			SpaceTracksPayload::new);
 
@@ -213,6 +222,8 @@ public final class ModNetworking {
 	public static final int ORBIT_OPEN = 0;
 	public static final int ORBIT_LASER = 1;
 	public static final int ORBIT_ROD = 2;
+	/** Fly to a space station with the shuttle. */
+	public static final int ORBIT_BOARD = 3;
 
 	/** Client -> server: open the orbital weapons screen of a satellite terminal / fire combat satellite {@code satellite}. */
 	public record OrbitActionPayload(BlockPos pos, int action, int satellite) implements CustomPacketPayload {

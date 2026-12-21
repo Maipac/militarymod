@@ -162,7 +162,9 @@ public class CommandCenterScreen extends Screen {
 			default -> Component.translatable("screen.militarymod.console.pads", status.pads(), CommandCenterBlock.RADIUS);
 		};
 		graphics.text(this.font, padsLine, l + 12, t + 36, 0xFFB0D0B0, false);
-		Component loadedLine = status.weaponSatellites() > 0
+		Component loadedLine = status.stations() > 0
+			? Component.translatable("screen.militarymod.console.loaded_station")
+			: status.weaponSatellites() > 0
 			? Component.translatable("screen.militarymod.console.loaded_weapon_satellite")
 			: status.satellites() > 0
 			? Component.translatable("screen.militarymod.console.loaded_satellite")

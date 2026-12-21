@@ -17,9 +17,10 @@ import org.jspecify.annotations.Nullable;
  * {@code /arsenal space}: for trying the satellites out and for looking after them. All of it needs operator rights.
  * <ul>
  * <li>{@code list}: every satellite in orbit;</li>
- * <li>{@code add <recon|weapon> [team]}: puts a satellite into orbit at once, without a rocket;</li>
- * <li>{@code remove <id>}, {@code clear}: takes satellites out of orbit;</li>
- * <li>{@code ready}: all combat satellites can fire again;</li>
+ * <li>{@code add <recon|weapon|station> [team]}: puts a satellite into orbit at once, without a rocket;</li>
+ * <li>{@code remove <id>}, {@code clear}: takes satellites out of orbit (the crew of a space station comes down);</li>
+ * <li>{@code ready}: all combat satellites and stations can fire again;</li>
+ * <li>{@code board <id>}: takes you up to a space station; {@code hull <id> <percent>}: sets its condition (0 destroys it).</li>
  * <li>{@code strike <laser|rod> <pos>}: an orbital strike on a place, without any satellite.</li>
  * </ul>
  */
@@ -46,6 +47,12 @@ public final class SpaceCommand {
 			.executes(ctx -> remove(ctx.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "id")))));
 		space.then(Commands.literal("clear").executes(ctx -> clear(ctx.getSource())));
 		space.then(Commands.literal("ready").executes(ctx -> ready(ctx.getSource())));
+		space.then(Commands.literal("board").then(Commands.argument("id", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
+			.executes(ctx -> board(ctx.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "id")))));
+		space.then(Commands.literal("hull").then(Commands.argument("id", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
+			.then(Commands.argument("percent", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 100))
+				.executes(ctx -> hull(ctx.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "id"),
+					com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "percent"))))));
 		LiteralArgumentBuilder<CommandSourceStack> strike = Commands.literal("strike");
 		for (OrbitalStrikes.Weapon weapon : OrbitalStrikes.Weapon.values()) {
 			strike.then(Commands.literal(weapon.name().toLowerCase(java.util.Locale.ROOT)).then(Commands.argument("pos", BlockPosArgument.blockPos())
@@ -65,8 +72,10 @@ public final class SpaceCommand {
 		}
 		for (Satellite s : all) {
 			long wait = Math.max(0, s.readyAt() - now) / 20;
+			int crew = s.kind() == Satellite.Kind.STATION ? de.militarymod.station.SpaceStation.crew(server, s.id()) : 0;
 			source.sendSuccess(() -> Component.empty().append(s.describe())
-				.append(s.kind() == Satellite.Kind.WEAPON ? Component.translatable("message.militarymod.space_cooldown", wait) : Component.empty()), false);
+				.append(s.kind().canFire() ? Component.translatable("message.militarymod.space_cooldown", wait) : Component.empty())
+				.append(s.kind() == Satellite.Kind.STATION ? Component.translatable("message.militarymod.space_station_state", s.hull(), crew) : Component.empty()), false);
 		}
 		return all.size();
 	}
@@ -79,7 +88,13 @@ public final class SpaceCommand {
 	}
 
 	private static int remove(CommandSourceStack source, int id) {
-		boolean removed = SatelliteNetwork.get(source.getServer()).remove(id);
+		SatelliteNetwork net = SatelliteNetwork.get(source.getServer());
+		Satellite sat = net.find(id);
+		if (sat != null && sat.kind() == Satellite.Kind.STATION) {
+			// the crew comes down and the hall is taken down
+			de.militarymod.station.SpaceStation.destroyed(source.getServer(), id);
+		}
+		boolean removed = sat != null && (sat.kind() == Satellite.Kind.STATION || net.remove(id));
 		if (!removed) {
 			source.sendFailure(Component.translatable("message.militarymod.asat_gone", "SAT-" + id));
 			return 0;
@@ -89,6 +104,11 @@ public final class SpaceCommand {
 	}
 
 	private static int clear(CommandSourceStack source) {
+		for (Satellite s : SatelliteNetwork.get(source.getServer()).all()) {
+			if (s.kind() == Satellite.Kind.STATION) {
+				de.militarymod.station.SpaceStation.destroyed(source.getServer(), s.id());
+			}
+		}
 		int n = SatelliteNetwork.get(source.getServer()).clear();
 		source.sendSuccess(() -> Component.translatable("message.militarymod.space_cleared", n), true);
 		return n;
@@ -99,7 +119,7 @@ public final class SpaceCommand {
 		long now = source.getServer().overworld().getGameTime();
 		int n = 0;
 		for (Satellite s : net.all()) {
-			if (s.kind() == Satellite.Kind.WEAPON) {
+			if (s.kind().canFire()) {
 				net.setReadyAt(s.id(), now);
 				n++;
 			}
@@ -107,6 +127,33 @@ public final class SpaceCommand {
 		int count = n;
 		source.sendSuccess(() -> Component.translatable("message.militarymod.space_ready", count), true);
 		return n;
+	}
+
+	private static int board(CommandSourceStack source, int id) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+		net.minecraft.server.level.ServerPlayer player = source.getPlayerOrException();
+		Component error = de.militarymod.station.SpaceStation.board(player, id);
+		if (error != null) {
+			source.sendFailure(error);
+			return 0;
+		}
+		return 1;
+	}
+
+	private static int hull(CommandSourceStack source, int id, int percent) {
+		MinecraftServer server = source.getServer();
+		SatelliteNetwork net = SatelliteNetwork.get(server);
+		Satellite sat = net.find(id);
+		if (sat == null || sat.kind() != Satellite.Kind.STATION) {
+			source.sendFailure(Component.translatable("message.militarymod.station_none"));
+			return 0;
+		}
+		if (percent <= 0) {
+			de.militarymod.station.SpaceStation.destroyed(server, id);
+		} else {
+			net.setHull(id, percent);
+		}
+		source.sendSuccess(() -> Component.translatable("message.militarymod.space_hull", "SAT-" + id, percent), true);
+		return percent;
 	}
 
 	private static int strike(CommandSourceStack source, OrbitalStrikes.Weapon weapon, BlockPos pos) {

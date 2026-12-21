@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "N": "minecraft:netherite_ingot",
+    "I": "minecraft:iron_block",
+    "E": "militarymod:electronics",
+    "W": "militarymod:weapon_satellite",
+    "D": "minecraft:diamond_block",
+    "B": "minecraft:beacon"
+  },
+  "pattern": [
+    "NIN",
+    "EWE",
+    "DBD"
+  ],
+  "result": {
+    "id": "militarymod:space_station",
+    "count": 1
+  }
+}

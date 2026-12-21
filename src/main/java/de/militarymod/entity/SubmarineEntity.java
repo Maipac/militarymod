@@ -803,7 +803,7 @@ public class SubmarineEntity extends Mob implements HullOwner {
 		int tx = target != null ? target.getX() : this.getBlockX();
 		int tz = target != null ? target.getZ() : this.getBlockZ();
 		ServerPlayNetworking.send(player, new ModNetworking.OpenConsolePayload(this.blockPosition(), ModNetworking.MODE_SUBMARINE, this.getId(),
-			tx, tz, 1, cruise(), ballistic(), 0, 0, 0, 0, java.util.List.of()));
+			tx, tz, 1, cruise(), ballistic(), 0, 0, 0, 0, 0, java.util.List.of()));
 	}
 
 	/** An action of the fire control (see {@link CommandCenterBlock#handleAction}). */

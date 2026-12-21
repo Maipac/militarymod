@@ -137,14 +137,15 @@ public final class OrbitalStrikes {
 		SatelliteNetwork net = SatelliteNetwork.get(server);
 		Team team = Teams.of(player);
 		Satellite sat = net.find(satelliteId);
-		if (sat == null || sat.kind() != Satellite.Kind.WEAPON || !sat.usableBy(team)) {
+		if (sat == null || !sat.kind().canFire() || !sat.usableBy(team)) {
 			return Component.translatable("message.militarymod.orbital_no_satellite");
 		}
 		long now = server.overworld().getGameTime();
 		if (!sat.ready(now)) {
 			return Component.translatable("message.militarymod.orbital_cooling", sat.name(), (int) ((sat.readyAt() - now) / 20));
 		}
-		ServerLevel level = player.level();
+		// from the space station the strike also goes down onto the overworld
+		ServerLevel level = de.militarymod.station.SpaceStation.surface(player);
 		if (level.dimension() != Level.OVERWORLD) {
 			return Component.translatable("message.militarymod.orbital_overworld");
 		}
@@ -155,9 +156,11 @@ public final class OrbitalStrikes {
 		if (Math.abs(target.getX()) > 29_999_000 || Math.abs(target.getZ()) > 29_999_000) {
 			return Component.translatable("message.militarymod.orbital_no_target");
 		}
-		net.setReadyAt(sat.id(), now + weapon.cooldown);
+		// a station with people aboard needs only half the time between two shots
+		boolean crewed = sat.kind() == Satellite.Kind.STATION && de.militarymod.station.SpaceStation.crew(server, sat.id()) > 0;
+		net.setReadyAt(sat.id(), now + (crewed ? weapon.cooldown / 2 : weapon.cooldown));
 		start(level, weapon, target.getX(), target.getZ(), player.getUUID());
-		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0F, weapon == Weapon.LASER ? 1.8F : 0.6F);
+		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0F, weapon == Weapon.LASER ? 1.8F : 0.6F);
 		return null;
 	}
 

@@ -87,7 +87,7 @@ public final class SatelliteScanner {
 	}
 
 	public static void start(ServerPlayer player, int x, int z, int scale) {
-		JOBS.put(player.getUUID(), new Job((ServerLevel) player.level(), x, z, Mth.clamp(scale, 1, 4)));
+		JOBS.put(player.getUUID(), new Job(de.militarymod.station.SpaceStation.surface(player), x, z, Mth.clamp(scale, 1, 4)));
 		ServerPlayNetworking.send(player, new ModNetworking.SatelliteProgressPayload(0));
 	}
 
@@ -100,7 +100,7 @@ public final class SatelliteScanner {
 			Map.Entry<UUID, Job> entry = it.next();
 			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
 			Job job = entry.getValue();
-			if (player == null || player.level() != job.level) {
+			if (player == null || de.militarymod.station.SpaceStation.surface(player) != job.level) {
 				release(job);
 				it.remove();
 				continue;
