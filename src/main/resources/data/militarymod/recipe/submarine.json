@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "B": "militarymod:ballistic_missile",
+    "E": "militarymod:electronics",
+    "D": "militarymod:destroyer",
+    "I": "minecraft:iron_block"
+  },
+  "pattern": [
+    "SBS",
+    "EDE",
+    "III"
+  ],
+  "result": {
+    "id": "militarymod:submarine",
+    "count": 1
+  }
+}

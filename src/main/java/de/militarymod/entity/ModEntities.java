@@ -14,6 +14,7 @@ public final class ModEntities {
 	public static final EntityType<ExplosiveProjectile> GUIDED_MISSILE = projectile("guided_missile", ExplosiveProjectile.Kind.GUIDED_MISSILE);
 	public static final EntityType<ExplosiveProjectile> ARTILLERY_ROCKET = projectile("artillery_rocket", ExplosiveProjectile.Kind.ARTILLERY_ROCKET);
 	public static final EntityType<ExplosiveProjectile> TANK_SHELL = projectile("tank_shell", ExplosiveProjectile.Kind.TANK_SHELL);
+	public static final EntityType<ExplosiveProjectile> AP_SHELL = projectile("ap_shell", ExplosiveProjectile.Kind.AP_SHELL);
 	public static final EntityType<ExplosiveProjectile> AIRCRAFT_BOMB = projectile("aircraft_bomb", ExplosiveProjectile.Kind.BOMB);
 	public static final EntityType<ExplosiveProjectile> GIANT_BOMB = projectile("giant_bomb", ExplosiveProjectile.Kind.GIANT_BOMB);
 	public static final EntityType<ExplosiveProjectile> INCENDIARY_BOMB = projectile("incendiary_bomb", ExplosiveProjectile.Kind.INCENDIARY_BOMB);
@@ -65,6 +66,12 @@ public final class ModEntities {
 		EntityType.Builder.of(WarthogEntity::new, MobCategory.MISC).sized(4.0F, 2.2F).eyeHeight(1.6F).clientTrackingRange(20).updateInterval(1).fireImmune());
 	public static final EntityType<RaptorEntity> RAPTOR = register("raptor",
 		EntityType.Builder.of(RaptorEntity::new, MobCategory.MISC).sized(4.0F, 2.2F).eyeHeight(1.6F).clientTrackingRange(24).updateInterval(1).fireImmune());
+	/** The transport plane: seats, a rear ramp and a cargo hold (hitbox as wide as the cabin; the wings are not part of it). */
+	public static final EntityType<TransportPlaneEntity> TRANSPORT_PLANE = register("transport_plane",
+		EntityType.Builder.of(TransportPlaneEntity::new, MobCategory.MISC).sized(5.0F, 5.2F).eyeHeight(4.6F).clientTrackingRange(24).updateInterval(1).fireImmune());
+	/** A person or a crate under a round parachute. */
+	public static final EntityType<ParachuteEntity> PARACHUTE = register("parachute",
+		EntityType.Builder.of(ParachuteEntity::new, MobCategory.MISC).sized(0.8F, 0.5F).eyeHeight(0.3F).clientTrackingRange(16).updateInterval(1).fireImmune());
 	public static final EntityType<SamMissile> SAM_MISSILE = register("sam_missile",
 		EntityType.Builder.<SamMissile>of(SamMissile::new, MobCategory.MISC).noLootTable().noSave().sized(0.4F, 0.4F).clientTrackingRange(16).updateInterval(1).fireImmune());
 
@@ -86,6 +93,9 @@ public final class ModEntities {
 	/** The small fast boat for two: see {@link SpeedboatEntity}. */
 	public static final EntityType<SpeedboatEntity> SPEEDBOAT = register("speedboat",
 		EntityType.Builder.<SpeedboatEntity>of(SpeedboatEntity::new, MobCategory.MISC).sized(1.5F, 0.6F).eyeHeight(0.5F).clientTrackingRange(10).updateInterval(1));
+	/** The ballistic missile submarine: the hitbox is a small block amidships, the hull is covered by {@link ShipPart} boxes. */
+	public static final EntityType<SubmarineEntity> SUBMARINE = register("submarine",
+		EntityType.Builder.<SubmarineEntity>of(SubmarineEntity::new, MobCategory.MISC).sized(2.5F, 5.0F).eyeHeight(4.0F).clientTrackingRange(24).updateInterval(1).fireImmune());
 	public static final EntityType<ArtilleryPieceEntity> MORTAR = register("mortar",
 		EntityType.Builder.of(ArtilleryPieceEntity::new, MobCategory.MISC).sized(1.1F, 1.3F).eyeHeight(1.0F).clientTrackingRange(10).updateInterval(2));
 	public static final EntityType<ArtilleryPieceEntity> HOWITZER = register("howitzer",
@@ -104,6 +114,8 @@ public final class ModEntities {
 		EntityType.Builder.of(CommandVehicleEntity::new, MobCategory.MISC).sized(3.0F, 2.4F).eyeHeight(1.9F).clientTrackingRange(10).updateInterval(1));
 	public static final EntityType<ReconJeepEntity> RECON_JEEP = register("recon_jeep",
 		EntityType.Builder.of(ReconJeepEntity::new, MobCategory.MISC).sized(1.7F, 1.5F).eyeHeight(1.2F).clientTrackingRange(10).updateInterval(1));
+	public static final EntityType<TankDestroyerEntity> TANK_DESTROYER = register("tank_destroyer",
+		EntityType.Builder.of(TankDestroyerEntity::new, MobCategory.MISC).sized(2.9F, 1.75F).eyeHeight(1.45F).clientTrackingRange(10).updateInterval(1));
 
 	public static final EntityType<SoldierEntity> SOLDIER = register("soldier",
 		EntityType.Builder.of(SoldierEntity::new, MobCategory.MISC).sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8).updateInterval(2));
@@ -137,6 +149,7 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(TROOP_CARRIER, TroopCarrierEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(COMMAND_VEHICLE, CommandVehicleEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(RECON_JEEP, ReconJeepEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(TANK_DESTROYER, TankDestroyerEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(FIGHTER_JET, FighterJetEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(GUNSHIP, GunshipEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(ATTACK_HELICOPTER, AttackHelicopterEntity.createAttributes());
@@ -146,10 +159,14 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(HEAVY_BOMBER, HeavyBomberEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(WARTHOG, WarthogEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(RAPTOR, RaptorEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(TRANSPORT_PLANE, TransportPlaneEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(PARACHUTE, ParachuteEntity.createAttributes());
+		ParachuteEntity.init();
 		FabricDefaultAttributeRegistry.register(STEALTH_BOMBER, StealthBomberEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(DESTROYER, ShipEntity.createAttributes(ShipEntity.Type.DESTROYER));
 		FabricDefaultAttributeRegistry.register(MISSILE_CRUISER, ShipEntity.createAttributes(ShipEntity.Type.CRUISER));
 		FabricDefaultAttributeRegistry.register(CARRIER_SHIP, ShipEntity.createAttributes(ShipEntity.Type.CARRIER));
+		FabricDefaultAttributeRegistry.register(SUBMARINE, SubmarineEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(RECON_DRONE, DroneEntity.createAttributes(8.0));
 		FabricDefaultAttributeRegistry.register(KAMIKAZE_DRONE, DroneEntity.createAttributes(4.0));
 		FabricDefaultAttributeRegistry.register(FALCON_DRONE, DroneEntity.createAttributes(6.0));

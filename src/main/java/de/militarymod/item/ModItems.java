@@ -33,6 +33,8 @@ public final class ModItems {
 	public static final Item GUIDED_MISSILE = register("guided_missile", Item::new, new Item.Properties().stacksTo(8).rarity(Rarity.UNCOMMON));
 	public static final Item ARTILLERY_ROCKET = register("artillery_rocket", Item::new, new Item.Properties().stacksTo(16));
 	public static final Item TANK_SHELL = register("tank_shell", Item::new, new Item.Properties().stacksTo(16));
+	/** Armour-piercing shell of the tank destroyer. */
+	public static final Item AP_SHELL = register("ap_shell", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
 	public static final Item GRENADE = register("grenade", GrenadeItem::new, new Item.Properties());
 
 	// --- magazines
@@ -109,6 +111,11 @@ public final class ModItems {
 		new Item.Properties().rarity(Rarity.EPIC));
 	public static final Item RAPTOR = register("raptor", p -> new JetItem(() -> de.militarymod.entity.ModEntities.RAPTOR, "raptor", 5, p),
 		new Item.Properties().rarity(Rarity.EPIC));
+	/** The transport plane (C-130 style): troops, parachute jumps and air-dropped cargo. */
+	public static final Item TRANSPORT_PLANE = register("transport_plane", p -> new JetItem(() -> de.militarymod.entity.ModEntities.TRANSPORT_PLANE, "transport_plane", 6, p),
+		new Item.Properties().rarity(Rarity.EPIC));
+	/** Parachute pack: right click while falling opens the parachute. */
+	public static final Item PARACHUTE_PACK = register("parachute_pack", ParachutePackItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 	/** Long-range radar-guided air-to-air missile of the Raptor (AIM-120 style). */
 	public static final Item AIM_120 = register("aim_120", p -> new TooltipItem(p, "aim120", 2), new Item.Properties().stacksTo(6).rarity(Rarity.RARE));
 	/** Short-range heat-seeking air-to-air missile of the Raptor (AIM-9 style). */
@@ -143,6 +150,11 @@ public final class ModItems {
 		p -> new ConvoyItem(p, () -> de.militarymod.entity.ModEntities.COMMAND_VEHICLE, "command_vehicle"), new Item.Properties().rarity(Rarity.EPIC));
 	public static final Item RECON_JEEP = register("recon_jeep",
 		p -> new ConvoyItem(p, () -> de.militarymod.entity.ModEntities.RECON_JEEP, "recon_jeep"), new Item.Properties().rarity(Rarity.RARE));
+	public static final Item TANK_DESTROYER = register("tank_destroyer",
+		p -> new ConvoyItem(p, () -> de.militarymod.entity.ModEntities.TANK_DESTROYER, "tank_destroyer"), new Item.Properties().rarity(Rarity.EPIC));
+
+	/** The ballistic missile submarine: dives, hides from radar and fires cruise and ballistic missiles from its tubes. */
+	public static final Item SUBMARINE = register("submarine", SubmarineItem::new, new Item.Properties().rarity(Rarity.EPIC));
 
 	/** A small, fast motor boat for two (and the boat of the dock of the aircraft carrier). */
 	public static final Item SPEEDBOAT = register("speedboat", SpeedboatItem::new, new Item.Properties().rarity(Rarity.RARE));

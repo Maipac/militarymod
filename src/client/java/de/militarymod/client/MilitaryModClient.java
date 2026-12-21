@@ -72,6 +72,7 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.GUIDED_MISSILE, ctx -> new ThrownItemRenderer<>(ctx, 1.25F, true));
 		EntityRendererRegistry.register(ModEntities.ARTILLERY_ROCKET, ctx -> new ThrownItemRenderer<>(ctx, 1.5F, true));
 		EntityRendererRegistry.register(ModEntities.TANK_SHELL, ctx -> new ThrownItemRenderer<>(ctx, 1.0F, true));
+		EntityRendererRegistry.register(ModEntities.AP_SHELL, ctx -> new ThrownItemRenderer<>(ctx, 0.8F, true));
 		EntityRendererRegistry.register(ModEntities.GRENADE, ctx -> new ThrownItemRenderer<>(ctx, 0.75F, false));
 		EntityRendererRegistry.register(ModEntities.SMOKE_GRENADE, ctx -> new ThrownItemRenderer<>(ctx, 0.75F, false));
 		ModelLayerRegistry.registerModelLayer(TankModel.LAYER, TankModel::createLayer);
@@ -88,6 +89,7 @@ public class MilitaryModClient implements ClientModInitializer {
 		convoy(ModEntities.TROOP_CARRIER, ConvoyModel.Kind.TROOP_CARRIER);
 		convoy(ModEntities.COMMAND_VEHICLE, ConvoyModel.Kind.COMMAND);
 		convoy(ModEntities.RECON_JEEP, ConvoyModel.Kind.JEEP);
+		convoy(ModEntities.TANK_DESTROYER, ConvoyModel.Kind.TANK_DESTROYER);
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.ICBM_COMPLEX_ENTITY, IcbmComplexRenderer::new);
 		ModelLayerRegistry.registerModelLayer(TurretModel.LAYER, TurretModel::createLayer);
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.SENTRY_TURRET_ENTITY, TurretRenderer::new);
@@ -104,6 +106,8 @@ public class MilitaryModClient implements ClientModInitializer {
 			ModelLayerRegistry.registerModelLayer(ShipModel.layer(shipType), () -> ShipModel.createLayer(shipType));
 			EntityRendererRegistry.register(shipType.entity(), ctx -> new ShipRenderer(ctx, shipType));
 		}
+		ModelLayerRegistry.registerModelLayer(SubmarineModel.LAYER, SubmarineModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.SUBMARINE, SubmarineRenderer::new);
 		ModelLayerRegistry.registerModelLayer(SpeedboatModel.LAYER, SpeedboatModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.SPEEDBOAT, SpeedboatRenderer::new);
 		ModelLayerRegistry.registerModelLayer(GunshipModel.LAYER, GunshipModel::createLayer);
@@ -129,6 +133,10 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.WARTHOG, WarthogRenderer::new);
 		ModelLayerRegistry.registerModelLayer(RaptorModel.LAYER, RaptorModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.RAPTOR, RaptorRenderer::new);
+		ModelLayerRegistry.registerModelLayer(TransportModel.LAYER, TransportModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.TRANSPORT_PLANE, TransportRenderer::new);
+		ModelLayerRegistry.registerModelLayer(ParachuteModel.LAYER, ParachuteModel::createLayer);
+		EntityRendererRegistry.register(ModEntities.PARACHUTE, ParachuteRenderer::new);
 		EntityRendererRegistry.register(ModEntities.GIANT_BOMB, ctx -> new ThrownItemRenderer<>(ctx, 2.6F, false));
 		EntityRendererRegistry.register(ModEntities.INCENDIARY_BOMB, ctx -> new ThrownItemRenderer<>(ctx, 1.8F, false));
 		EntityRendererRegistry.register(ModEntities.BUNKER_BUSTER, ctx -> new ThrownItemRenderer<>(ctx, 2.2F, false));
@@ -277,11 +285,16 @@ public class MilitaryModClient implements ClientModInitializer {
 			if (client.gui.screen() != null) {
 				return;
 			}
+			if (jet instanceof de.militarymod.entity.TransportPlaneEntity && jet.getControllingPassenger() != client.player) {
+				// a passenger of the transport plane does not fly it
+				return;
+			}
 			boolean fire = false;
 			while (client.options.keyAttack.consumeClick()) {
 				fire = true;
 			}
 			if (!(jet instanceof de.militarymod.entity.SpyPlaneEntity) && !(jet instanceof de.militarymod.entity.StealthBomberEntity)
+				&& !(jet instanceof de.militarymod.entity.TransportPlaneEntity)
 				&& (fire || client.options.keyAttack.isDown())) {
 				ClientPlayNetworking.send(new ModNetworking.JetControlPayload(ModNetworking.JET_CANNON));
 			}
@@ -405,6 +418,22 @@ public class MilitaryModClient implements ClientModInitializer {
 				ClientPlayNetworking.send(new ModNetworking.ShipControlPayload(de.militarymod.entity.ShipEntity.ACTION_AA_MODE));
 			}
 			ShipHud.stationChanged(client, ship, seat);
+		});
+
+		// Submarine: left click launches the selected missile, V switches cruise / ballistic, H opens the fire control.
+		ClientTickEvents.START_CLIENT_TICK.register(client -> {
+			if (client.player == null || !(client.player.getVehicle() instanceof de.militarymod.entity.SubmarineEntity) || client.gui.screen() != null) {
+				return;
+			}
+			while (client.options.keyAttack.consumeClick()) {
+				ClientPlayNetworking.send(new ModNetworking.SubmarineControlPayload(de.militarymod.entity.SubmarineEntity.ACTION_FIRE));
+			}
+			while (jetWeaponKey.consumeClick()) {
+				ClientPlayNetworking.send(new ModNetworking.SubmarineControlPayload(de.militarymod.entity.SubmarineEntity.ACTION_SWITCH));
+			}
+			while (gunshipAutopilotKey.consumeClick()) {
+				ClientPlayNetworking.send(new ModNetworking.SubmarineControlPayload(de.militarymod.entity.SubmarineEntity.ACTION_CONSOLE));
+			}
 		});
 
 		// Convoy vehicles: left click fires (the roof machine gun keeps firing while the button is held), right click
@@ -538,12 +567,16 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 			ThreatWarning.draw(graphics, mc);
 			if (mc.player.getVehicle() instanceof FighterJetEntity lander && !(lander instanceof de.militarymod.entity.HeavyBomberEntity)
-				&& !(lander instanceof de.militarymod.entity.StealthBomberEntity)
+				&& !(lander instanceof de.militarymod.entity.StealthBomberEntity) && !(lander instanceof de.militarymod.entity.TransportPlaneEntity)
 				|| mc.player.getVehicle() instanceof de.militarymod.entity.AttackHelicopterEntity) {
 				CarrierApproach.draw(graphics, mc, delta.getGameTimeDeltaPartialTick(true));
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.ShipEntity warship) {
 				ShipHud.draw(graphics, mc, warship);
+				return;
+			}
+			if (mc.player.getVehicle() instanceof de.militarymod.entity.SubmarineEntity sub) {
+				SubmarineHud.draw(graphics, mc, sub);
 				return;
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.GunshipEntity ship) {
@@ -556,6 +589,14 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.HeavyBomberEntity bomber) {
 				BomberHud.draw(graphics, mc, bomber, delta.getGameTimeDeltaPartialTick(true));
+				return;
+			}
+			if (mc.player.getVehicle() instanceof de.militarymod.entity.TransportPlaneEntity transport) {
+				TransportHud.draw(graphics, mc, transport);
+				return;
+			}
+			if (mc.player.getVehicle() instanceof de.militarymod.entity.ParachuteEntity chute) {
+				ParachuteHud.draw(graphics, mc, chute);
 				return;
 			}
 			if (mc.player.getVehicle() instanceof de.militarymod.entity.StealthBomberEntity stealth) {

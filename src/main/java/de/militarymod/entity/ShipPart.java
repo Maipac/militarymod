@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One box of a ship's hull. Minecraft hitboxes are axis-aligned and cannot turn, so a ship is covered by a chain of
+ * One box of a ship's or submarine's hull. Minecraft hitboxes are axis-aligned and cannot turn, so a ship is covered by a chain of
  * these boxes (see {@link ShipEntity.Piece}): each one follows its place on the hull and gets the tightest axis-aligned
  * box around its rotated rectangle. Everything that hits an entity (bullets, cannon fire, explosions, the crosshair)
  * finds the parts like any other entity, and whatever happens to a part happens to the ship.
@@ -32,7 +32,7 @@ public class ShipPart extends Entity {
 	private static final EntityDataAccessor<Integer> DATA_SHIP = SynchedEntityData.defineId(ShipPart.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_INDEX = SynchedEntityData.defineId(ShipPart.class, EntityDataSerializers.INT);
 
-	private @Nullable ShipEntity ship;
+	private @Nullable HullOwner owner;
 	private ShipEntity.@Nullable Piece piece;
 	private float shipYaw;
 
@@ -43,25 +43,25 @@ public class ShipPart extends Entity {
 	}
 
 	/** Server side: this box covers piece {@code index} of {@code owner}. */
-	void bind(ShipEntity owner, int index) {
-		this.ship = owner;
-		this.piece = owner.type().pieces()[index];
-		this.entityData.set(DATA_SHIP, owner.getId());
+	void bind(HullOwner owner, int index) {
+		this.owner = owner;
+		this.piece = owner.hullPieces()[index];
+		this.entityData.set(DATA_SHIP, owner.hullEntity().getId());
 		this.entityData.set(DATA_INDEX, index);
 		place();
 	}
 
-	/** The ship this box belongs to; on the client it is looked up (and the ship told about its part) as soon as both exist. */
-	public @Nullable ShipEntity ship() {
-		if (ship != null && !ship.isRemoved()) {
-			return ship;
+	/** The ship or submarine this box belongs to; on the client it is looked up (and the owner told about its part) as soon as both exist. */
+	public @Nullable HullOwner owner() {
+		if (owner != null && !owner.hullEntity().isRemoved()) {
+			return owner;
 		}
 		int id = this.entityData.get(DATA_SHIP);
-		if (id >= 0 && this.level().getEntity(id) instanceof ShipEntity found) {
+		if (id >= 0 && this.level().getEntity(id) instanceof HullOwner found) {
 			int index = this.entityData.get(DATA_INDEX);
-			ShipEntity.Piece[] pieces = found.type().pieces();
+			ShipEntity.Piece[] pieces = found.hullPieces();
 			if (index >= 0 && index < pieces.length) {
-				this.ship = found;
+				this.owner = found;
 				this.piece = pieces[index];
 				found.registerPart(index, this);
 				return found;
@@ -70,25 +70,26 @@ public class ShipPart extends Entity {
 		return null;
 	}
 
-	/** The ship behind a part, or the entity itself. */
+	/** The ship (or submarine) behind a part, or the entity itself. */
 	public static Entity resolve(Entity entity) {
 		if (entity instanceof ShipPart part) {
-			ShipEntity owner = part.ship();
-			return owner != null ? owner : entity;
+			HullOwner owner = part.owner();
+			return owner != null ? owner.hullEntity() : entity;
 		}
 		return entity;
 	}
 
-	/** Moves the box to its place on the hull and turns it with the ship. */
+	/** Moves the box to its place on the hull and turns it with the vehicle. */
 	void place() {
 		ShipEntity.Piece p = this.piece;
-		ShipEntity owner = this.ship;
-		if (p == null || owner == null) {
+		HullOwner hull = this.owner;
+		if (p == null || hull == null) {
 			return;
 		}
+		Entity owner = hull.hullEntity();
 		this.shipYaw = owner.getYRot();
-		Vec3 base = owner.toWorld(p.x(), -ShipEntity.DRAFT, p.z());
-		this.setPos(base.x, base.y, base.z);
+		Vec3 flat = new Vec3(p.x(), 0.0, p.z()).yRot(-shipYaw * Mth.DEG_TO_RAD);
+		this.setPos(owner.getX() + flat.x, owner.getY(), owner.getZ() + flat.z);
 		this.setYRot(shipYaw);
 		this.yRotO = shipYaw;
 	}
@@ -105,20 +106,21 @@ public class ShipPart extends Entity {
 		double sin = Math.abs(Math.sin(rad));
 		double halfX = cos * p.hx() + sin * p.hz();
 		double halfZ = sin * p.hx() + cos * p.hz();
-		return new AABB(position.x - halfX, position.y, position.z - halfZ, position.x + halfX, position.y + ShipEntity.DRAFT + p.top(), position.z + halfZ);
+		double datum = owner != null ? owner.hullDatum() : ShipEntity.DRAFT;
+		return new AABB(position.x - halfX, position.y, position.z - halfZ, position.x + halfX, position.y + datum + p.top(), position.z + halfZ);
 	}
 
 	@Override
 	public void tick() {
 		if (this.level().isClientSide()) {
 			// the client binds the box to its ship as soon as both exist, so that the box gets its real size
-			if (this.piece == null && ship() != null) {
+			if (this.piece == null && owner() != null) {
 				place();
 			}
 			return;
 		}
-		// the ship moves its parts; a part whose ship is gone goes with it
-		if (ship == null || ship.isRemoved()) {
+		// the owner moves its parts; a part whose owner is gone goes with it
+		if (owner == null || owner.hullEntity().isRemoved()) {
 			this.discard();
 		}
 	}
@@ -127,14 +129,14 @@ public class ShipPart extends Entity {
 
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-		ShipEntity owner = ship();
+		Entity owner = ownerEntity();
 		return owner != null && owner.isAlive() && owner.hurtServer(level, source, damage);
 	}
 
 	/** Weapons clear the invulnerability of what they hit before they hurt it: that must reach the ship. */
 	@Override
 	public void setInvulnerableTime(int time) {
-		ShipEntity owner = ship();
+		Entity owner = ownerEntity();
 		if (owner != null) {
 			owner.setInvulnerableTime(time);
 		}
@@ -142,26 +144,31 @@ public class ShipPart extends Entity {
 
 	@Override
 	public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
-		ShipEntity owner = ship();
+		Entity owner = ownerEntity();
 		return owner != null ? owner.interact(player, hand, location) : InteractionResult.PASS;
 	}
 
 	@Override
 	public @Nullable ItemStack getPickResult() {
-		ShipEntity owner = ship();
+		Entity owner = ownerEntity();
 		return owner != null ? owner.getPickResult() : null;
 	}
 
 	/** Whoever rides the ship is on the same vehicle as its parts: their shots and shells do not hit their own hull. */
 	@Override
 	public Entity getRootVehicle() {
-		ShipEntity owner = ship();
+		Entity owner = ownerEntity();
 		return owner != null ? owner.getRootVehicle() : this;
+	}
+
+	private @Nullable Entity ownerEntity() {
+		HullOwner hull = owner();
+		return hull != null ? hull.hullEntity() : null;
 	}
 
 	@Override
 	public boolean isPickable() {
-		ShipEntity owner = ship();
+		Entity owner = ownerEntity();
 		return owner != null && owner.isAlive();
 	}
 

@@ -70,7 +70,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Model space and seat offsets: x is positive to port (left), z positive to the bow, y above the waterline.
  */
-public class ShipEntity extends Mob {
+public class ShipEntity extends Mob implements HullOwner {
 	/**
 	 * One box of the hull ({@link ShipPart}): the centre ({@code x} to port, {@code z} to the bow) and half the size of a
 	 * rectangle in the ship's own frame, and its top above the waterline. Taken from the models (tools/gen_ships.py).
@@ -1533,8 +1533,19 @@ public class ShipEntity extends Mob {
 
 	// ------------------------------------------------------------------ hull boxes
 
+	@Override
+	public Piece[] hullPieces() {
+		return type().pieces();
+	}
+
+	@Override
+	public double hullDatum() {
+		return DRAFT;
+	}
+
 	/** Client: a box of the hull found its ship. */
-	void registerPart(int index, ShipPart part) {
+	@Override
+	public void registerPart(int index, ShipPart part) {
 		if (index >= 0 && index < parts.length) {
 			parts[index] = part;
 		}

@@ -18,6 +18,7 @@ Die Waffen werden über Magazine nachgeladen (Pistole, MP, STANAG, Scharfschütz
 
 **Fahrzeuge**
 - Fahrbarer Kampfpanzer mit 120-mm-Kanone.
+- **Jagdpanzer**: der zweite Panzertyp, siehe Konvoi-Fahrzeuge.
 - **Kampfjet**: W/S regeln den Schub, gelenkt wird mit der Maus (der Jet dreht dorthin, wohin du schaust). Ab etwa 65 km/h die Nase hochziehen und abheben, Höchstgeschwindigkeit etwa 160 km/h. Wer zu langsam wird, verliert den Auftrieb. Wer zu hart aufsetzt oder gegen eine Wand fliegt, stürzt ab.
   - Linksklick: Bordkanone (.50-BMG-Patronen aus dem Inventar)
   - Rechtsklick: Rakete abfeuern oder Bombe abwerfen, **V** wechselt die Waffe
@@ -145,7 +146,7 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - Linksklick öffnet den Feuerleitstand. Zum Starten muss der LKW stehen, dann richtet er die Startschiene auf.
 - Statt einer Rakete kann jede der zwei Schienen auch eine **Falken-Drohne** tragen (siehe Drohnen): Item auf den LKW rechtsklicken lädt sie. **Rechtsklick als Fahrer** (im Stand) schwenkt die Schiene auf etwa 30° hoch und schießt die Drohne ab, danach fliegst du sie selbst.
 
-**Konvoi-Fahrzeuge** (sechs fahrbare Fahrzeuge für einen Verband)
+**Konvoi-Fahrzeuge** (sieben fahrbare Fahrzeuge für einen Verband)
 - Alle Fahrzeuge fahren wie der Panzer: Item auf den Boden rechtsklicken, Rechtsklick auf das Fahrzeug steigt ein, **W/S** Gas und Rückwärtsgang, **A/D** lenken, Schleichen steigt aus. Wer es aufstellt, ist der Besitzer, dazu darf auch das eigene Mod-Team einsteigen und bedienen (im Kreativmodus jeder). Rechtsklick mit Munition lädt das Fahrzeug, ein Eisenblock repariert 25 % der Panzerung, Schleichen + leere Hand packt es samt Munition wieder ein (nur wenn es mindestens halb heil ist). Die Besatzung ist geschützt: Schaden geht auf das Fahrzeug über. Wird es zerstört, fliegt die Besatzung heraus, und die Munition geht in einer Kette hoch (ohne Blockschaden). Tretminen und Claymores reagieren auch auf Konvoi-Fahrzeuge.
 - Zeilen im HUD unten zeigen Munition und Zustand, darunter steht eine Tastenhilfe für deinen Platz.
 - **Raketenabwehr-Fahrzeug** (Iron Dome auf Rädern): 12 Abfangraketen (Rechtsklick mit dem Item). Es schießt wie die Raketenabwehr-Batterie und das Schiff auf anfliegende Marschflugkörper, ballistische Raketen, Raketen, Lenkflugkörper und Artilleriegranaten, die in der Nähe herunterkommen (Schutzzone 64 Blöcke, bei Granaten 22 Blöcke), und lässt Eigenbeschuss in Ruhe. Die Abwehr arbeitet auch während der Fahrt. Die Besatzung bekommt eine Warnung, sobald es eine Rakete bekämpft.
@@ -154,6 +155,7 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - **Truppentransporter** (APC): 5 Plätze (Fahrer, MG-Schütze, drei Passagiere). Die Besatzung wird im Stand langsam geheilt (ein halbes Herz alle 2,5 Sekunden). Wer einsteigt, nimmt den nächsten freien Platz, der erste ist der Fahrer. Der **MG-Schütze** (Platz 2) hält **Linksklick** gedrückt und schießt mit dem Dach-MG (5,56-mm-Patronen aus seinem Inventar, 90 Blöcke Reichweite), der Turm folgt seinem Blick.
 - **Radar-/Kommandofahrzeug**: 2 Plätze. Sobald es **steht**, fährt der Mast aus (1,5 Sekunden), erst dann arbeitet das Radar. Rechtsklick öffnet den Radarschirm der Radarstation (192 Blöcke Reichweite, Raketen, Flugzeuge, Fahrzeuge, Spieler und Monster mit Kurs). Fährt es los, fährt der Mast wieder ein. Solange der Mast ausgefahren ist, warnt ein Alarm die Besatzung vor anfliegenden Langstreckenraketen. Auf dem Schirm lässt sich ein Kontakt oder ein Punkt anklicken und mit dem Knopf auf den **Zielspeicher** übertragen.
 - **Aufklärungs-Jeep**: Das schnellste und leichteste Fahrzeug, aber nur 70 Lebenspunkte. 2 Plätze: Der Fahrer markiert mit **Rechtsklick** das Ziel unter dem Fadenkreuz direkt auf seinem **Zielspeicher** (Lebewesen leuchten 10 Sekunden für alle), der Beifahrer hat ein MG wie beim APC. So gibt der Jeep der Selbstfahrhaubitze oder dem Mörser ihre Ziele.
+- **Jagdpanzer** (der zweite Panzertyp neben dem Kampfpanzer): niedrig, schnell (rund 20 % schneller als der Kampfpanzer) und mit 150 Rumpf deutlich leichter, dafür mit der härtesten Kanone. Die lange Kanone sitzt in der Frontplatte und schwenkt nur **16° zur Seite** (8° nach unten, 14° nach oben): Sie folgt deinem Blick, aber nur so weit, den Rest musst du die ganze Wanne drehen (**A/D**). Am Anschlag meldet das HUD „Anschlag: Wanne drehen!“. 2 Plätze: Platz 1 fährt und schießt, **Platz 2 ist der Ladeschütze**, mit ihm an Bord lädt die Kanone in 1,3 statt 2,3 Sekunden nach. **Linksklick** feuert eine **panzerbrechende Granate**: sehr schnell und fast ohne Flugbahn-Senkung, 55 Schaden direkt, aber nur ein kleiner Krater (Sprengkraft 1,4 statt 3,0 beim Kampfpanzer). Das Fahrzeug nimmt 10 Granaten auf (Rechtsklick mit der Granate, im Kreativmodus unbegrenzt). **Rechtsklick** schießt Nebelkerzen (Nebelwand um das Fahrzeug, 30 Sekunden Pause), hinter der Soldaten und Türme nicht mehr zielen. Panzerung nach Richtung: von vorn nur 55 % des Schadens, von der Seite voll, von hinten 140 %. Die Granate kann von Raketenabwehr und C-RAM nicht abgefangen werden.
 - Zusammenspiel: Der Jeep spürt Feinde auf, das Kommandofahrzeug behält den Luftraum im Blick, die Haubitze schießt auf Zuruf, Raketenabwehr und Flugabwehr decken den Konvoi nach oben, der APC bringt Soldaten und Sanitäter nach vorn, der Panzer und der Raketen-LKW sind die Faust.
 
 **Interkontinentalrakete mit Atomsprengkopf**
@@ -185,6 +187,14 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
   - **Dock (nur Träger)**: Im Dock liegt von Anfang an ein **Schnellboot**. Setz dich hinein (Rechtsklick) und drück **G**: das Boot wird neben dem Träger ins Wasser gesetzt und du fährst los zur Küste. Zurück: Mit einem Boot (ein gewöhnliches Boot reicht auch) dicht an den Träger fahren (bis 8 Blöcke) und im Boot **G** drücken, dann machst du am Dock fest und stehst auf dem Anleger. Es passt ein Boot ins Dock, Boote mit Kiste passen nicht; ist das Dock belegt, gehst du ohne dein Boot hinein und es bleibt draußen.
   - **Schnellboot**: kleines, schnelles Boot mit Außenborder für 2 Personen (vorn der Fahrer, hinten der Beifahrer), etwa doppelt so schnell wie ein Holzboot. Gesteuert wird wie bei jedem Boot (W vorwärts, A/D lenken), es braucht Wasser. Rezept siehe unten, es lässt sich als Item einpacken und überall aufs Wasser setzen.
 - Der Schiffsrumpf ist größer als seine Trefferbox: Treffer in der Mitte zählen sicher, die Enden werden von Geschossen manchmal verfehlt. Mannschaft und Treffer: Wird das Schiff zerstört, gehen Munition und Raketen in einer Kette hoch.
+
+**Raketen-U-Boot (ballistisch)**
+- Ein 30 Blöcke langes Boot mit Turm und **8 Startrohren** hinter dem Turm (320 Rumpf, Panzerung 12). Es kommt aus dem Item aufs Wasser (Rechtsklick auf tiefes, offenes Wasser; es braucht etwa 30 x 5 Blöcke Platz und 4 Blöcke Tiefe). Rechtsklick auf das Boot steigt ein, bis zu **4 Plätze**: Der Kapitän sitzt im Turm, drei weitere in der Röhre (Besatzung bekommt unter Wasser Luft). Schleichen + leere Hand packt es samt Raketen ein, solange niemand an Bord ist, ein Eisenblock repariert.
+- **Steuern** (der Kapitän, das Boot fährt serverseitig): **W/S** Fahrstufe (rückwärts ist langsamer), **A/D** Ruder, **Leertaste** auftauchen, **Strg (Sprint)** abtauchen, ohne Taste hält es die Tiefe. Aufgetaucht schafft es etwa 30 km/h, getaucht etwa 20 km/h. An Felsen und Ufern bleibt es stehen.
+- **Beladen**: Marschflugkörper oder ballistische Raketen aufs Boot rechtsklicken (zusammen höchstens 8). Ziel: Ein **Zielspeicher** im Inventar übernimmt sein Ziel beim Rechtsklick aufs Boot und beim Abschuss.
+- **Abschuss**: **Linksklick** startet die gewählte Rakete aufs Ziel, **V** wählt zwischen Marschflugkörper und ballistischer Rakete, **H** öffnet die **Feuerleitung** (Koordinaten eintippen, eine Rakete oder eine ganze **Salve**, alle 0,7 Sekunden ein Rohr). Reichweiten wie bei der Startrampe (Marschflugkörper 48 bis 1500, ballistisch 64 bis 4000 Blöcke). Gestartet wird **auch getaucht**: Die Luke des Rohrs schwingt auf, die Rakete steigt unter Wasser auf und bricht durch die Oberfläche, dann geht sie wie beim Raketenkreuzer in den Steigflug. Dafür muss das Boot fast stehen und über ihm der Himmel frei sein (kein Eis, keine Brücke).
+- **Tauchen und Radar**: Aufgetaucht sehen Radarstationen, Radarfahrzeuge und Jet-Radare das Boot als Schiff. In Sehrohrtiefe (nur der Turm ragt heraus) bleibt nur ein Drittel der Signatur, ganz getaucht ist das Boot für alle Radare unsichtbar (auch für Abwehrstellungen und Schiffe). Ein Abschuss verrät es etwa 20 Sekunden lang, dann taucht es wieder ab.
+- Der Rumpf hat wie die Schiffe eigene Trefferboxen. Gewehrkugeln richten nur ein Zehntel an, und ganz getaucht dämpft das Wasser Explosionen und Geschosse auf 40 Prozent. Geht das Boot unter, explodieren die Raketen in den Rohren.
 
 **NPC-Soldaten**
 - Rekruten gibt es in vier Rollen: **Schütze** (Sturmgewehr, Feuerstöße bis 40 Blöcke), **MG-Schütze** (lange Feuerstöße, Unterdrückungsfeuer bis 32 Blöcke), **Scharfschütze** (ein schwerer Schuss bis 72 Blöcke) und **Sanitäter** (Pistole, heilt verletzte Kameraden und Spieler des Teams).
@@ -244,6 +254,15 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - **Gelenkte Atombombe**: Der Schacht fasst 2 (Laden: den Bomber mit der Bombe rechtsklicken). Mit **V** öffnet sich die **Satellitenansicht**, ein Aufklärungsbild des Gebiets um das Flugzeug (wie vom Satelliten-Terminal, aber ohne Satelliten im Orbit, Sichtweite 1600 Blöcke). Ein Klick auf die Karte wählt das Ziel, der blaue Kreis zeigt die Reichweite der Bombe (3 Blöcke je Block Flughöhe über dem Ziel, höchstens 1500), der rote Kreis den Mindestabstand von 150 Blöcken (Druckwelle). Der rote Knopf wirft ab (zur Sicherheit zweimal klicken, mindestens 60 Blöcke über dem Boden).
 - Nach dem Abwurf folgt die Karte der Bombe: Sie fällt kurz frei, steuert dann mit begrenzter Kurvenrate ins Ziel (bis 2,3 Blöcke je Tick) und explodiert am Boden, im Wasser oder am Ziel. **Ein Klick auf die Karte lenkt sie um**, solange das Ziel in Reichweite bleibt; kurz vor dem Ziel zoomt die Ansicht von selbst ein. Während die Ansicht offen ist, hält das Flugzeug Kurs und Höhe selbst. Die Bombe wird von keiner Luftabwehr verfolgt.
 - Die Explosion ist die gleiche Atomexplosion wie beim ICBM (Krater, Druckwelle, Feuerball, Pilz, Fallout). Die Spielregel `militarymod:nuke_block_damage` (Standard: an) schaltet den Blockschaden für beide aus: Druckwelle, Feuerball und Fallout bleiben, aber es gibt keinen Krater und keine versengte Erde.
+
+**Transportflugzeug (C-130-artig)**
+- Dickes, träges Frachtflugzeug mit Heckrampe, **ohne Bordwaffen**: Höchsttempo etwa 76 km/h, es hebt schon ab etwa 32 km/h ab und verliert unter 22 km/h den Auftrieb. 180 Rumpf, Panzerung 6, Handfeuerwaffen richten nur ein Viertel ihres Schadens an. Fliegt wie der Kampfjet (Maus = Kurs, W/S = Schub), **B** stößt Täuschkörper aus. Der Rumpf ist innen hohl: Du siehst Bänke, Laderaum und die Besatzung.
+- **Plätze (14)**: Rechtsklick auf das Flugzeug setzt dich auf den nächsten freien Platz, zuerst Pilot, dann Kopilot, dann 12 Truppensitze im Laderaum. Nur der Pilot steuert. Deine **Soldaten im Folgen-Modus** (Befehlstablet) im Umkreis von 18 Blöcken steigen mit dem ersten Spieler zu, solange die Rampe geschlossen ist. Schleichen + Soldat-Item auf das leere Flugzeug setzt wie bei den Jets einen Soldaten als (unbewaffneten) Piloten ans Steuer.
+- **Rampe (V, nur der Pilot)**: öffnet und schließt die Heckrampe (kurze Animation). Offen am Boden steigen die Soldaten hinten aus, einer nach dem anderen. Offen in der Luft (ab 12 Blöcken über dem Boden) leuchtet das **grüne Licht** im HUD, und die Soldaten **springen im Abstand von etwa einer drittel Sekunde** ab, der hinterste zuerst. Der Fallschirm öffnet sich von selbst. Wer als Spieler in der Luft raus will, braucht die offene Rampe (sonst bleibt er sitzen), dann: Schleichen = Absprung.
+- **Fallschirm**: Du steuerst ihn mit der Maus, **W** gleitet schneller (etwa 30 km/h, sinkt 5,4 m/s), **S** bremst (sinkt nur 2,4 m/s), kurz über dem Boden hilft Schleichen beim Absteigen. Die Landung kostet keinen Fallschaden. Mitten in der Luft lässt der Schirm dich nicht los, erst kurz über dem Boden.
+- **Fracht**: Schleichen + Rechtsklick mit einem Gegenstand in der Hand lädt den ganzen Stapel in den Laderaum (6 Plätze, jeder Stapel ein Platz), auch Fahrzeuge, Geschütze und Kisten. Schleichen + leere Hand lädt den zuletzt geladenen Stapel wieder aus. **Der Pilot wirft die Fracht mit Rechtsklick ab**, solange die Rampe offen ist und das Flugzeug fliegt: Sie hängt an einem Container-Fallschirm und wird nach der Landung aufgestellt, als hättest du das Item auf den Boden gerechtsklickt (Jeep, Panzer, Geschütz, Kiste); bleibt ein Rest vom Stapel übrig, liegt er daneben. Stürzt das Flugzeug ab, fällt die Fracht heraus.
+- Ein Eisenblock repariert (25 Rumpf), Schleichen + leere Hand packt das leere Flugzeug (ohne Fracht und Besatzung, mindestens halber Rumpf) wieder ein. Der Flugzeugträger nimmt es nicht auf.
+- **Fallschirm-Rucksack**: In der Hand im freien Fall rechtsklicken öffnet einen Fallschirm (auch ohne Flugzeug, nicht mit Elytren), danach 3 Sekunden Pause.
 
 **Drohnen**
 - Rechtsklick mit der Drohne startet sie vor dir, und du schaust durch ihre Kamera. Dein Körper steht währenddessen still und schutzlos da: Nimmt er Schaden, bricht die Verbindung ab, die Drohne schwebt dann auf der Stelle.
@@ -310,11 +329,15 @@ Alle Rezepte des Mods schalten sich wie in Vanilla im Rezeptbuch der Werkbank fr
 - **Truppentransporter**: 5 Stahl, Waffenlauf, 2 Eisenblöcke, Hochofen
 - **Radar-/Kommandofahrzeug**: 2 Stahl, Radarstation, Kommandozentrale, Hochofen, Elektronik, 3 Eisenblöcke
 - **Aufklärungs-Jeep**: Waffenlauf, Fernrohr, Elektronik, 2 Stahl, Schmelzofen, 2 Eisenbarren
+- **Jagdpanzer**: 2 Stahl, Waffenlauf, 2 Elektronik, Hochofen, 3 Eisenblöcke
+- **Panzerbrechende Granate** (×2): 2 Stahl, 2 Schwarzpulver, Kupferbarren
 - **Schnellboot**: 5 Stahl, 2 Eisenbarren, Elektronik
 - **Spionageflugzeug**: 4 Phantommembranen, Radarstation, 2 Elektronik, Kampfjet
 - **Schwerer Bomber**: 5 Eisenblöcke, 2 Kampfjets, Glocke, Stahl
 - **B-2 Spirit**: 4 schwarzer Beton, Elektronik, 2 Stahl, Schwerer Bomber, Spionageflugzeug
 - **Gelenkte Atombombe**: Atomsprengkopf, Riesenbombe, 2 Elektronik, 3 Stahl
+- **Transportflugzeug**: 4 Eisenblöcke, 3 Stahl, Kampfjet, Elektronik
+- **Fallschirm-Rucksack**: 3 weiße Wolle, 3 Faden, Leder
 - **A-10 Warthog**: 2 Eisenblöcke, 3 Stahl, 2 Waffenläufe, Kampfjet, Elektronik
 - **F-22 Raptor**: 2 schwarzer Beton, Radarstation, 2 Stahl, Kampfjet, 3 Elektronik
 - **AIM-120** (×2): 3 Stahl, 3 Elektronik, TNT
@@ -327,6 +350,7 @@ Alle Rezepte des Mods schalten sich wie in Vanilla im Rezeptbuch der Werkbank fr
 - **Falken-Drohne**: 4 Stahl, 2 Elektronik, 2 Raketen, Kamikaze-Drohne
 - **Zerstörer**: 2 Stahl, 105-mm-Granate, 2 Elektronik, Eichenboot, 3 Eisenblöcke
 - **Raketenkreuzer**: 2 Radarstationen, Marschflugkörper, 2 Stahl, Zerstörer, 3 Eisenblöcke
+- **Raketen-U-Boot**: 2 Stahl, ballistische Rakete, 2 Elektronik, Zerstörer, 3 Eisenblöcke
 - **Fahrender Flugzeugträger**: 2 Elektronik, Kampfjet, Flugzeugträger (Bauwerk), 5 Eisenblöcke
 - **Mörser**: Waffenlauf, Waffenmechanismus, 5 Stahl
 - **Haubitze**: 3 Stahl, 2 Waffenläufe, Waffenmechanismus, 2 Eisenblöcke, Elektronik

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "minecraft:iron_block",
+    "S": "militarymod:steel_ingot",
+    "J": "militarymod:fighter_jet",
+    "E": "militarymod:electronics"
+  },
+  "pattern": [
+    "ISI",
+    "SJS",
+    "IEI"
+  ],
+  "result": {
+    "id": "militarymod:transport_plane",
+    "count": 1
+  }
+}
