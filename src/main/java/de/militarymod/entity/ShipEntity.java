@@ -70,7 +70,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Model space and seat offsets: x is positive to port (left), z positive to the bow, y above the waterline.
  */
-public class ShipEntity extends Mob implements HullOwner {
+public class ShipEntity extends Mob implements HullOwner, Owned {
 	/**
 	 * One box of the hull ({@link ShipPart}): the centre ({@code x} to port, {@code z} to the bow) and half the size of a
 	 * rectangle in the ship's own frame, and its top above the waterline. Taken from the models (tools/gen_ships.py).
@@ -252,11 +252,17 @@ public class ShipEntity extends Mob implements HullOwner {
 	@SuppressWarnings("unchecked")
 	private static final EntityDataAccessor<Integer>[] DATA_STATION = new EntityDataAccessor[] {DATA_STATION_0, DATA_STATION_1, DATA_STATION_2, DATA_STATION_3};
 	/** Whether the AA gun of the destroyer / the sensor turret of the others is manned (for the renderer). */
+	/** The nearest foreign submarine the sonar hears: distance in blocks (-1 = none), bearing as a yaw, bit 0 = mine near, bit 1 = torpedo in the water. */
+	private static final EntityDataAccessor<Integer> DATA_SONAR_DIST = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Float> DATA_SONAR_YAW = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Integer> DATA_SONAR_FLAGS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Float> DATA_TURRET_YAW = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> DATA_TURRET_PITCH = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> DATA_AA_YAW = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> DATA_AA_PITCH = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
 
+	/** The submarine the last sonar ping reported, so that a new contact is announced only once. */
+	private @Nullable UUID sonarContact;
 	private @Nullable UUID owner;
 	/** The room below the deck ({@link de.militarymod.ship.ShipInteriors}), 0 while nobody has been in. */
 	private int interiorId;
@@ -346,6 +352,9 @@ public class ShipEntity extends Mob implements HullOwner {
 		for (EntityDataAccessor<Integer> station : DATA_STATION) {
 			builder.define(station, -1);
 		}
+		builder.define(DATA_SONAR_DIST, -1);
+		builder.define(DATA_SONAR_YAW, 0.0F);
+		builder.define(DATA_SONAR_FLAGS, 0);
 		builder.define(DATA_TURRET_YAW, 0.0F);
 		builder.define(DATA_TURRET_PITCH, 0.0F);
 		builder.define(DATA_AA_YAW, 0.0F);
@@ -360,6 +369,33 @@ public class ShipEntity extends Mob implements HullOwner {
 
 	public void setOwner(@Nullable UUID owner) {
 		this.owner = owner;
+	}
+
+	/** Range of the hull sonar of this ship in blocks; the big carrier hears the least (it is loud itself and has no towed array). */
+	public double sonarRange() {
+		return switch (type()) {
+			case DESTROYER -> 160.0;
+			case CRUISER -> 180.0;
+			case CARRIER -> 110.0;
+		};
+	}
+
+	/** Distance in blocks to the nearest foreign submarine the sonar hears, or -1. */
+	public int sonarDistance() {
+		return this.entityData.get(DATA_SONAR_DIST);
+	}
+
+	/** Bearing of that contact as a yaw. */
+	public float sonarYaw() {
+		return this.entityData.get(DATA_SONAR_YAW);
+	}
+
+	public boolean sonarMine() {
+		return (this.entityData.get(DATA_SONAR_FLAGS) & 1) != 0;
+	}
+
+	public boolean sonarTorpedo() {
+		return (this.entityData.get(DATA_SONAR_FLAGS) & 2) != 0;
 	}
 
 	public int sam() {
@@ -1595,6 +1631,46 @@ public class ShipEntity extends Mob implements HullOwner {
 		super.remove(reason);
 	}
 
+	/** A crewed ship pings every two seconds; the nearest foreign submarine, mines and torpedoes go to the crew's HUD. */
+	private void tickSonar(ServerLevel level) {
+		if (this.tickCount % Sonar.PING_INTERVAL != 11) {
+			return;
+		}
+		if (this.getPassengers().isEmpty()) {
+			if (this.entityData.get(DATA_SONAR_DIST) != -1) {
+				this.entityData.set(DATA_SONAR_DIST, -1);
+			}
+			if (this.entityData.get(DATA_SONAR_FLAGS) != 0) {
+				this.entityData.set(DATA_SONAR_FLAGS, 0);
+			}
+			sonarContact = null;
+			return;
+		}
+		List<Sonar.Contact> contacts = Sonar.ping(level, this.position(), sonarRange(), owner, team(), this);
+		Sonar.Contact nearest = Sonar.nearestSubmarine(contacts);
+		int distance = nearest == null ? -1 : (int) nearest.distance();
+		if (this.entityData.get(DATA_SONAR_DIST) != distance) {
+			this.entityData.set(DATA_SONAR_DIST, distance);
+		}
+		if (nearest != null) {
+			this.entityData.set(DATA_SONAR_YAW, nearest.bearing());
+			this.playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.5F, 1.0F + (float) Math.max(0.0, 1.0 - nearest.distance() / sonarRange()));
+			if (sonarContact == null || !sonarContact.equals(nearest.entity().getUUID())) {
+				sonarContact = nearest.entity().getUUID();
+				Sonar.warn(this, Sonar.contactMessage(nearest));
+			}
+		} else {
+			sonarContact = null;
+		}
+		int flags = Sonar.flags(contacts);
+		if (this.entityData.get(DATA_SONAR_FLAGS) != flags) {
+			this.entityData.set(DATA_SONAR_FLAGS, flags);
+			if (flags != 0) {
+				Sonar.warn(this, Sonar.flagMessage(flags));
+			}
+		}
+	}
+
 	private void serverTick(ServerLevel level) {
 		if (interiorId > 0 && this.tickCount % 20 == 7) {
 			var plots = de.militarymod.ship.ShipInteriors.get(level.getServer());
@@ -1603,6 +1679,7 @@ public class ShipEntity extends Mob implements HullOwner {
 				plots.track(plot, level.dimension(), this.position(), this.getYRot());
 			}
 		}
+		tickSonar(level);
 		if (gunCooldown > 0) {
 			gunCooldown--;
 		}

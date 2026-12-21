@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "E": "militarymod:electronics",
+    "T": "militarymod:torpedo",
+    "B": "militarymod:speedboat",
+    "I": "minecraft:iron_block"
+  },
+  "pattern": [
+    "SES",
+    "TBT",
+    "III"
+  ],
+  "result": {
+    "id": "militarymod:asw_boat",
+    "count": 1
+  }
+}
