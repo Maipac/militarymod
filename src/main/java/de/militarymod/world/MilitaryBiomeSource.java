@@ -34,7 +34,8 @@ public class MilitaryBiomeSource extends BiomeSource {
 		RegistryOps.retrieveElement(Biomes.SAVANNA),
 		RegistryOps.retrieveElement(Biomes.BEACH),
 		RegistryOps.retrieveElement(Biomes.OCEAN),
-		RegistryOps.retrieveElement(Biomes.DEEP_OCEAN)
+		RegistryOps.retrieveElement(Biomes.DEEP_OCEAN),
+		RegistryOps.retrieveElement(Biomes.SPARSE_JUNGLE)
 	).apply(i, i.stable(MilitaryBiomeSource::new)));
 
 	private final Holder<Biome> city;
@@ -50,12 +51,13 @@ public class MilitaryBiomeSource extends BiomeSource {
 	private final Holder<Biome> beach;
 	private final Holder<Biome> ocean;
 	private final Holder<Biome> deepOcean;
+	private final Holder<Biome> jungle;
 	private volatile WorldLayout layout;
 
 	private MilitaryBiomeSource(Holder.Reference<Biome> city, Holder.Reference<Biome> plains, Holder.Reference<Biome> meadow,
 		Holder.Reference<Biome> flowers, Holder.Reference<Biome> forest, Holder.Reference<Biome> birch, Holder.Reference<Biome> taiga,
 		Holder.Reference<Biome> snow, Holder.Reference<Biome> desert, Holder.Reference<Biome> savanna, Holder.Reference<Biome> beach,
-		Holder.Reference<Biome> ocean, Holder.Reference<Biome> deepOcean) {
+		Holder.Reference<Biome> ocean, Holder.Reference<Biome> deepOcean, Holder.Reference<Biome> jungle) {
 		this.city = city;
 		this.plains = plains;
 		this.meadow = meadow;
@@ -69,6 +71,7 @@ public class MilitaryBiomeSource extends BiomeSource {
 		this.beach = beach;
 		this.ocean = ocean;
 		this.deepOcean = deepOcean;
+		this.jungle = jungle;
 	}
 
 	/** The map needs the world seed, which only the chunk generator learns. */
@@ -83,7 +86,7 @@ public class MilitaryBiomeSource extends BiomeSource {
 
 	@Override
 	protected Stream<Holder<Biome>> collectPossibleBiomes() {
-		return Stream.of(city, plains, meadow, flowers, forest, birch, taiga, snow, desert, savanna, beach, ocean, deepOcean);
+		return Stream.of(city, plains, meadow, flowers, forest, birch, taiga, snow, desert, savanna, beach, ocean, deepOcean, jungle);
 	}
 
 	@Override
@@ -101,6 +104,11 @@ public class MilitaryBiomeSource extends BiomeSource {
 		}
 		if (map.beach(x, z)) {
 			return beach;
+		}
+		Site site = map.siteAt(x, z, 8);
+		if (site != null) {
+			// warm and green on the holiday islands, no monsters or plants of their own everywhere else
+			return site.type() == Site.Type.ISLAND && (site.variant() == Site.ISLAND_TROPICAL || site.variant() == Site.ISLAND_LIGHTHOUSE) ? jungle : city;
 		}
 		if (map.cityAt(x, z, 6) != null || map.baseAt(x, z, 8) != null) {
 			return city;

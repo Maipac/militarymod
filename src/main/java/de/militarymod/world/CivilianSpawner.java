@@ -20,7 +20,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Keeps the cities of the Militärwelt populated around the players: civilians appear on pavements a little way off and go
  * again when nobody is near. So cities that were generated before have people too. Big cities are busier, nights quieter,
- * and in occupied cities only few people dare to go out. Out in the country a farmer walks the field paths now and then.
+ * and in occupied cities only few people dare to go out. Airports and harbours have their travellers and dockers. Out in the
+ * country a farmer walks the field paths now and then.
  */
 public final class CivilianSpawner {
 	private static final int INTERVAL = 20;
@@ -67,7 +68,10 @@ public final class CivilianSpawner {
 	}
 
 	/** How many civilians belong around {@code (x, z)} right now. */
-	private static int target(ServerLevel level, WorldLayout.City city) {
+	private static int target(ServerLevel level, WorldLayout.City city, Site site) {
+		if (site != null) {
+			return level.isBrightOutside() ? 16 : 5;
+		}
 		if (city == null) {
 			return level.isBrightOutside() ? 3 : 0;
 		}
@@ -89,13 +93,15 @@ public final class CivilianSpawner {
 		int px = player.getBlockX();
 		int pz = player.getBlockZ();
 		WorldLayout.City city = layout.cityAt(px, pz, 40);
+		Site near = city == null ? layout.siteAt(px, pz, 40) : null;
+		Site site = near != null && (near.type() == Site.Type.AIRPORT || near.type() == Site.Type.HARBOR) ? near : null;
 		int count = 0;
 		for (CivilianEntity civilian : present) {
 			if (civilian.distanceToSqr(px, civilian.getY(), pz) <= COUNT_RANGE * COUNT_RANGE) {
 				count++;
 			}
 		}
-		int wanted = target(level, city);
+		int wanted = target(level, city, site);
 		if (count > wanted) {
 			goHome(level, present, px, pz);
 			return 0;
@@ -113,11 +119,12 @@ public final class CivilianSpawner {
 			if (distance < 32.0 && look.x * Math.cos(angle) + look.z * Math.sin(angle) > 0.5) {
 				continue;
 			}
-			if (city != null && !city.contains(x, z, 0)) {
+			if (city != null && !city.contains(x, z, 0) || site != null && !visitable(site, x, z)) {
 				continue;
 			}
 			BlockPos at = new BlockPos(x, WorldLayout.SURFACE_Y + 1, z);
-			if (!level.isPositionEntityTicking(at) || !standable(level, at, city == null)) {
+			boolean country = city == null && site == null;
+			if (!level.isPositionEntityTicking(at) || !standable(level, at, country)) {
 				continue;
 			}
 			CivilianEntity civilian = ModEntities.CIVILIAN.create(level, EntitySpawnReason.NATURAL);
@@ -125,7 +132,7 @@ public final class CivilianSpawner {
 				break;
 			}
 			int skins = CivilianEntity.SKINS - CivilianEntity.FARMER_SKINS;
-			civilian.settle(city == null ? skins + random.nextInt(CivilianEntity.FARMER_SKINS) : random.nextInt(skins), at);
+			civilian.settle(country ? skins + random.nextInt(CivilianEntity.FARMER_SKINS) : random.nextInt(skins), at);
 			float yaw = random.nextFloat() * 360.0F;
 			civilian.snapTo(x + 0.5, at.getY(), z + 0.5, yaw, 0.0F);
 			civilian.setYHeadRot(yaw);
@@ -147,6 +154,12 @@ public final class CivilianSpawner {
 				return;
 			}
 		}
+	}
+
+	/** Travellers stay at the terminal and the car park, off the runway; dockers stay on the quay side. */
+	private static boolean visitable(Site site, int x, int z) {
+		int r = site.r(x, z);
+		return site.contains(x, z, 0) && (site.type() == Site.Type.AIRPORT ? r >= -24 : r <= -2);
 	}
 
 	private static boolean standable(ServerLevel level, BlockPos at, boolean countryside) {

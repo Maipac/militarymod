@@ -71,7 +71,7 @@ public class CivilianEntity extends PathfinderMob {
 	public static boolean pavement(BlockState state) {
 		return state.is(Blocks.SMOOTH_STONE) || state.is(Blocks.STONE_BRICKS) || state.is(Blocks.POLISHED_ANDESITE)
 			|| state.is(Blocks.ANDESITE) || state.is(Blocks.COBBLESTONE) || state.is(Blocks.GRASS_BLOCK)
-			|| state.is(Blocks.DIRT_PATH) || state.is(Blocks.GRAVEL);
+			|| state.is(Blocks.DIRT_PATH) || state.is(Blocks.GRAVEL) || state.is(Blocks.POLISHED_DIORITE);
 	}
 
 	@Override

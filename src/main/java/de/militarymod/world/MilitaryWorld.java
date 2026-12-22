@@ -35,8 +35,10 @@ public final class MilitaryWorld {
 		Registry.register(BuiltInRegistries.BIOME_SOURCE, MilitaryMod.id("military"), MilitaryBiomeSource.CODEC);
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, MilitaryMod.id("military"), MilitaryChunkGenerator.CODEC);
 		CityWatcher.register();
+		SiteCommand.register();
 		ServerTickEvents.END_SERVER_TICK.register(CityWatcher::tick);
 		ServerTickEvents.END_SERVER_TICK.register(CivilianSpawner::tick);
+		ServerLifecycleEvents.SERVER_STARTING.register(ExploredArea::starting);
 		ServerLifecycleEvents.SERVER_STARTED.register(CityState::load);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			CityWatcher.clear();
@@ -44,6 +46,7 @@ public final class MilitaryWorld {
 			CityPlan.clear();
 			de.militarymod.entity.Alarm.clear();
 			de.militarymod.entity.Defence.clear();
+			ExploredArea.stopped();
 		});
 	}
 }

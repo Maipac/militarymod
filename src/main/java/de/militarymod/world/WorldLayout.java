@@ -3,6 +3,7 @@ package de.militarymod.world;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -11,8 +12,12 @@ import java.util.concurrent.ConcurrentHashMap;
  * and in every chunk.
  *
  * <p>The world is a grid of cells of {@value #CELL} blocks. Every cell has a node; neighbouring nodes are joined by a
- * highway. A cell holds a city around its node, a military base next to it, or countryside. Around the spawn the cells follow
- * a fixed pattern (turned by the seed), so that there is always something to see and something to fight.
+ * highway. A cell holds a city around its node, a military base next to it, one of the special places ({@link Site}: airport,
+ * air force base, harbour, naval base, island) or countryside. Around the spawn the cells follow a fixed pattern (turned by the
+ * seed), so that there is always something to see and something to fight.
+ *
+ * <p>The special places came later than the first worlds. Cells in which something had been generated before keep exactly their
+ * old content (see {@link #protect}), so that nothing is ever cut off at the edge of the explored land.
  */
 public final class WorldLayout {
 	public static final int CELL = 768;
@@ -40,7 +45,7 @@ public final class WorldLayout {
 	}
 
 	public enum Kind {
-		METROPOLIS, CITY, TOWN, BASE, COUNTRY, SEA;
+		METROPOLIS, CITY, TOWN, BASE, COUNTRY, SEA, SITE;
 
 		public boolean isCity() {
 			return this == METROPOLIS || this == CITY || this == TOWN;
@@ -50,8 +55,11 @@ public final class WorldLayout {
 	/** A military base: centre of the compound, whether its runway looks east (gate south) or west (gate north), team. */
 	public record Base(int x, int z, boolean facingEast, int team) {}
 
-	/** One cell of the map. {@code city} and {@code base} are null unless the kind says so. */
-	public record Cell(int i, int j, int nodeX, int nodeZ, Kind kind, City city, Base base) {}
+	/**
+	 * One cell of the map. {@code city} and {@code base} are null unless the kind says so. {@code site} is set in cells of the
+	 * kind SITE, and in cells of the kind SEA that have an island or a harbour.
+	 */
+	public record Cell(int i, int j, int nodeX, int nodeZ, Kind kind, City city, Base base, Site site) {}
 
 	/** A city around the node of its cell. */
 	public final class City {
@@ -106,8 +114,8 @@ public final class WorldLayout {
 			}
 			int x0 = x + bi * period;
 			int z0 = z + bj * period;
-			return land(x0 + 4, z0 + 4) > SHORE && land(x0 + period - 4, z0 + 4) > SHORE && land(x0 + 4, z0 + period - 4) > SHORE
-				&& land(x0 + period - 4, z0 + period - 4) > SHORE && land(x0 + period / 2, z0 + period / 2) > SHORE;
+			return natural(x0 + 4, z0 + 4) > SHORE && natural(x0 + period - 4, z0 + 4) > SHORE && natural(x0 + 4, z0 + period - 4) > SHORE
+				&& natural(x0 + period - 4, z0 + period - 4) > SHORE && natural(x0 + period / 2, z0 + period / 2) > SHORE;
 		}
 
 		/** How far from the centre a block is: 0 in the middle, 1 at the edge. */
@@ -125,8 +133,11 @@ public final class WorldLayout {
 	private static final double SHORE = 0.02;
 	private static final int SEA_RADIUS = 1150;
 	private static final Map<Long, WorldLayout> CACHE = new ConcurrentHashMap<>();
+	/** Keys of the cells that keep their old content in the world that is running. */
+	private static volatile Set<Long> protectedCells = Set.of();
 
 	private final long seed;
+	private final Set<Long> explored;
 	/** Quarter turns of the fixed pattern around the spawn. */
 	private final int turn;
 	private final int seaX;
@@ -134,8 +145,9 @@ public final class WorldLayout {
 	private final Map<Long, Cell> cells = new ConcurrentHashMap<>();
 	private final Map<Long, List<Road>> roads = new ConcurrentHashMap<>();
 
-	private WorldLayout(long seed) {
+	private WorldLayout(long seed, Set<Long> explored) {
 		this.seed = seed;
+		this.explored = explored;
 		this.turn = (int) (mix(seed, 0, 0, 1) & 3);
 		int[] sea = turned(0, 1);
 		this.seaX = sea[0] * 2900;
@@ -143,7 +155,16 @@ public final class WorldLayout {
 	}
 
 	public static WorldLayout of(long seed) {
-		return CACHE.computeIfAbsent(seed, WorldLayout::new);
+		return CACHE.computeIfAbsent(seed, s -> new WorldLayout(s, protectedCells));
+	}
+
+	/**
+	 * Sets the cells (see {@link #key}) of the world that is about to run in which there are no special places, because they
+	 * were explored before there were any. Forgets every map computed so far, so call it before the world is generated.
+	 */
+	public static void protect(Set<Long> cells) {
+		protectedCells = Set.copyOf(cells);
+		CACHE.clear();
 	}
 
 	public long seed() {
@@ -187,8 +208,80 @@ public final class WorldLayout {
 
 	// ------------------------------------------------------------------ land and sea
 
-	/** Positive on land, negative in the sea; small values are the coast. */
+	/**
+	 * Positive on land, negative in the sea; small values are the coast. Special places change the natural coast: harbours and
+	 * naval bases straighten it, islands rise out of the water.
+	 */
 	public double land(int x, int z) {
+		double natural = natural(x, z);
+		Site site = cellAt(x, z).site();
+		return site == null ? natural : shaped(site, x, z, natural);
+	}
+
+	private double shaped(Site site, int x, int z, double natural) {
+		switch (site.type()) {
+			case HARBOR, NAVY -> {
+				int half = site.type() == Site.Type.NAVY ? Site.NAVY_HALF : Site.HARBOR_HALF;
+				int land = site.type() == Site.Type.NAVY ? Site.NAVY_LAND : Site.HARBOR_LAND;
+				int sea = site.type() == Site.Type.NAVY ? Site.NAVY_SEA : Site.HARBOR_SEA;
+				int f = site.f(x, z);
+				int r = site.r(x, z);
+				if (Math.abs(f) > half || r < -land || r > sea) {
+					return natural;
+				}
+				// firm ground behind the quay, deep water in front of it
+				return r <= 0 ? 0.3 : -0.085;
+			}
+			case ISLAND -> {
+				double inside = inland(site, x, z);
+				if (inside >= 0.0) {
+					// a ring of sand, then grass
+					return inside < 5.0 ? SHORE * 0.5 : 0.2;
+				}
+				if (inside < -Site.ISLAND_SHELF) {
+					return natural;
+				}
+				// shallow water around the island
+				return Math.max(natural, -0.008 + inside * 0.005);
+			}
+			default -> {
+				return natural;
+			}
+		}
+	}
+
+	/** How far inside the coast of an island a spot is (negative: in the water around it). */
+	public double inland(Site island, int x, int z) {
+		double distance = Math.hypot(x - island.x(), z - island.z());
+		double wobble = island.radius() * (0.13 * noise(x / 37.0, z / 37.0, 15) + 0.04 * noise(x / 11.0, z / 11.0, 16));
+		return island.radius() * 0.86 + wobble - distance;
+	}
+
+	/** The top solid block of a column of dry land: flat, except for the hills of some islands. */
+	public int height(int x, int z) {
+		Site site = cellAt(x, z).site();
+		if (site == null || site.type() != Site.Type.ISLAND) {
+			return SURFACE_Y;
+		}
+		int hill = switch (site.variant()) {
+			case Site.ISLAND_TROPICAL -> 9;
+			case Site.ISLAND_LIGHTHOUSE -> 7;
+			default -> 0;
+		};
+		if (hill == 0) {
+			return SURFACE_Y;
+		}
+		double inside = inland(site, x, z) - 8.0;
+		if (inside <= 0.0) {
+			return SURFACE_Y;
+		}
+		double t = Math.min(1.0, inside / (site.radius() * 0.6));
+		double bumps = 1.0 + 0.3 * noise(x / 19.0, z / 19.0, 17);
+		return SURFACE_Y + (int) Math.round(hill * t * t * (3.0 - 2.0 * t) * bumps);
+	}
+
+	/** The coast as it would be without any special place; the map itself is planned on this. */
+	double natural(int x, int z) {
 		double s = 0.27 + 0.62 * noise(x / 2300.0, z / 2300.0, 11) + 0.24 * noise(x / 800.0, z / 800.0, 12);
 		double dx = x - seaX;
 		double dz = z - seaZ;
@@ -222,7 +315,7 @@ public final class WorldLayout {
 		return Math.floorDiv(coordinate + HALF_CELL, CELL);
 	}
 
-	private static long key(int i, int j) {
+	public static long key(int i, int j) {
 		return (long) i << 32 | (j & 0xFFFFFFFFL);
 	}
 
@@ -296,7 +389,36 @@ public final class WorldLayout {
 		return null;
 	}
 
+	/** What the second ring around the spawn should hold, if it fits there. */
+	private Site.Type wantedSite(int i, int j) {
+		int[] p = unturned(i, j);
+		int a = p[0];
+		int b = p[1];
+		if (a == 2 && b == 0 || a == -1 && b == -2) {
+			return Site.Type.AIRPORT;
+		}
+		if (a == 0 && b == -2 || a == -2 && b == 1) {
+			return Site.Type.AIRBASE;
+		}
+		return null;
+	}
+
 	private Cell makeCell(int i, int j) {
+		Cell plain = plainCell(i, j);
+		if (explored.contains(key(i, j)) || pattern(i, j) != null) {
+			return plain;
+		}
+		Site site = SitePlanner.plan(this, plain, wantedSite(i, j));
+		if (site == null) {
+			return plain;
+		}
+		// the node stays where it is, and water stays water: the highways are the same with and without the site
+		Kind kind = plain.kind() == Kind.SEA ? Kind.SEA : Kind.SITE;
+		return new Cell(i, j, plain.nodeX(), plain.nodeZ(), kind, null, null, site);
+	}
+
+	/** The cell without special places. */
+	private Cell plainCell(int i, int j) {
 		boolean origin = i == 0 && j == 0;
 		Plan plan = pattern(i, j);
 		long cellSeed = mix(seed, i, j, 21);
@@ -323,24 +445,24 @@ public final class WorldLayout {
 		};
 		int nodeX = i * CELL + (origin ? 0 : (int) Math.round((unit(seed, i, j, 25) * 2.0 - 1.0) * jitter));
 		int nodeZ = j * CELL + (origin ? 0 : (int) Math.round((unit(seed, i, j, 26) * 2.0 - 1.0) * jitter));
-		if (land(nodeX, nodeZ) < 0.03) {
-			return new Cell(i, j, nodeX, nodeZ, Kind.SEA, null, null);
+		if (natural(nodeX, nodeZ) < 0.03) {
+			return new Cell(i, j, nodeX, nodeZ, Kind.SEA, null, null, null);
 		}
 		if (kind.isCity()) {
 			if (landShare(nodeX - halfOf(kind), nodeZ - halfOf(kind), nodeX + halfOf(kind), nodeZ + halfOf(kind)) < 0.55) {
-				return new Cell(i, j, nodeX, nodeZ, Kind.COUNTRY, null, null);
+				return new Cell(i, j, nodeX, nodeZ, Kind.COUNTRY, null, null, null);
 			}
 			City city = new City(i, j, nodeX, nodeZ, kind, style, occupied, cellSeed);
-			return new Cell(i, j, nodeX, nodeZ, kind, city, null);
+			return new Cell(i, j, nodeX, nodeZ, kind, city, null, null);
 		}
 		if (kind == Kind.BASE) {
 			Base base = placeBase(i, j, nodeX, nodeZ, cellSeed);
 			if (base != null) {
-				return new Cell(i, j, nodeX, nodeZ, kind, null, base);
+				return new Cell(i, j, nodeX, nodeZ, kind, null, base, null);
 			}
 			kind = Kind.COUNTRY;
 		}
-		return new Cell(i, j, nodeX, nodeZ, kind, null, null);
+		return new Cell(i, j, nodeX, nodeZ, kind, null, null, null);
 	}
 
 	/**
@@ -373,13 +495,13 @@ public final class WorldLayout {
 		return new int[] {base.x - 125, base.z - north, base.x + 125, base.z + south};
 	}
 
-	private double landShare(int x0, int z0, int x1, int z1) {
+	double landShare(int x0, int z0, int x1, int z1) {
 		int dry = 0;
 		int all = 0;
 		for (int x = x0; x <= x1; x += 24) {
 			for (int z = z0; z <= z1; z += 24) {
 				all++;
-				if (land(x, z) > SHORE) {
+				if (natural(x, z) > SHORE) {
 					dry++;
 				}
 			}
@@ -440,6 +562,12 @@ public final class WorldLayout {
 		}
 		int[] a = baseArea(base);
 		return x >= a[0] - margin && x <= a[2] + margin && z >= a[1] - margin && z <= a[3] + margin ? base : null;
+	}
+
+	/** The special place whose area (plus {@code margin}) contains the point, or null. */
+	public Site siteAt(int x, int z, int margin) {
+		Site site = cellAt(x, z).site();
+		return site != null && site.contains(x, z, margin) ? site : null;
 	}
 
 	/** Cities of the cells within {@code radius} cells around the point. */
@@ -505,7 +633,36 @@ public final class WorldLayout {
 			int gate = base.z + (base.facingEast ? 61 : -61);
 			list.add(piece(base.x, gate, base.x, here.nodeZ()));
 		}
+		Site site = here.site();
+		if (site != null) {
+			drive(list, here, site);
+		}
 		return list;
+	}
+
+	/** Airfields, harbours and naval bases have their own access road from the gate to the highway behind it. */
+	private void drive(List<Road> list, Cell cell, Site site) {
+		if (site.type() == Site.Type.ISLAND) {
+			return;
+		}
+		int gateR = switch (site.type()) {
+			case AIRPORT, AIRBASE -> 62;
+			case HARBOR -> -Site.HARBOR_LAND + 2;
+			default -> -Site.NAVY_LAND + 2;
+		};
+		// the gate looks away from the middle of the site, towards +r at airfields and towards the land at the coast
+		Site.Facing out = site.type().airfield() ? site.facing().right() : site.facing().left();
+		int gx = site.wx(0, gateR);
+		int gz = site.wz(0, gateR);
+		int ex = out.dx == 0 ? gx : cell.nodeX();
+		int ez = out.dz == 0 ? gz : cell.nodeZ();
+		if ((ex - gx) * out.dx + (ez - gz) * out.dz <= 0 || cell.kind() == Kind.SEA) {
+			return;
+		}
+		Road road = piece(gx, gz, ex, ez);
+		if (waterLength(List.of(road)) == 0) {
+			list.add(road);
+		}
 	}
 
 	private static Road piece(int ax, int az, int bx, int bz) {
@@ -558,6 +715,10 @@ public final class WorldLayout {
 					if (x1 >= a[0] - margin && x0 <= a[2] + margin && z1 >= a[1] - margin && z0 <= a[3] + margin) {
 						return false;
 					}
+				}
+				Site site = cell.site();
+				if (site != null && site.overlaps(x0, z0, x1, z1, margin)) {
+					return false;
 				}
 			}
 		}

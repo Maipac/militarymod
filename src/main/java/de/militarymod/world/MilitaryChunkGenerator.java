@@ -76,6 +76,8 @@ public class MilitaryChunkGenerator extends ChunkGenerator {
 
 	@Override
 	public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> structureSets, RandomState randomState, long seed) {
+		// what was explored before there were harbours and airports stays as it was
+		ExploredArea.apply();
 		layout = WorldLayout.of(seed);
 		if (biomeSource instanceof MilitaryBiomeSource source) {
 			source.useSeed(seed);
@@ -146,7 +148,7 @@ public class MilitaryChunkGenerator extends ChunkGenerator {
 			return new Column(WorldLayout.SEA_LEVEL - 1 - depth, true, depth <= 12, depth > 12);
 		}
 		boolean beach = map != null && map.beach(x, z);
-		return new Column(WorldLayout.SURFACE_Y, false, beach, false);
+		return new Column(map != null ? map.height(x, z) : WorldLayout.SURFACE_Y, false, beach, false);
 	}
 
 	@Override
@@ -162,7 +164,7 @@ public class MilitaryChunkGenerator extends ChunkGenerator {
 	public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor heightAccessor, RandomState randomState) {
 		Column column = column(x, z);
 		int minY = heightAccessor.getMinY();
-		BlockState[] states = new BlockState[WorldLayout.SURFACE_Y + 2 - minY];
+		BlockState[] states = new BlockState[Math.max(WorldLayout.SURFACE_Y, column.floor) + 2 - minY];
 		for (int i = 0; i < states.length; i++) {
 			states[i] = column.at(minY + i, minY);
 		}
@@ -190,6 +192,9 @@ public class MilitaryChunkGenerator extends ChunkGenerator {
 		WorldLayout.Cell cell = map.cellAt(canvas.minX, canvas.minZ);
 		if (cell.base() != null) {
 			base(canvas, cell.base());
+		}
+		if (cell.site() != null) {
+			SiteBuilders.build(canvas, map, cell.site());
 		}
 		RoadBuilder.build(canvas, map);
 		if (cell.city() != null) {
@@ -262,6 +267,10 @@ public class MilitaryChunkGenerator extends ChunkGenerator {
 		WorldLayout.City city = map.cityAt(feetPos.getX(), feetPos.getZ(), 0);
 		if (city != null) {
 			result.add("Militärwelt: " + city.name);
+		}
+		Site site = map.siteAt(feetPos.getX(), feetPos.getZ(), 0);
+		if (site != null) {
+			result.add("Militärwelt: " + site.name());
 		}
 	}
 

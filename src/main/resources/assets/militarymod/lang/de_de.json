@@ -1418,5 +1418,15 @@
   "civilian.militarymod.direction.4": "Süden",
   "civilian.militarymod.direction.5": "Südwesten",
   "civilian.militarymod.direction.6": "Westen",
-  "civilian.militarymod.direction.7": "Nordwesten"
+  "civilian.militarymod.direction.7": "Nordwesten",
+  "message.militarymod.places_list": "Besondere Orte in deiner Nähe:",
+  "message.militarymod.places_none": "Nichts in der Nähe gefunden.",
+  "site.militarymod.airport": "Flughafen",
+  "site.militarymod.airbase": "Luftwaffenstützpunkt",
+  "site.militarymod.harbor": "Hafen",
+  "site.militarymod.navy": "Marinebasis",
+  "site.militarymod.island_tropical": "Tropeninsel",
+  "site.militarymod.island_lighthouse": "Leuchtturminsel",
+  "site.militarymod.island_military": "Festungsinsel",
+  "site.militarymod.island_airstrip": "Flugfeldinsel"
 }
