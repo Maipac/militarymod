@@ -42,6 +42,8 @@ public class SelfPropelledHowitzerEntity extends ConvoyVehicleEntity {
 	private int cooldown;
 	private int fireTimeout;
 	private boolean firePending;
+	/** The soldier who drives laid the gun himself (he is on an assault). */
+	private boolean soldierLaid;
 
 	public SelfPropelledHowitzerEntity(EntityType<? extends SelfPropelledHowitzerEntity> type, Level level) {
 		super(type, level);
@@ -198,11 +200,39 @@ public class SelfPropelledHowitzerEntity extends ConvoyVehicleEntity {
 	}
 
 	@Override
+	public double standoff() {
+		return 200.0;
+	}
+
+	/** On an assault a soldier crew shells the objective for as long as there are shells and it is in range. */
+	private void soldierGunnery(ServerLevel level) {
+		SoldierEntity gunner = npcDriver();
+		BlockPos objective = gunner != null && gunner.order() == SoldierEntity.Order.ASSAULT ? gunner.anchor() : null;
+		if (objective != null && ammo() > 0) {
+			double range = rangeTo(objective);
+			Player owner = gunner.ownerPlayer();
+			if (range >= MIN_RANGE && range <= MAX_RANGE && (owner == null || owner.distanceToSqr(Vec3.atCenterOf(objective)) > 24.0 * 24.0)) {
+				target = objective;
+				firePending = true;
+				fireTimeout = FIRE_TIMEOUT;
+				soldierLaid = true;
+			}
+		} else if (soldierLaid) {
+			target = null;
+			firePending = false;
+			soldierLaid = false;
+		}
+	}
+
+	@Override
 	protected void serverTick(ServerLevel level) {
 		if (cooldown > 0) {
 			cooldown--;
 		}
 		setCooldown(cooldown);
+		if (this.tickCount % 10 == 0) {
+			soldierGunnery(level);
+		}
 		if (target != null && standing()) {
 			setAim(approach(aimYaw(), desiredYaw(), 2.8F), approach(aimPitch(), desiredElevation(), 1.6F));
 		} else {

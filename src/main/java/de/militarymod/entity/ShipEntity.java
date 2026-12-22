@@ -70,7 +70,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Model space and seat offsets: x is positive to port (left), z positive to the bow, y above the waterline.
  */
-public class ShipEntity extends Mob implements HullOwner, Owned {
+public class ShipEntity extends Mob implements HullOwner, Owned, Crewed {
 	/**
 	 * One box of the hull ({@link ShipPart}): the centre ({@code x} to port, {@code z} to the bow) and half the size of a
 	 * rectangle in the ship's own frame, and its top above the waterline. Taken from the models (tools/gen_ships.py).
@@ -580,6 +580,10 @@ public class ShipEntity extends Mob implements HullOwner, Owned {
 
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+		InteractionResult crew = Crews.interact(this, player, hand);
+		if (crew != null) {
+			return crew;
+		}
 		if (this.level().isClientSide()) {
 			return InteractionResult.SUCCESS;
 		}
@@ -823,7 +827,8 @@ public class ShipEntity extends Mob implements HullOwner, Owned {
 
 	@Override
 	public @Nullable LivingEntity getControllingPassenger() {
-		return this.getFirstPassenger() instanceof Player p ? p : null;
+		// with a soldier at the helm the server sails the ship, whoever else is aboard
+		return npcDriver() == null && this.getFirstPassenger() instanceof Player p ? p : null;
 	}
 
 	@Override
@@ -906,6 +911,16 @@ public class ShipEntity extends Mob implements HullOwner, Owned {
 		}
 		// rudder: slow to react, and a ship only turns while it moves
 		float wantedRudder = manned ? (float) -input.x : 0.0F;
+		SoldierEntity helmsman = manned ? null : npcDriver();
+		if (helmsman != null && this.level() instanceof ServerLevel level) {
+			double water = seaLevel();
+			if (!Double.isNaN(water)) {
+				SeaHelm.Command command = npcHelm.steer(level, this, this, helmsman, type.maxSpeed, type.beam, Math.abs(speed),
+					(x, z) -> water(x, z, water));
+				throttle += Mth.clamp(command.throttle() - throttle, -0.02F * type.accel, 0.012F * type.accel);
+				wantedRudder = -command.steer();
+			}
+		}
 		rudder += (wantedRudder - rudder) * 0.1F;
 		double moving = Mth.clamp(Math.abs(speed) / (type.maxSpeed * 0.6), 0.0, 1.0);
 		turnRate = (float) (rudder * type.turn * moving * (speed < 0 ? -1.0 : 1.0));
@@ -1076,6 +1091,103 @@ public class ShipEntity extends Mob implements HullOwner, Owned {
 		player.sendOverlayMessage(Component.translatable("message.militarymod.ship_no_station").withStyle(ChatFormatting.RED));
 	}
 
+	// ------------------------------------------------------------------ soldiers as crew
+
+	@Override
+	public int crewSeats() {
+		return type().seatCount();
+	}
+
+	@Override
+	public @Nullable Entity helmsman() {
+		return type() == Type.DESTROYER ? occupant(STATION_BRIDGE) : this.getFirstPassenger();
+	}
+
+	@Override
+	public boolean mayCommand(Player player) {
+		return canUse(player);
+	}
+
+	@Override
+	public void crewJoined(Player player) {
+		if (owner == null) {
+			owner = player.getUUID();
+		}
+	}
+
+	@Override
+	public boolean afloat() {
+		return true;
+	}
+
+	@Override
+	public double halfLength() {
+		return type().length / 2.0;
+	}
+
+	@Override
+	public double standoff() {
+		return 70.0;
+	}
+
+	/** The levers of a soldier at the helm. */
+	private final SeaHelm npcHelm = new SeaHelm();
+	/** What the soldier at the bow gun of the destroyer is aiming at (entity id, -1 none). */
+	private int npcGunTarget = -1;
+
+	private static final double NPC_GUN_RANGE = 96.0;
+	private static final double NPC_GUN_MIN_RANGE = 14.0;
+
+	/** A soldier at the bow gun picks a foe of another team on the surface or the shore and shells it. */
+	private void soldierGunnery(ServerLevel level, SoldierEntity gunner) {
+		Team team = gunner.team();
+		Vec3 pivot = toWorld(GUN_PIVOT.x, GUN_PIVOT.y, GUN_PIVOT.z);
+		if (this.tickCount % 10 == 0) {
+			AABB box = this.getBoundingBox().inflate(NPC_GUN_RANGE, 24.0, NPC_GUN_RANGE);
+			LivingEntity found = level.getEntitiesOfClass(LivingEntity.class, box, e -> gunTargetAt(level, team, gunner, pivot, e)).stream()
+				.min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+			npcGunTarget = found == null ? -1 : found.getId();
+		}
+		if (!(npcGunTarget >= 0 && level.getEntity(npcGunTarget) instanceof LivingEntity target && target.isAlive())) {
+			setIfChanged(DATA_TURRET_YAW, 0.0F);
+			setIfChanged(DATA_TURRET_PITCH, 0.0F);
+			return;
+		}
+		Vec3 line = target.getBoundingBox().getCenter().subtract(pivot);
+		double flight = line.length() / 3.6;
+		float yaw = (float) (Mth.atan2(-line.x, line.z) * Mth.RAD_TO_DEG);
+		float pitch = (float) (-Mth.atan2(line.y + 0.5 * 0.012 * flight * flight, line.horizontalDistance()) * Mth.RAD_TO_DEG);
+		setIfChanged(DATA_TURRET_YAW, Mth.wrapDegrees(yaw - this.getYRot()));
+		setIfChanged(DATA_TURRET_PITCH, Mth.clamp(pitch, -45.0F, 8.0F));
+		if (gunCooldown <= 0 && pitch >= -45.0F && pitch <= 8.0F) {
+			gunCooldown = GUN_RELOAD * 2;
+			shootGun(level, gunner, yaw, pitch);
+		}
+	}
+
+	private boolean gunTargetAt(ServerLevel level, @Nullable Team team, SoldierEntity gunner, Vec3 pivot, LivingEntity e) {
+		if (e == this || !e.isAlive() || e.isSpectator() || e.isInvisible() || e.getRootVehicle() == this || e.isUnderWater()) {
+			return false;
+		}
+		if (e instanceof Player p && p.isCreative()) {
+			return false;
+		}
+		Team theirs = Teams.of(e);
+		if (theirs == null || theirs == team) {
+			return false;
+		}
+		Vec3 aim = e.getBoundingBox().getCenter();
+		double d = aim.distanceTo(pivot);
+		if (d < NPC_GUN_MIN_RANGE || d > NPC_GUN_RANGE) {
+			return false;
+		}
+		// never shell next to our own people
+		boolean friendsNear = !level.getEntitiesOfClass(LivingEntity.class, e.getBoundingBox().inflate(7.0),
+			f -> f != e && f.getRootVehicle() != this && (Teams.isFriend(team, f) || f instanceof Player p && p.getUUID().equals(gunner.owner()))).isEmpty();
+		return !friendsNear && level.clip(new ClipContext(pivot, aim, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS
+			&& !SmokeScreens.obscures(level, pivot, aim);
+	}
+
 	/** Where the bow turret of the destroyer sits, in the ship's frame. */
 	private static final Vec3 GUN_PIVOT = new Vec3(0.0, 2.7, 8.5);
 	private static final Vec3 AA_PIVOT = new Vec3(0.0, 3.4, -11.0);
@@ -1090,9 +1202,13 @@ public class ShipEntity extends Mob implements HullOwner, Owned {
 			return;
 		}
 		gunCooldown = GUN_RELOAD;
-		Vec3 dir = Vec3.directionFromRotation(Mth.clamp(player.getXRot(), -45.0F, 8.0F), player.getYRot());
+		shootGun(level, player, player.getYRot(), player.getXRot());
+	}
+
+	private void shootGun(ServerLevel level, LivingEntity shooter, float yaw, float pitch) {
+		Vec3 dir = Vec3.directionFromRotation(Mth.clamp(pitch, -45.0F, 8.0F), yaw);
 		Vec3 muzzle = toWorld(GUN_PIVOT.x, GUN_PIVOT.y, GUN_PIVOT.z).add(dir.scale(5.2));
-		ExplosiveProjectile shell = ExplosiveProjectile.create(ModEntities.HOWITZER_SHELL, level, ExplosiveProjectile.Kind.HOWITZER, player, muzzle);
+		ExplosiveProjectile shell = ExplosiveProjectile.create(ModEntities.HOWITZER_SHELL, level, ExplosiveProjectile.Kind.HOWITZER, shooter, muzzle);
 		shell.setDeltaMovement(dir.scale(3.6));
 		level.addFreshEntity(shell);
 		level.playSound(null, muzzle.x, muzzle.y, muzzle.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 5.0F, 0.6F);
@@ -1706,7 +1822,9 @@ public class ShipEntity extends Mob implements HullOwner, Owned {
 		if (type() == Type.DESTROYER) {
 			// each gun follows the view of whoever stands at it, and stays put when its station is empty
 			Entity gunner = occupant(STATION_GUN);
-			if (gunner != null) {
+			if (gunner instanceof SoldierEntity soldier) {
+				soldierGunnery(level, soldier);
+			} else if (gunner != null) {
 				setIfChanged(DATA_TURRET_YAW, Mth.wrapDegrees(gunner.getYRot() - this.getYRot()));
 				setIfChanged(DATA_TURRET_PITCH, Mth.clamp(gunner.getXRot(), -45.0F, 8.0F));
 			}

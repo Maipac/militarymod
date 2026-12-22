@@ -48,7 +48,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Local coordinates of a vehicle: x = left, y = up, z = forward.
  */
-public abstract class ConvoyVehicleEntity extends Mob {
+public abstract class ConvoyVehicleEntity extends Mob implements Crewed {
 	public static final int ACTION_PRIMARY = 0;
 	public static final int ACTION_SECONDARY = 1;
 	public static final int ACTION_MODE = 2;
@@ -76,11 +76,13 @@ public abstract class ConvoyVehicleEntity extends Mob {
 	private int engineSoundTimer;
 	/** Autopilot of a vehicle on enemy patrol (soldiers ride in it); null for every vehicle that belongs to a player. */
 	private @Nullable VehiclePatrol patrol;
+	/** The wheel of a soldier who drives it for a player. */
+	private final GroundDriver npcWheel = new GroundDriver();
 
 	protected ConvoyVehicleEntity(EntityType<? extends ConvoyVehicleEntity> type, Level level) {
 		super(type, level);
 		this.setPersistenceRequired();
-		this.moveControl = new VehiclePatrol.SteeringControl(this);
+		this.moveControl = new VehiclePatrol.SteeringControl<>(this, patrolTurnRate());
 	}
 
 	protected static AttributeSupplier.Builder attributes(double health, double armor, double speed, double stepHeight) {
@@ -309,10 +311,39 @@ public abstract class ConvoyVehicleEntity extends Mob {
 		}
 	}
 
+	// ------------------------------------------------------------------ soldiers as crew
+
+	@Override
+	public int crewSeats() {
+		return seatCount();
+	}
+
+	@Override
+	public boolean mayCommand(Player player) {
+		return !hostileCrew(player) && canUse(player);
+	}
+
+	@Override
+	public void crewJoined(Player player) {
+		if (owner == null) {
+			owner = player.getUUID();
+		}
+		patrol = null;
+	}
+
+	@Override
+	public double halfLength() {
+		return this.getBbWidth() / 2.0 + 1.0;
+	}
+
 	// ------------------------------------------------------------------ interaction
 
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+		InteractionResult crew = Crews.interact(this, player, hand);
+		if (crew != null) {
+			return crew;
+		}
 		if (this.level().isClientSide()) {
 			return InteractionResult.SUCCESS;
 		}
@@ -533,11 +564,17 @@ public abstract class ConvoyVehicleEntity extends Mob {
 			if (recoil() > 0) {
 				this.entityData.set(DATA_RECOIL, recoil() - 1);
 			}
+			SoldierEntity chauffeur = patrol == null && canSteer() ? npcDriver() : null;
 			if (patrol != null) {
 				patrol.tick(level, this);
 				if (this.isRemoved()) {
 					return;
 				}
+			} else if (chauffeur != null) {
+				this.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(48.0);
+				npcWheel.tick(level, this, this, chauffeur, patrolTurnRate());
+			} else {
+				npcWheel.reset(this);
 			}
 			tickGunner();
 			serverTick(level);
@@ -574,7 +611,7 @@ public abstract class ConvoyVehicleEntity extends Mob {
 			damage *= bulletFactor();
 		}
 		boolean hurt = super.hurtServer(level, source, damage);
-		if (hurt && patrol != null && source.getEntity() instanceof LivingEntity attacker) {
+		if (hurt && source.getEntity() instanceof LivingEntity attacker) {
 			for (Entity rider : this.getPassengers()) {
 				if (rider instanceof SoldierEntity soldier) {
 					soldier.provoke(level, attacker); // the crew answers fire

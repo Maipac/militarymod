@@ -64,7 +64,7 @@ import org.jspecify.annotations.Nullable;
 public class SoldierEntity extends PathfinderMob {
 	/** What the soldier is currently told to do. */
 	public enum Order implements StringRepresentable {
-		IDLE("idle"), FOLLOW("follow"), PATROL("patrol"), GUARD("guard"), ASSAULT("assault");
+		IDLE("idle"), FOLLOW("follow"), PATROL("patrol"), GUARD("guard"), ASSAULT("assault"), DEFEND("defend");
 
 		private final String name;
 
@@ -207,7 +207,12 @@ public class SoldierEntity extends PathfinderMob {
 	private final List<BlockPos> route = new ArrayList<>();
 	private int routeIndex;
 	private @Nullable BlockPos anchor;
+	/** Following as the driver of a vehicle: the vehicle ahead in the column (null: straight behind the owner). */
+	private @Nullable UUID convoyAhead;
 	private int radius = DEFAULT_GUARD_RADIUS;
+	/** Defending: the middle and the size of the area (the own post in it is {@link #anchor}). */
+	private @Nullable BlockPos defendCenter;
+	private int defendRadius;
 	private @Nullable UUID focus;
 	/** Garrison of a world-generated outpost: also fights players without a team (only its own team is spared). */
 	private boolean garrison;
@@ -388,9 +393,19 @@ public class SoldierEntity extends PathfinderMob {
 	}
 
 	public void orderFollow() {
+		orderFollow(null);
+	}
+
+	/** Follow the owner; a driver keeps behind the vehicle {@code ahead} in the column instead. */
+	public void orderFollow(@Nullable UUID ahead) {
 		this.order = Order.FOLLOW;
+		this.convoyAhead = ahead;
 		this.post = null;
 		this.focus = null;
+	}
+
+	public @Nullable UUID convoyAhead() {
+		return convoyAhead;
 	}
 
 	public void orderPatrol(List<BlockPos> points) {
@@ -409,6 +424,36 @@ public class SoldierEntity extends PathfinderMob {
 		this.focus = null;
 		// special forces do not crowd the post: each one takes a spot of its own around it
 		this.post = role().elite ? SpecialOps.holdingSpot(this, point) : null;
+	}
+
+	/** Hold {@code ownPost} and drive off whoever comes into the area of {@code area} blocks around {@code center}. */
+	public void orderDefend(BlockPos ownPost, BlockPos center, int area) {
+		this.order = Order.DEFEND;
+		this.anchor = ownPost;
+		this.defendCenter = center;
+		this.defendRadius = area;
+		this.radius = 6;
+		this.focus = null;
+		this.post = null;
+		this.getNavigation().stop();
+	}
+
+	public @Nullable BlockPos defendCenter() {
+		return defendCenter;
+	}
+
+	public int defendRadius() {
+		return defendRadius;
+	}
+
+	/** Whether {@code e} has got into the area this soldier defends. */
+	public boolean inDefendedArea(Entity e) {
+		if (defendCenter == null) {
+			return false;
+		}
+		double dx = e.getX() - (defendCenter.getX() + 0.5);
+		double dz = e.getZ() - (defendCenter.getZ() + 0.5);
+		return dx * dx + dz * dz <= (double) defendRadius * defendRadius;
 	}
 
 	/** Storm {@code objective}; with {@code focusTarget} the soldier goes after that creature first. */
@@ -488,6 +533,7 @@ public class SoldierEntity extends PathfinderMob {
 				Player o = ownerPlayer();
 				yield o == null || e.distanceToSqr(o) <= Mth.square(32.0);
 			}
+			case DEFEND -> inDefendedArea(e) || e.distanceToSqr(this) <= Mth.square(16.0);
 			default -> true;
 		};
 	}
@@ -743,6 +789,24 @@ public class SoldierEntity extends PathfinderMob {
 				lookAround(level);
 				return false;
 			}
+			case DEFEND -> {
+				if (anchor == null) {
+					return false;
+				}
+				LivingEntity intruder = Defence.intruder(level, this, true);
+				if (intruder != null && this.distanceToSqr(intruder) > 36.0) {
+					goTo(intruder.position(), 1.25);
+					return true;
+				}
+				Vec3 c = Vec3.atBottomCenterOf(anchor);
+				if (Mth.square(c.x - this.getX()) + Mth.square(c.z - this.getZ()) > 6.0) {
+					goTo(c, 1.0);
+					return true;
+				}
+				this.getNavigation().stop();
+				lookAround(level);
+				return false;
+			}
 			default -> {
 				lookAround(level);
 				return false;
@@ -982,7 +1046,14 @@ public class SoldierEntity extends PathfinderMob {
 		if (anchor != null) {
 			output.store("Anchor", BlockPos.CODEC, anchor);
 		}
+		if (convoyAhead != null) {
+			output.store("ConvoyAhead", UUIDUtil.CODEC, convoyAhead);
+		}
 		output.putInt("Radius", radius);
+		if (defendCenter != null) {
+			output.store("DefendCenter", BlockPos.CODEC, defendCenter);
+			output.putInt("DefendRadius", defendRadius);
+		}
 		output.putBoolean("Garrison", garrison);
 		output.putBoolean("Patrol", patrol);
 		output.putLong("Squad", squad);
@@ -1005,7 +1076,10 @@ public class SoldierEntity extends PathfinderMob {
 		owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
 		focus = input.read("Focus", UUIDUtil.CODEC).orElse(null);
 		anchor = input.read("Anchor", BlockPos.CODEC).orElse(null);
+		convoyAhead = input.read("ConvoyAhead", UUIDUtil.CODEC).orElse(null);
 		radius = input.getIntOr("Radius", DEFAULT_GUARD_RADIUS);
+		defendCenter = input.read("DefendCenter", BlockPos.CODEC).orElse(null);
+		defendRadius = input.getIntOr("DefendRadius", 0);
 		garrison = input.getBooleanOr("Garrison", false);
 		patrol = input.getBooleanOr("Patrol", false);
 		squad = input.getLongOr("Squad", 0L);

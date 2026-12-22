@@ -53,7 +53,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>The boat is driven by the server (like the submarine); its own origin is the keel, the waterline is {@link #DRAFT} above it.
  */
-public class AswBoatEntity extends Mob implements HullOwner, Owned {
+public class AswBoatEntity extends Mob implements HullOwner, Owned, Crewed {
 	public static final double LENGTH = 26.0;
 	public static final double BEAM = 5.0;
 	/** The keel hangs this deep below the waterline. */
@@ -371,10 +371,56 @@ public class AswBoatEntity extends Mob implements HullOwner, Owned {
 		return this.position().add(flat.x, y, flat.z);
 	}
 
+	// ------------------------------------------------------------------ soldiers as crew
+
+	/** The levers of a soldier at the helm. */
+	private final SeaHelm npcHelm = new SeaHelm();
+
+	@Override
+	public int crewSeats() {
+		return SEATS;
+	}
+
+	@Override
+	public @Nullable Entity helmsman() {
+		return occupant(0);
+	}
+
+	@Override
+	public boolean mayCommand(Player player) {
+		return canUse(player);
+	}
+
+	@Override
+	public void crewJoined(Player player) {
+		if (owner == null) {
+			owner = player.getUUID();
+		}
+	}
+
+	@Override
+	public boolean afloat() {
+		return true;
+	}
+
+	@Override
+	public double halfLength() {
+		return LENGTH / 2.0;
+	}
+
+	@Override
+	public double standoff() {
+		return 40.0;
+	}
+
 	// ------------------------------------------------------------------ boarding and loading
 
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+		InteractionResult crew = Crews.interact(this, player, hand);
+		if (crew != null) {
+			return crew;
+		}
 		if (this.level().isClientSide()) {
 			return InteractionResult.SUCCESS;
 		}
@@ -537,8 +583,19 @@ public class AswBoatEntity extends Mob implements HullOwner, Owned {
 			}
 			steer = (keys.left() ? 1.0F : 0.0F) - (keys.right() ? 1.0F : 0.0F);
 		} else {
-			// nobody at the helm: the boat's own mind (or it lies still)
-			float[] mind = think(level);
+			// a soldier at the helm follows his order, but on guard the boat still hunts by itself; with nobody there
+			// the boat's own mind decides (or it lies still)
+			SoldierEntity helmsman = npcDriver();
+			Entity quarry = helmsman == null ? null : quarry(level);
+			boolean hunting = helmsman != null && (helmsman.order() == SoldierEntity.Order.GUARD || helmsman.order() == SoldierEntity.Order.DEFEND) && quarry != null && quarry.isAlive();
+			float[] mind;
+			if (helmsman == null || hunting) {
+				mind = think(level);
+			} else {
+				SeaHelm.Command command = npcHelm.steer(level, this, this, helmsman, MAX_SPEED, BEAM, Math.abs(speed),
+					(x, z) -> openWater(x, z));
+				mind = new float[] {command.throttle(), command.steer()};
+			}
 			throttle += (mind[0] - throttle) * 0.1F;
 			steer = mind[1];
 		}

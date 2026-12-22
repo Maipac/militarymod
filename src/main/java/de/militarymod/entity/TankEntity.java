@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** Drivable main battle tank. W/S drive, A/D turn the hull, the turret follows the driver's view. */
-public class TankEntity extends Mob {
+public class TankEntity extends Mob implements Crewed {
 	public static final int FIRE_COOLDOWN = 60;
 	private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_COOLDOWN =
 		net.minecraft.network.syncher.SynchedEntityData.defineId(TankEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
@@ -56,10 +56,41 @@ public class TankEntity extends Mob {
 	private float aiPitch;
 	private int aiTimer;
 	private int aiTargetId = -1;
+	/** The levers of a soldier who drives the tank. */
+	private final GroundDriver npcWheel = new GroundDriver();
+	private static final float NPC_TURN = 6.0F;
 
 	public TankEntity(EntityType<? extends TankEntity> type, Level level) {
 		super(type, level);
 		this.setPersistenceRequired();
+		this.moveControl = new VehiclePatrol.SteeringControl<>(this, NPC_TURN);
+	}
+
+	// ------------------------------------------------------------------ a soldier as crew
+
+	@Override
+	public int crewSeats() {
+		return 1;
+	}
+
+	@Override
+	public boolean mayCommand(Player player) {
+		return true; // an empty tank is anybody's, a crewed one obeys whom its soldier obeys
+	}
+
+	@Override
+	public void crewJoined(Player player) {
+		setGarrison(null);
+	}
+
+	@Override
+	public double halfLength() {
+		return 2.5;
+	}
+
+	@Override
+	public double standoff() {
+		return 24.0;
 	}
 
 	@Override
@@ -87,6 +118,10 @@ public class TankEntity extends Mob {
 
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+		InteractionResult crew = Crews.interact(this, player, hand);
+		if (crew != null) {
+			return crew;
+		}
 		ItemStack held = player.getItemInHand(hand);
 		if (held.is(net.minecraft.world.item.Items.IRON_BLOCK) && this.getHealth() < this.getMaxHealth()) {
 			if (!this.level().isClientSide()) {
@@ -114,6 +149,12 @@ public class TankEntity extends Mob {
 		if (this.getPassengers().isEmpty() && !player.isSecondaryUseActive()) {
 			if (!this.level().isClientSide()) {
 				player.startRiding(this);
+			}
+			return InteractionResult.SUCCESS;
+		}
+		if (npcDriver() != null && !player.isSecondaryUseActive()) {
+			if (!this.level().isClientSide()) {
+				player.sendOverlayMessage(Component.translatable("message.militarymod.crew_occupied").withStyle(ChatFormatting.YELLOW));
 			}
 			return InteractionResult.SUCCESS;
 		}
@@ -234,11 +275,12 @@ public class TankEntity extends Mob {
 		}
 	}
 
-	private void garrisonTick(ServerLevel level) {
+	/** The gunnery of a garrison tank, or of one a soldier drives ({@code crewed}: that one only fights other teams). */
+	private void gunTick(ServerLevel level, Team team, boolean crewed) {
 		Vec3 pivot = this.position().add(0, 1.55, 0);
 		if (--aiTimer <= 0) {
 			aiTimer = 8 + this.random.nextInt(5);
-			LivingEntity found = findFoe(level, pivot);
+			LivingEntity found = findFoe(level, pivot, team, crewed);
 			aiTargetId = found == null ? -1 : found.getId();
 		}
 		Entity t = aiTargetId >= 0 ? level.getEntity(aiTargetId) : null;
@@ -266,17 +308,29 @@ public class TankEntity extends Mob {
 		return e.position().add(0, e.getBbHeight() * 0.6, 0);
 	}
 
-	private @Nullable LivingEntity findFoe(ServerLevel level, Vec3 pivot) {
+	private @Nullable LivingEntity findFoe(ServerLevel level, Vec3 pivot, Team team, boolean crewed) {
 		AABB box = this.getBoundingBox().inflate(GARRISON_RANGE, 16.0, GARRISON_RANGE);
-		return level.getEntitiesOfClass(LivingEntity.class, box, e -> e != this && isFoe(level, pivot, e)).stream()
+		return level.getEntitiesOfClass(LivingEntity.class, box,
+				e -> e != this && isFoe(level, pivot, team, e) && (!crewed || safeToShell(level, team, e))).stream()
 			.min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
 	}
 
-	private boolean isFoe(ServerLevel level, Vec3 pivot, LivingEntity e) {
+	/** A soldier gunner leaves monsters to the rifles and does not shell anything next to his own people. */
+	private boolean safeToShell(ServerLevel level, Team team, LivingEntity target) {
+		if (Teams.of(target) == null) {
+			return false;
+		}
+		SoldierEntity driver = npcDriver();
+		return level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(6.0),
+			e -> e != target && e != this && e.getVehicle() != this && (Teams.isFriend(team, e)
+				|| driver != null && e instanceof Player p && p.getUUID().equals(driver.owner()))).isEmpty();
+	}
+
+	private boolean isFoe(ServerLevel level, Vec3 pivot, Team team, LivingEntity e) {
 		if (!e.isAlive() || e.isInvisible() || e.isSpectator() || e.getVehicle() == this) {
 			return false;
 		}
-		boolean foe = e instanceof Player p ? !p.isCreative() && !Teams.isFriend(garrison, p) : Teams.isFoe(garrison, e);
+		boolean foe = e instanceof Player p ? !p.isCreative() && !Teams.isFriend(team, p) : Teams.isFoe(team, e);
 		if (!foe) {
 			return false;
 		}
@@ -320,8 +374,28 @@ public class TankEntity extends Mob {
 		if (!this.level().isClientSide() && this.entityData.get(DATA_COOLDOWN) != fireCooldown) {
 			this.entityData.set(DATA_COOLDOWN, fireCooldown);
 		}
-		if (garrison != null && this.level() instanceof ServerLevel server && !this.isVehicle()) {
-			garrisonTick(server);
+		if (this.level() instanceof ServerLevel server) {
+			SoldierEntity driver = npcDriver();
+			if (driver != null) {
+				this.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(48.0);
+				npcWheel.tick(server, this, this, driver, NPC_TURN);
+			} else {
+				npcWheel.reset(this);
+			}
+			// the turret aims by itself for a soldier crew and for a garrison nobody sits in
+			boolean aimed = driver != null || garrison != null;
+			if (this.entityData.get(DATA_AI) != aimed) {
+				this.aiYaw = this.getYRot();
+				this.aiPitch = 0.0F;
+				this.aiTargetId = -1;
+				this.entityData.set(DATA_AI, aimed);
+				this.entityData.set(DATA_AI_YAW, aiYaw);
+				this.entityData.set(DATA_AI_PITCH, aiPitch);
+			}
+			Team gun = driver != null ? driver.team() : this.isVehicle() ? null : garrison;
+			if (gun != null) {
+				gunTick(server, gun, driver != null);
+			}
 		}
 		if (!this.level().isClientSide()) {
 			double speed = this.getDeltaMovement().horizontalDistance();
