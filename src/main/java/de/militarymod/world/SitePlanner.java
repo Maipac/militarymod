@@ -18,18 +18,6 @@ final class SitePlanner {
 	private static final int ROAD_STRIP = 18;
 
 	/**
-	 * A number in [0, 1) for one decision about one cell. {@link WorldLayout#unit} alone would not do: for the same cell its
-	 * results for two salts lie a fixed distance apart, so these rolls would follow the roll that picked the kind of the cell.
-	 */
-	private static double roll(long seed, int i, int j, int salt) {
-		long h = WorldLayout.mix(seed, i, j, salt);
-		h = (h ^ (h >>> 30)) * 0xBF58476D1CE4E5B9L;
-		h = (h ^ (h >>> 27)) * 0x94D049BB133111EBL;
-		h ^= h >>> 31;
-		return (h >>> 11) * 0x1.0p-53;
-	}
-
-	/**
 	 * The site of a cell, or null. Cells with a city or town never get one, so no city makes way for a site. {@code wanted} is what the fixed neighbourhood of the spawn asks for; if that does not fit,
 	 * the dice decide as anywhere else.
 	 */
@@ -51,7 +39,7 @@ final class SitePlanner {
 		}
 
 		// ---- a harbour or a naval base wherever there is a proper stretch of coast
-		double coastRoll = roll(seed, i, j, 71);
+		double coastRoll = WorldLayout.roll(seed, i, j, 71);
 		if (coastRoll < 0.75) {
 			Site.Type first = coastRoll < 0.36 ? Site.Type.NAVY : Site.Type.HARBOR;
 			Site site = coast(map, cell, first, siteSeed);
@@ -64,7 +52,7 @@ final class SitePlanner {
 		}
 
 		// ---- islands in open water
-		if (roll(seed, i, j, 72) < 0.65) {
+		if (WorldLayout.roll(seed, i, j, 72) < 0.65) {
 			Site site = island(map, cell, siteSeed);
 			if (site != null) {
 				return site;
@@ -73,7 +61,7 @@ final class SitePlanner {
 
 		// ---- airfields inland
 		if (!sea) {
-			double roll = roll(seed, i, j, 73);
+			double roll = WorldLayout.roll(seed, i, j, 73);
 			// BASE cells hold a military base of their own, or nothing if its site was too wet
 			double airport = cell.kind() == WorldLayout.Kind.COUNTRY ? 0.55 : 0.0;
 			double airbase = cell.kind() == WorldLayout.Kind.COUNTRY ? 0.35 : 0.30;

@@ -135,9 +135,12 @@ public final class WorldLayout {
 	private static final Map<Long, WorldLayout> CACHE = new ConcurrentHashMap<>();
 	/** Keys of the cells that keep their old content in the world that is running. */
 	private static volatile Set<Long> protectedCells = Set.of();
+	/** Keys of the cells whose cities stay occupied or free as they were before the roll for it was mended. */
+	private static volatile Set<Long> oldOccupationCells = Set.of();
 
 	private final long seed;
 	private final Set<Long> explored;
+	private final Set<Long> oldOccupation;
 	/** Quarter turns of the fixed pattern around the spawn. */
 	private final int turn;
 	private final int seaX;
@@ -145,9 +148,10 @@ public final class WorldLayout {
 	private final Map<Long, Cell> cells = new ConcurrentHashMap<>();
 	private final Map<Long, List<Road>> roads = new ConcurrentHashMap<>();
 
-	private WorldLayout(long seed, Set<Long> explored) {
+	private WorldLayout(long seed, Set<Long> explored, Set<Long> oldOccupation) {
 		this.seed = seed;
 		this.explored = explored;
+		this.oldOccupation = oldOccupation;
 		this.turn = (int) (mix(seed, 0, 0, 1) & 3);
 		int[] sea = turned(0, 1);
 		this.seaX = sea[0] * 2900;
@@ -155,15 +159,17 @@ public final class WorldLayout {
 	}
 
 	public static WorldLayout of(long seed) {
-		return CACHE.computeIfAbsent(seed, s -> new WorldLayout(s, protectedCells));
+		return CACHE.computeIfAbsent(seed, s -> new WorldLayout(s, protectedCells, oldOccupationCells));
 	}
 
 	/**
-	 * Sets the cells (see {@link #key}) of the world that is about to run in which there are no special places, because they
-	 * were explored before there were any. Forgets every map computed so far, so call it before the world is generated.
+	 * Sets the cells (see {@link #key}) of the world that is about to run which were explored before the map changed:
+	 * {@code cells} have no special places, and the cities in {@code occupation} stay occupied or free as before. Forgets every
+	 * map computed so far, so call it before the world is generated.
 	 */
-	public static void protect(Set<Long> cells) {
+	public static void protect(Set<Long> cells, Set<Long> occupation) {
 		protectedCells = Set.copyOf(cells);
+		oldOccupationCells = Set.copyOf(occupation);
 		CACHE.clear();
 	}
 
@@ -187,6 +193,18 @@ public final class WorldLayout {
 	/** A number in [0, 1) that depends only on the arguments. */
 	public static double unit(long seed, long a, long b, long salt) {
 		return (mix(seed, a, b, salt) >>> 11) * 0x1.0p-53;
+	}
+
+	/**
+	 * Like {@link #unit}, but independent of the rolls with other salts. {@code unit} alone is not: for the same cell its
+	 * results for two salts lie a fixed distance apart, so one roll would follow the other.
+	 */
+	static double roll(long seed, long a, long b, long salt) {
+		long h = mix(seed, a, b, salt);
+		h = (h ^ (h >>> 30)) * 0xBF58476D1CE4E5B9L;
+		h = (h ^ (h >>> 27)) * 0x94D049BB133111EBL;
+		h ^= h >>> 31;
+		return (h >>> 11) * 0x1.0p-53;
 	}
 
 	/** Smooth value noise in [-1, 1]. */
@@ -434,7 +452,9 @@ public final class WorldLayout {
 			kind = r < 0.27 ? Kind.METROPOLIS : r < 0.47 ? Kind.CITY : r < 0.70 ? Kind.TOWN : r < 0.82 ? Kind.BASE : Kind.COUNTRY;
 			// the style changes by region: 2 x 2 cells share it
 			style = unit(seed, Math.floorDiv(i, 2), Math.floorDiv(j, 2), 23) < 0.5 ? Style.AMERICAN : Style.EUROPEAN;
-			occupied = unit(seed, i, j, 24) < 0.36;
+			// with unit() every small town was occupied and no big city; explored cells keep it, so nothing flips under the player
+			double r24 = oldOccupation.contains(key(i, j)) ? unit(seed, i, j, 24) : roll(seed, i, j, 24);
+			occupied = r24 < 0.36;
 		}
 		int jitter = switch (kind) {
 			case METROPOLIS -> 40;

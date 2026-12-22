@@ -82,7 +82,7 @@ Die Waffen werden über Magazine nachgeladen (Pistole, MP, STANAG, Scharfschütz
 - **Inseln:** Palmeninsel mit Hütten, Wrack und vergrabenem Schatz, Leuchtturminsel, Inselfestung oder Insel mit Flugfeld. An jeder liegt ein Boot.
 - Stützpunkte, Marinebasen und Militärinseln gehören je einem Team (in `/arsenal places` in Klammern). Wer nicht dazugehört, wird dort beschossen.
 - `/arsenal places` zeigt den nächsten Ort jeder Art, `/arsenal places airport|airbase|harbor|navy|island` die vier nächsten einer Art. Klick auf die Zeile trägt den Teleport-Befehl in den Chat ein.
-- **Schon gespielte Welten:** Die neuen Orte entstehen nur dort, wo noch nie jemand war. Beim ersten Öffnen merkt sich die Mod die erkundeten Gegenden (`militarymod_explored.json` im Weltordner), dort bleibt alles wie bisher und nichts wird abgeschnitten.
+- **Schon gespielte Welten:** Die neuen Orte entstehen nur dort, wo noch nie jemand war. Beim ersten Öffnen merkt sich die Mod die erkundeten Gegenden (`militarymod_explored.json` im Weltordner), dort bleibt alles wie bisher: nichts wird abgeschnitten, und Städte bleiben besetzt oder frei wie vorher. Erst in neuen Gegenden ist von jeder Stadtgröße etwa ein Drittel besetzt (früher: alle Kleinstädte, keine Großstadt).
 
 **Feindliche Außenposten**
 - Liegen als Struktur an Land (Ebenen, Wälder, Taiga, Savanne, Wüste, Hügel), nur auf trockenem, ziemlich ebenem Gelände, selten und nie in der Nähe von Dörfern.

@@ -22,9 +22,10 @@ import net.minecraft.world.level.storage.LevelResource;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Keeps worlds that were played before harbours, airports and islands came along free of broken-off buildings. The first time
- * such a world is opened, every cell of the map in which a chunk has ever been saved is noted in the world folder; those cells
- * keep their old content, and the special places only appear in the others. A new world has nothing to note.
+ * Keeps what a player has already seen as it was when the map changes. The first time a world is opened after a change, every
+ * cell of the map in which a chunk has ever been saved is noted in the world folder, once for each change:
+ * {@code cells} keep their old content, so the special places only appear elsewhere and no building is broken off, and the
+ * cities in {@code occupation} stay occupied or free as they were. A new world has nothing to note.
  */
 public final class ExploredArea {
 	private static final String FILE = "militarymod_explored.json";
@@ -37,12 +38,12 @@ public final class ExploredArea {
 	/** Called before the levels of a server are created. */
 	static void starting(MinecraftServer starting) {
 		server = starting;
-		WorldLayout.protect(Set.of());
+		WorldLayout.protect(Set.of(), Set.of());
 	}
 
 	static void stopped() {
 		server = null;
-		WorldLayout.protect(Set.of());
+		WorldLayout.protect(Set.of(), Set.of());
 	}
 
 	/** Hands the explored cells of the running world to the map. Called by the generator of the Militärwelt. */
@@ -54,31 +55,42 @@ public final class ExploredArea {
 		Path root = running.getWorldPath(LevelResource.ROOT);
 		Path file = root.resolve(FILE);
 		try {
-			Set<Long> cells = Files.exists(file) ? read(file) : null;
-			if (cells == null) {
-				cells = scan(DimensionType.getStorageFolder(Level.OVERWORLD, root).resolve("region"));
-				write(file, cells);
-				if (!cells.isEmpty()) {
-					MilitaryMod.LOGGER.info("Militärwelt: {} already explored cells keep their old content", cells.size());
+			JsonObject json = Files.exists(file)
+				? JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject()
+				: new JsonObject();
+			JsonArray explored = null;
+			for (String part : new String[] {"cells", "occupation"}) {
+				if (json.has(part)) {
+					continue;
 				}
+				if (explored == null) {
+					explored = list(scan(DimensionType.getStorageFolder(Level.OVERWORLD, root).resolve("region")));
+					if (!explored.isEmpty()) {
+						MilitaryMod.LOGGER.info("Militärwelt: {} already explored cells keep their old {}", explored.size(),
+							part.equals("cells") ? "content" : "occupation");
+					}
+				}
+				json.add(part, explored);
 			}
-			WorldLayout.protect(cells);
+			if (explored != null) {
+				Files.writeString(file, json.toString(), StandardCharsets.UTF_8);
+			}
+			WorldLayout.protect(keys(json.getAsJsonArray("cells")), keys(json.getAsJsonArray("occupation")));
 		} catch (IOException | RuntimeException e) {
 			MilitaryMod.LOGGER.error("Militärwelt: could not note the explored area", e);
 		}
 	}
 
-	private static Set<Long> read(Path file) throws IOException {
-		JsonObject json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+	private static Set<Long> keys(JsonArray list) {
 		Set<Long> cells = new HashSet<>();
-		for (var element : json.getAsJsonArray("cells")) {
+		for (var element : list) {
 			JsonArray cell = element.getAsJsonArray();
 			cells.add(WorldLayout.key(cell.get(0).getAsInt(), cell.get(1).getAsInt()));
 		}
 		return cells;
 	}
 
-	private static void write(Path file, Set<Long> cells) throws IOException {
+	private static JsonArray list(Set<Long> cells) {
 		JsonArray list = new JsonArray();
 		for (long key : cells) {
 			JsonArray cell = new JsonArray();
@@ -86,9 +98,7 @@ public final class ExploredArea {
 			cell.add((int) key);
 			list.add(cell);
 		}
-		JsonObject json = new JsonObject();
-		json.add("cells", list);
-		Files.writeString(file, json.toString(), StandardCharsets.UTF_8);
+		return list;
 	}
 
 	/** The cells of all chunks the region files know. */
