@@ -160,6 +160,7 @@ public class MilitaryModClient implements ClientModInitializer {
 		// the boxes of a ship's hull are only there to be hit and aimed at
 		EntityRendererRegistry.register(ModEntities.SHIP_PART, net.minecraft.client.renderer.entity.NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SOLDIER, SoldierRenderer::new);
+		EntityRendererRegistry.register(ModEntities.CIVILIAN, CivilianRenderer::new);
 		ModelLayerRegistry.registerModelLayer(SamLauncherModel.LAYER, SamLauncherModel::createLayer);
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.SAM_SITE_ENTITY, SamSiteRenderer::new);
 

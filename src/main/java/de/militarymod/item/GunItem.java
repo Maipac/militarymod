@@ -147,6 +147,7 @@ public class GunItem extends Item implements Reloadable {
 			stack.set(ModComponents.AMMO, ammo(stack) - 1);
 		}
 		playShotSound(server, player);
+		de.militarymod.entity.Alarm.noise(server, player.position(), 32.0);
 
 		Vec3 eye = player.getEyePosition();
 		Vec3 look = player.getLookAngle();

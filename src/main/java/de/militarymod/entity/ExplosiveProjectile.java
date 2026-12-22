@@ -195,6 +195,9 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 			return;
 		}
 		if (this.level() instanceof ServerLevel server) {
+			if (kind() != Kind.SMOKE_MORTAR) {
+				Alarm.noise(server, this.position(), 48.0);
+			}
 			switch (kind()) {
 				case GIANT_BOMB -> BombEffects.giant(server, this);
 				case INCENDIARY_BOMB -> BombEffects.incendiary(server, this);

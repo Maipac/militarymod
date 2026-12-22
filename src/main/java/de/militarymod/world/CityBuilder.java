@@ -14,14 +14,12 @@ import de.militarymod.team.Team;
 import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Lays out one city in one chunk: streets and sidewalks, then every lot that reaches into it, then its people. */
+/** Lays out one city in one chunk: streets and sidewalks, then every lot that reaches into it, then its garrison. Civilians come later, see CivilianSpawner. */
 final class CityBuilder {
 	private CityBuilder() {}
 
@@ -47,9 +45,6 @@ final class CityBuilder {
 			if (!liberated) {
 				garrison(canvas, plan.garrison);
 			}
-		}
-		if (!city.occupied) {
-			townsfolk(canvas, city);
 		}
 	}
 
@@ -310,28 +305,6 @@ final class CityBuilder {
 			canvas.set(turret.getX(), turret.getY(), turret.getZ(), of(ModBlocks.SENTRY_TURRET));
 			if (canvas.level.getBlockEntity(turret) instanceof SentryTurretBlockEntity be) {
 				be.setupOutpost(ENEMY, 128);
-			}
-		}
-	}
-
-	// ------------------------------------------------------------------ townsfolk
-
-	private static void townsfolk(Canvas canvas, WorldLayout.City city) {
-		int count = switch (city.kind) {
-			case METROPOLIS -> 14;
-			case CITY -> 9;
-			default -> 5;
-		};
-		int p = city.period;
-		for (int n = 0; n < count; n++) {
-			// on the sidewalks near the middle
-			long hash = WorldLayout.mix(city.seed, n, 0, 81);
-			int k = (int) Math.floorMod(hash, 5L) - 2;
-			int x = city.x + k * p + (k == 0 ? 6 : 4);
-			int z = city.z + (int) Math.floorMod(hash >>> 8, (long) p * 3) - p * 3 / 2;
-			Villager villager = canvas.create(EntityTypes.VILLAGER, x, G, z, 0.0F);
-			if (villager != null && canvas.get(x, G, z).isAir()) {
-				canvas.add(villager);
 			}
 		}
 	}
