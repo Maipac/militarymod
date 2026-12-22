@@ -227,7 +227,7 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 - Ein Rechtsklick auf den Boden ruft einen Soldaten deines Teams. Ohne Team trittst du dabei automatisch dem roten Team bei (in der Militärwelt dem blauen). Er folgt dir zuerst.
 - Leere Hand + Rechtsklick auf den Soldaten zeigt seinen Status, Schleichen + leere Hand entlässt ihn.
 - Soldaten kämpfen gegen alle Feinde in Sichtweite. Rauchwolken versperren ihnen die Sicht.
-- **Befehlstablet**: Schleichen + Rechtsklick wechselt den Auftrag: *Folgen, Patrouille, Bewachen, Stürmen, Position halten, Verteidigen, Auf-/Absitzen* (und *Einheit auflösen*, sobald es eine Einheit gibt). Rechtsklick vergibt ihn an alle eigenen Soldaten im Umkreis von 48 Blöcken, der anvisierte Block (bis 128 Blöcke) ist Wegpunkt, Posten oder Angriffsziel.
+- **Befehlstablet**: Schleichen + Rechtsklick wechselt den Auftrag: *Folgen, Patrouille, Bewachen, Stürmen, Position halten, Verteidigen, Auf-/Absitzen* (und *Einheit wechseln*, sobald es eine Einheit gibt). Rechtsklick vergibt ihn an die gewählte Einheit, sonst an alle eigenen Soldaten ohne Einheit im Umkreis von 48 Blöcken, der anvisierte Block (bis 128 Blöcke) ist Wegpunkt, Posten oder Angriffsziel.
   - *Patrouille*: Jeder Rechtsklick fügt der Route einen Wegpunkt hinzu (bis zu 8), die Soldaten laufen sie der Reihe nach ab.
   - *Bewachen*: Sie beziehen Posten an der Stelle und greifen an, was sich nähert.
   - *Stürmen*: Sie gehen auf das Ziel los. Ein anvisiertes Lebewesen wird gejagt. Zielst du in den Himmel, nehmen sie das Ziel vom Zielspeicher.
@@ -236,13 +236,25 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
   - Er startet und landet selbst. Dazu braucht er freie Bahn: etwa 100 Blöcke ebenes Gelände vorwärts zum Starten und einen freien Gleitpfad zum Landen (Anflug aus etwa 250 Blöcken Entfernung, an einer Piste landet er auf deren Mittellinie). Rollen auf dem Boden kann er nicht: Er startet dort, wo er steht, und bleibt nach der Landung dort stehen.
   - Er weicht Flugabwehrraketen mit Täuschkörpern und scharfen Kurven aus und schießt nicht in die Nähe von Freunden. Kampfpiloten greifen Soldaten, Spieler und Fahrzeuge anderer Teams an, aber keine gewöhnlichen Monster. Fliegt er aus dem geladenen Bereich um dich herum, bleibt er stehen (wie jedes Fahrzeug).
 
-**Soldaten in Fahrzeugen und Schiffen, Einheiten**
+**Soldaten in Fahrzeugen und Schiffen**
 - **Besetzen**: Soldat-Item per Rechtsklick auf ein Fahrzeug, einen Panzer, ein Schiff oder U-Boot. Der erste Soldat sitzt am Steuer und fährt selbst, die anderen fahren mit und schießen. Willst du selber fahren: Schleichen + Rechtsklick mit leerer Hand, dann steigen deine Soldaten wieder aus (von Schiffen kommen sie als Item zurück).
-- **Einheit**: Mit dem Befehlstablet Fahrzeuge, Schiffe oder Soldaten anklicken (noch einmal klicken nimmt sie wieder raus). Ein Fahrzeug ohne Fahrer ruft dabei den nächsten eigenen Soldaten ans Steuer. Hat das Tablet eine Einheit (bis 8 Fahrzeuge und Schiffe, bis 64 Soldaten), gehen alle Befehle an sie, auch wenn sie weiter weg ist (solange die Welt dort geladen ist).
-- **Auf-/Absitzen**: Ein Rechtsklick, und die Soldaten in der Nähe steigen in deine Fahrzeuge (zuerst die Fahrer), die daraus deine Einheit werden. Noch ein Rechtsklick, und die Truppen steigen ab, die Fahrer bleiben drin.
+- **Auf-/Absitzen ohne Einheit**: Ein Rechtsklick, und die Soldaten in der Nähe steigen in deine Fahrzeuge (zuerst die Fahrer). Noch ein Rechtsklick, und die Truppen steigen ab, die Fahrer bleiben drin.
 - **Folgen**: Die Fahrzeuge fahren als Kolonne hinter dir oder deinem Fahrzeug her, Schiffe im Kielwasser.
 - **Bewachen, Patrouille, Stürmen**: wie bei Soldaten zu Fuß. Panzer, Jagdpanzer, Haubitze und der Bug des Zerstörers schießen mit Soldatenbesatzung selbst auf Gegner anderer Teams.
 - **Verteidigen**: Ziel auf eine Stadt der Militärwelt (oder irgendeinen Ort) und klick. Fahrzeuge stellen sich im Ring auf, Truppentransporter lassen die Mannschaft aussteigen, die Soldaten verteilen sich auf Posten. Kommt ein Gegner in die Stadt (bzw. auf 48 Blöcke heran), rücken sie aus und kehren danach zurück.
+
+**Einheiten (Taste J)**
+
+Eine Einheit hat einen Namen, feste Mitglieder und eigene Aufträge: ein Jägerbataillon, eine Trägerkampfgruppe, ein Luftgeschwader oder was du dir sonst zusammenstellst. Die Taste **J** (änderbar unter Steuerung) öffnet das Menü.
+
+1. **Anlegen**: *+ Neue Einheit*, Namen eintippen, *OK*. Bis zu 16 Einheiten mit je 64 Soldaten.
+2. **Dazu holen**: eigene Soldaten in der Nähe einzeln (*+*) oder alle freien auf einmal aufnehmen. Ein Soldat gehört immer nur zu einer Einheit, der Name steht an seinem Namensschild.
+3. **Posten geben** (*Soldaten → Posten*): zu Fuß, oder ein bestimmtes Fahrzeug, Schiff oder Flugzeug. Wer als Erster einsteigt, fährt; im Jet ist er der Pilot.
+4. **Befehle**: *Mir folgen, Halt, Ziel bewachen, Ziel stürmen, Gebiet verteidigen* (Ziel ist, wohin du beim Öffnen des Menüs geschaut hast), *Aufsitzen* (jeder auf seinen Posten, die übrigen auf freie Plätze), *Absitzen*, *Fahrzeug begleiten* (z. B. deinen Träger), *Städte* und *Zum Stützpunkt*.
+- **Stadt einnehmen**: Die Einheit fährt hin, die Truppentransporter lassen die Mannschaft am Kommandoposten raus, und ist der Posten frei von Verteidigern, gehört die Stadt dir. Danach verteidigt die Einheit sie. Du musst dafür nicht dabei sein.
+- **Weit weg**: Solange eine Einheit einen Auftrag hat, läuft die Welt um ihre Soldaten weiter (das kostet etwas Leistung). *Halt* beendet das.
+- **Gefallene und Nachschub** (*Stützpunkt*): Gefallene bleiben in der Liste. Ist die Einheit an ihrem Stützpunkt, holt *Nachschub* neue Soldaten derselben Art für je ein Soldaten-Item (im Kreativmodus gratis), sie bekommen denselben Posten.
+- **Tablet**: Es befiehlt die im Menü gewählte Einheit (oder wähle sie mit dem Auftrag *Einheit wechseln*). Rechtsklick auf einen Soldaten oder ein Fahrzeug nimmt ihn in die Einheit auf, Schleichen + Rechtsklick wieder raus. Ist keine Einheit gewählt, gelten die Befehle für die Soldaten in der Nähe, die zu keiner gehören.
 
 **Spezialeinheiten**
 - Vier Elitesoldaten, stärker und besser als die normalen Rekruten. Gepanzert stecken sie Dauerfeuer weg (voller Schaden nur alle halbe Sekunde), sie heilen sich außerhalb des Gefechts selbst und nehmen keinen Fallschaden.

@@ -5,6 +5,7 @@ import de.militarymod.ModDamageTypes;
 import de.militarymod.item.ModItems;
 import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
+import de.militarymod.unit.Units;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -16,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -209,6 +211,11 @@ public class SoldierEntity extends PathfinderMob {
 	private @Nullable BlockPos anchor;
 	/** Following as the driver of a vehicle: the vehicle ahead in the column (null: straight behind the owner). */
 	private @Nullable UUID convoyAhead;
+	/** Following as the driver of an escort: stays with {@link #convoyAhead} even when nobody is aboard it. */
+	private boolean escorting;
+	/** The named unit this soldier belongs to (see {@link Units}), and its name for the name tag. */
+	private @Nullable UUID unit;
+	private String unitName = "";
 	private int radius = DEFAULT_GUARD_RADIUS;
 	/** Defending: the middle and the size of the area (the own post in it is {@link #anchor}). */
 	private @Nullable BlockPos defendCenter;
@@ -373,15 +380,57 @@ public class SoldierEntity extends PathfinderMob {
 		this.setHealth((float) role.health);
 		this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(role.weapon()));
 		this.setItemSlot(EquipmentSlot.OFFHAND, role == Role.BREACHER ? new ItemStack(ModItems.RIOT_SHIELD) : ItemStack.EMPTY);
-		this.setCustomName(Component.translatable("entity.militarymod.soldier." + role.getSerializedName()).withStyle(team.formatting()));
+		refreshName();
 	}
 
 	/** Changes the side of a soldier that is already in the field: keeps role, health and weapon, renames it in the new colour. */
 	public void changeTeam(Team team) {
 		this.entityData.set(DATA_TEAM, team.ordinal());
-		this.setCustomName(Component.translatable("entity.militarymod.soldier." + role().getSerializedName()).withStyle(team.formatting()));
+		refreshName();
 		// whoever it was fighting is no longer a foe
 		this.setTarget(null);
+	}
+
+	/** Named after the role in the team's colour, followed by the unit's name. */
+	private void refreshName() {
+		MutableComponent name = Component.translatable("entity.militarymod.soldier." + role().getSerializedName());
+		if (!unitName.isEmpty()) {
+			name.append(Component.literal(" · " + unitName));
+		}
+		Team t = team();
+		this.setCustomName(t == null ? name : name.withStyle(t.formatting()));
+	}
+
+	public @Nullable UUID unit() {
+		return unit;
+	}
+
+	/** Makes the soldier a member of a unit ({@code null}: of none). */
+	public void setUnit(@Nullable UUID unit, String name) {
+		if (java.util.Objects.equals(this.unit, unit) && unitName.equals(name)) {
+			return;
+		}
+		this.unit = unit;
+		this.unitName = name;
+		refreshName();
+	}
+
+	public boolean escorting() {
+		return escorting && order == Order.FOLLOW;
+	}
+
+	@Override
+	public void die(DamageSource source) {
+		Units.fallen(this);
+		super.die(source);
+	}
+
+	@Override
+	public void remove(Entity.RemovalReason reason) {
+		if (reason == Entity.RemovalReason.DISCARDED && !this.level().isClientSide()) {
+			Units.gone(this);
+		}
+		super.remove(reason);
 	}
 
 	// ------------------------------------------------------------------ orders
@@ -400,8 +449,15 @@ public class SoldierEntity extends PathfinderMob {
 	public void orderFollow(@Nullable UUID ahead) {
 		this.order = Order.FOLLOW;
 		this.convoyAhead = ahead;
+		this.escorting = false;
 		this.post = null;
 		this.focus = null;
+	}
+
+	/** Stay with the vehicle {@code escorted}, wherever it goes and whether or not anyone is aboard it. */
+	public void orderEscort(UUID escorted) {
+		orderFollow(escorted);
+		this.escorting = true;
 	}
 
 	public @Nullable UUID convoyAhead() {
@@ -607,6 +663,9 @@ public class SoldierEntity extends PathfinderMob {
 		if (patrol && this.tickCount % 100 == 0 && level.getNearestPlayer(this, PatrolSpawner.DESPAWN_DISTANCE) == null) {
 			this.discard(); // nobody is around to see this patrol any more
 			return;
+		}
+		if (unit != null && this.tickCount % 100 == 7) {
+			Units.check(this); // the unit may have changed while this soldier was away
 		}
 		if (hurtCooldown > 0) {
 			hurtCooldown--;
@@ -1049,6 +1108,11 @@ public class SoldierEntity extends PathfinderMob {
 		if (convoyAhead != null) {
 			output.store("ConvoyAhead", UUIDUtil.CODEC, convoyAhead);
 		}
+		output.putBoolean("Escorting", escorting);
+		if (unit != null) {
+			output.store("Unit", UUIDUtil.CODEC, unit);
+			output.putString("UnitName", unitName);
+		}
 		output.putInt("Radius", radius);
 		if (defendCenter != null) {
 			output.store("DefendCenter", BlockPos.CODEC, defendCenter);
@@ -1077,6 +1141,8 @@ public class SoldierEntity extends PathfinderMob {
 		focus = input.read("Focus", UUIDUtil.CODEC).orElse(null);
 		anchor = input.read("Anchor", BlockPos.CODEC).orElse(null);
 		convoyAhead = input.read("ConvoyAhead", UUIDUtil.CODEC).orElse(null);
+		escorting = input.getBooleanOr("Escorting", false);
+		setUnit(input.read("Unit", UUIDUtil.CODEC).orElse(null), input.getStringOr("UnitName", ""));
 		radius = input.getIntOr("Radius", DEFAULT_GUARD_RADIUS);
 		defendCenter = input.read("DefendCenter", BlockPos.CODEC).orElse(null);
 		defendRadius = input.getIntOr("DefendRadius", 0);
