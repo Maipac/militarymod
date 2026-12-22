@@ -455,19 +455,21 @@ def shield_models():
     elements = [plate(4, 12, 6, 2, 6), plate(1, 4, 7, 6, 8), plate(12, 15, 7, 0, 2)]
     base = {'textures': {'t': f'{NS}:item/riot_shield_model', 'particle': f'{NS}:item/riot_shield_model'},
             'elements': elements, 'gui_light': 'front'}
+    # in the third person the hand's frame lies flat (model up points forward): 90 degrees about x stands the plate up
     held = {
-        'thirdperson_righthand': {'rotation': [0, 180, 0], 'translation': [1, 0, -2], 'scale': [0.8, 0.8, 0.8]},
-        'thirdperson_lefthand': {'rotation': [0, 180, 0], 'translation': [-1, 0, -2], 'scale': [0.8, 0.8, 0.8]},
-        'firstperson_righthand': {'rotation': [0, 190, 5], 'translation': [3, -4, -6], 'scale': [0.8, 0.8, 0.8]},
-        'firstperson_lefthand': {'rotation': [0, 170, -5], 'translation': [-3, -4, -6], 'scale': [0.8, 0.8, 0.8]},
+        'thirdperson_righthand': {'rotation': [90, 0, 0], 'translation': [0, 0, 0], 'scale': [0.7, 0.7, 0.7]},
+        'thirdperson_lefthand': {'rotation': [90, 0, 0], 'translation': [0, 0, 0], 'scale': [0.7, 0.7, 0.7]},
+        'firstperson_righthand': {'rotation': [0, -10, 0], 'translation': [3, -3, -2], 'scale': [0.7, 0.7, 0.7]},
+        # the game mirrors the left hand itself
+        'firstperson_lefthand': {'rotation': [0, -10, 0], 'translation': [3, -3, -2], 'scale': [0.7, 0.7, 0.7]},
         'ground': {'translation': [0, 3, 0], 'scale': [0.4, 0.4, 0.4]},
     }
     write_json(os.path.join(ASSETS, 'models', 'item', 'riot_shield_held.json'), dict(base, display=held))
     raised = dict(held,
-                  firstperson_righthand={'rotation': [0, 180, 0], 'translation': [-2, -2, -7], 'scale': [0.85, 0.85, 0.85]},
-                  firstperson_lefthand={'rotation': [0, 180, 0], 'translation': [2, -2, -7], 'scale': [0.85, 0.85, 0.85]},
-                  thirdperson_righthand={'rotation': [45, 135, 0], 'translation': [3, 2, -2], 'scale': [0.8, 0.8, 0.8]},
-                  thirdperson_lefthand={'rotation': [45, 225, 0], 'translation': [-3, 2, -2], 'scale': [0.8, 0.8, 0.8]})
+                  firstperson_righthand={'rotation': [0, 0, 0], 'translation': [-4, 0, -2], 'scale': [0.75, 0.75, 0.75]},
+                  firstperson_lefthand={'rotation': [0, 0, 0], 'translation': [-4, 0, -2], 'scale': [0.75, 0.75, 0.75]},
+                  thirdperson_righthand={'rotation': [45, 30, 0], 'translation': [0, 0, 0], 'scale': [0.7, 0.7, 0.7]},
+                  thirdperson_lefthand={'rotation': [45, 30, 0], 'translation': [0, 0, 0], 'scale': [0.7, 0.7, 0.7]})
     write_json(os.path.join(ASSETS, 'models', 'item', 'riot_shield_blocking.json'), dict(base, display=raised))
     write_json(os.path.join(ASSETS, 'models', 'item', 'riot_shield.json'),
                {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{NS}:item/riot_shield'}})

@@ -6,6 +6,7 @@ import de.militarymod.entity.SoldierEntity;
 import de.militarymod.entity.SpecialOps;
 import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
+import de.militarymod.world.MilitaryWorld;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
@@ -62,7 +63,7 @@ public class StrikeTeamItem extends Item {
 		}
 		Team team = Teams.of(sp);
 		if (team == null) {
-			team = Team.RED;
+			team = MilitaryWorld.defaultTeam(server.getServer());
 			Teams.set(sp, team);
 			TeamBadgeItem.announce(sp, team);
 		}

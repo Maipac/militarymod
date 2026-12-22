@@ -47,7 +47,7 @@ public final class SpecialOps {
 
 	/** Cooldowns and bookkeeping of one soldier; not saved. */
 	static final class State {
-		int ability = 60;
+		int ability = 15;
 		int stuckCheck;
 		int breachCooldown;
 		Vec3 stuckAt = Vec3.ZERO;
@@ -101,8 +101,8 @@ public final class SpecialOps {
 		} else if (role == SoldierEntity.Role.BREACHER) {
 			state.ability = 10;
 			boolean storming = soldier.order() == SoldierEntity.Order.ASSAULT;
-			if (dist >= 5 && dist <= 20 && (storming || foesNear(soldier, level, target.position(), 6.0) >= 2)
-					&& !friendNear(soldier, level, target.position(), 9.0)) {
+			// a flashbang spares the thrower and their team, so friends standing close are no reason to hold it back
+			if (dist >= 4 && dist <= 20 && (storming || foesNear(soldier, level, target.position(), 6.0) >= 2)) {
 				FlashbangEntity bang = new FlashbangEntity(level, soldier);
 				lob(level, soldier, bang, target.position().add(0, 0.5, 0), 0.9, bang.getGravity());
 				level.playSound(null, soldier.getX(), soldier.getY(), soldier.getZ(), SoundEvents.TRIPWIRE_CLICK_ON, SoundSource.NEUTRAL, 1.0F, 1.5F);

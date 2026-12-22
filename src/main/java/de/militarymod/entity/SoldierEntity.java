@@ -618,14 +618,16 @@ public class SoldierEntity extends PathfinderMob {
 		}
 
 		boolean moving = false;
-		if (order == Order.ASSAULT && anchor != null && !onSite && Vec3.atBottomCenterOf(anchor).distanceTo(this.position()) > ASSAULT_ARRIVED) {
+		if (order == Order.ASSAULT && anchor != null && !onSite && !arrived(anchor)) {
 			// storm ahead, shooting on the move
 			goTo(Vec3.atBottomCenterOf(anchor), role().elite ? 1.35 : 1.25);
 			if (role().elite) {
 				SpecialOps.pushThrough(this, level, anchor);
 			}
 			moving = true;
-		} else if (order == Order.ASSAULT && anchor != null && role().elite && (target == null || !seen)) {
+		} else if (order == Order.ASSAULT && anchor != null && role().elite
+				&& (target == null || !seen || this.distanceTo(target) > role().range * 0.85)) {
+			// on the objective: clearing it comes before chasing someone who is out of range
 			onSite = true;
 			moving = clearSite(level);
 		} else if (target != null) {
@@ -637,6 +639,15 @@ public class SoldierEntity extends PathfinderMob {
 		if (target != null && seen) {
 			tryShoot(level, target, moving);
 		}
+	}
+
+	/** Special forces count as there when they stand below or above an objective they cannot climb to (a roof, a ledge). */
+	private boolean arrived(BlockPos objective) {
+		Vec3 c = Vec3.atBottomCenterOf(objective);
+		if (c.distanceTo(this.position()) <= ASSAULT_ARRIVED) {
+			return true;
+		}
+		return role().elite && c.subtract(this.position()).horizontalDistance() <= ASSAULT_ARRIVED && this.getNavigation().isDone();
 	}
 
 	/**
@@ -873,6 +884,9 @@ public class SoldierEntity extends PathfinderMob {
 		}
 		if (hits > 0) {
 			target.setInvulnerableTime(0);
+			if (role.elite) {
+				target.damageCooldownTime = 0; // every burst of theirs counts in full
+			}
 			target.hurtServer(level, ModDamageTypes.bullet(level, this), hits);
 			level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, target.getX(), target.getY(0.6), target.getZ(), 1, 0.1, 0.1, 0.1, 0.1);
 			if (role == Role.HEAVY) {

@@ -190,16 +190,23 @@ public class GunItem extends Item implements Reloadable {
 		for (Map.Entry<Entity, Float> e : damageByEntity.entrySet()) {
 			Entity target = e.getKey();
 			target.setInvulnerableTime(0);
+			// the game lets a living thing be hurt only every half second; the special forces guns are not held back by that
+			if (target instanceof LivingEntity living && (stack.is(ModItems.SPECIAL_CARBINE) || stack.is(ModItems.MINIGUN))) {
+				living.damageCooldownTime = 0;
+			}
 			target.hurtServer(server, ModDamageTypes.bullet(server, player), e.getValue());
 			Vec3 p = hitPos.get(target);
 			server.sendParticles(ParticleTypes.DAMAGE_INDICATOR, p.x, p.y, p.z, 2, 0.1, 0.1, 0.1, 0.1);
 		}
 
-		// muzzle flash / smoke
+		muzzleFlash(server, eye, look);
+	}
+
+	/** Flash and smoke in front of the shooter. */
+	protected void muzzleFlash(ServerLevel server, Vec3 eye, Vec3 look) {
 		Vec3 muzzle = eye.add(look.scale(1.0)).add(0, -0.15, 0);
 		server.sendParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y, muzzle.z, 3, 0.03, 0.03, 0.03, 0.01);
 		server.sendParticles(ParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z, 1, 0.0, 0.0, 0.0, 0.0);
-
 	}
 
 	private static Vec3 applySpread(Vec3 look, float spreadDeg, ServerLevel level) {
