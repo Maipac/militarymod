@@ -2,6 +2,7 @@ package de.militarymod.entity;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import de.militarymod.Hits;
 import de.militarymod.ModDamageTypes;
 import de.militarymod.block.ModBlocks;
 import de.militarymod.item.AmmoHelper;
@@ -867,7 +868,7 @@ public class FighterJetEntity extends Mob {
 		if (entityHit != null) {
 			end = entityHit.getLocation();
 			Entity target = entityHit.getEntity();
-			target.setInvulnerableTime(0);
+			Hits.clearPause(target);
 			target.hurtServer(level, ModDamageTypes.bullet(level, shooter), CANNON_DAMAGE * damageFactor);
 		} else if (blockHit.getType() == HitResult.Type.BLOCK) {
 			level.sendParticles(ParticleTypes.EXPLOSION, end.x, end.y, end.z, 1, 0, 0, 0, 0);

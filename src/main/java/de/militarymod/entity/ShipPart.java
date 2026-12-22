@@ -1,5 +1,6 @@
 package de.militarymod.entity;
 
+import de.militarymod.Hits;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -138,7 +139,11 @@ public class ShipPart extends Entity {
 	public void setInvulnerableTime(int time) {
 		Entity owner = ownerEntity();
 		if (owner != null) {
-			owner.setInvulnerableTime(time);
+			if (time == 0) {
+				Hits.clearPause(owner);
+			} else {
+				owner.setInvulnerableTime(time);
+			}
 		}
 	}
 

@@ -1,5 +1,6 @@
 package de.militarymod.block;
 
+import de.militarymod.Hits;
 import de.militarymod.entity.SoldierEntity;
 import de.militarymod.item.Detonators;
 import de.militarymod.team.Team;
@@ -180,7 +181,7 @@ public class ClaymoreBlock extends Block {
 			boolean vehicle = e instanceof Mob m && m.isVehicle() || e instanceof de.militarymod.entity.TankEntity || e instanceof de.militarymod.entity.MissileTruckEntity
 				|| e instanceof de.militarymod.entity.ConvoyVehicleEntity;
 			float damage = vehicle ? VEHICLE_DAMAGE : (float) Mth.lerp(d, CLOSE_DAMAGE, FAR_DAMAGE);
-			e.setInvulnerableTime(0);
+			Hits.clearPause(e);
 			e.hurtServer(level, source, damage);
 			e.push(dir.x * 0.7, 0.2, dir.z * 0.7);
 			e.needsSync = true;

@@ -1,5 +1,6 @@
 package de.militarymod.entity;
 
+import de.militarymod.Hits;
 import de.militarymod.ModDamageTypes;
 import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
@@ -96,7 +97,7 @@ public final class SpecialOps {
 				LaunchedGrenadeEntity grenade = new LaunchedGrenadeEntity(level, soldier);
 				lob(level, soldier, grenade, target.position().add(0, 0.3, 0), 1.3, grenade.getGravity());
 				level.playSound(null, soldier.getX(), soldier.getY(), soldier.getZ(), SoundEvents.PISTON_EXTEND, SoundSource.NEUTRAL, 1.0F, 1.8F);
-				state.ability = 180 + soldier.getRandom().nextInt(80);
+				state.ability = 260 + soldier.getRandom().nextInt(110);
 			}
 		} else if (role == SoldierEntity.Role.BREACHER) {
 			state.ability = 10;
@@ -106,7 +107,7 @@ public final class SpecialOps {
 				FlashbangEntity bang = new FlashbangEntity(level, soldier);
 				lob(level, soldier, bang, target.position().add(0, 0.5, 0), 0.9, bang.getGravity());
 				level.playSound(null, soldier.getX(), soldier.getY(), soldier.getZ(), SoundEvents.TRIPWIRE_CLICK_ON, SoundSource.NEUTRAL, 1.0F, 1.5F);
-				state.ability = 240 + soldier.getRandom().nextInt(80);
+				state.ability = 340 + soldier.getRandom().nextInt(110);
 			}
 		}
 	}
@@ -341,7 +342,7 @@ public final class SpecialOps {
 				continue;
 			}
 			boolean armour = !(e instanceof LivingEntity) || isVehicle(e) || e instanceof Mob m && m.getMaxHealth() > 100.0F && !(e instanceof Enemy);
-			e.setInvulnerableTime(0);
+			Hits.clearPause(e);
 			e.hurtServer(level, ModDamageTypes.cannon(level, shooter), armour ? damage * 2.0F : damage);
 			level.sendParticles(ParticleTypes.CRIT, e.getX(), e.getY(0.6), e.getZ(), 8, 0.2, 0.3, 0.2, 0.2);
 		}

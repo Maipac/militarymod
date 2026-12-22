@@ -1,5 +1,6 @@
 package de.militarymod.entity;
 
+import de.militarymod.Hits;
 import de.militarymod.item.ModItems;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -168,7 +169,7 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 		if (this.level() instanceof ServerLevel server && kind().directDamage > 0.0F) {
 			Entity target = hit.getEntity();
 			DamageSource source = this.damageSources().explosion(this, this.getOwner());
-			target.setInvulnerableTime(0);
+			Hits.clearPause(target);
 			target.hurtServer(server, source, kind().directDamage);
 		}
 	}

@@ -1,5 +1,6 @@
 package de.militarymod.block;
 
+import de.militarymod.Hits;
 import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
 import java.util.List;
@@ -206,7 +207,7 @@ public class LandmineBlock extends Block {
 		Vec3 c = Vec3.atBottomCenterOf(pos).add(0, 0.2, 0);
 		DamageSource source = level.damageSources().explosion(null, null);
 		if (victim != null && victim.isAlive()) {
-			victim.setInvulnerableTime(0);
+			Hits.clearPause(victim);
 			victim.hurtServer(level, source, isVehicle(victim) ? VEHICLE_DAMAGE : PERSON_DAMAGE);
 		}
 		level.explode(null, source, null, c.x, c.y, c.z, BLAST_POWER, false, Level.ExplosionInteraction.NONE);

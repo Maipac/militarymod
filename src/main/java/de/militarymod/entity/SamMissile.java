@@ -1,5 +1,6 @@
 package de.militarymod.entity;
 
+import de.militarymod.Hits;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -270,7 +271,7 @@ public class SamMissile extends Entity {
 		float damage = aircraft ? kind.aircraftDamage * (float) Mth.clamp(1.25 - miss / kind.fuze * 0.75, 0.5, 1.0) : kind.creatureDamage;
 		Player shooter = owner != null ? level.getPlayerByUUID(owner) : null;
 		DamageSource source = level.damageSources().explosion(this, shooter);
-		target.setInvulnerableTime(0);
+		Hits.clearPause(target);
 		target.hurtServer(level, source, damage);
 		airburst(level);
 	}
