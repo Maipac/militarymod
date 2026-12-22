@@ -1300,5 +1300,20 @@
   "message.militarymod.asw_lock_stored": "Target locked: submarine, %1$s m, %2$s (%3$s°) · saved to target memory",
   "message.militarymod.asw_lock_off": "Target released: the torpedoes choose for themselves again",
   "message.militarymod.asw_lock_none": "The sonar hears no foreign submarine",
-  "message.militarymod.asw_lock_lost": "SONAR: target lost"
+  "message.militarymod.asw_lock_lost": "SONAR: target lost",
+  "generator.militarymod.military_world": "Military World",
+  "biome.militarymod.city": "City",
+  "city.militarymod.kind.metropolis": "Metropolis",
+  "city.militarymod.kind.city": "City",
+  "city.militarymod.kind.town": "Town",
+  "message.militarymod.city_occupied": "%s - held by the enemy! Take the command post",
+  "message.militarymod.city_freed": "%s - liberated",
+  "message.militarymod.siege_defenders": "%1$s: %2$s enemies left at the command post",
+  "message.militarymod.siege_hold": "Liberating %s - hold your ground!",
+  "message.militarymod.siege_won": "The city is free!",
+  "message.militarymod.city_liberated": "%2$s has liberated %1$s!",
+  "message.militarymod.city_list": "Cities near you:",
+  "message.militarymod.city_line": "%1$s (%2$s): %3$s m %4$s, at x=%5$s z=%6$s",
+  "message.militarymod.city_tag_occupied": "[occupied]",
+  "message.militarymod.city_wrong_world": "There are only cities in the overworld of a Military World (pick the world type when creating)."
 }

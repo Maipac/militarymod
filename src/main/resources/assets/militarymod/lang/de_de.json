@@ -1300,5 +1300,20 @@
   "message.militarymod.asw_lock_stored": "Ziel erfasst: U-Boot, %1$s m, %2$s (%3$s°) · im Zielspeicher",
   "message.militarymod.asw_lock_off": "Ziel aufgehoben: Die Torpedos suchen wieder selbst",
   "message.militarymod.asw_lock_none": "Das Sonar hört kein fremdes U-Boot",
-  "message.militarymod.asw_lock_lost": "SONAR: Ziel verloren"
+  "message.militarymod.asw_lock_lost": "SONAR: Ziel verloren",
+  "generator.militarymod.military_world": "Militärwelt",
+  "biome.militarymod.city": "Stadt",
+  "city.militarymod.kind.metropolis": "Großstadt",
+  "city.militarymod.kind.city": "Stadt",
+  "city.militarymod.kind.town": "Kleinstadt",
+  "message.militarymod.city_occupied": "%s - vom Feind besetzt! Halte die Kommandozentrale",
+  "message.militarymod.city_freed": "%s - befreit",
+  "message.militarymod.siege_defenders": "%1$s: noch %2$s Feinde an der Kommandozentrale",
+  "message.militarymod.siege_hold": "%s wird befreit - halte die Stellung!",
+  "message.militarymod.siege_won": "Die Stadt ist befreit!",
+  "message.militarymod.city_liberated": "%2$s hat %1$s befreit!",
+  "message.militarymod.city_list": "Städte in deiner Nähe:",
+  "message.militarymod.city_line": "%1$s (%2$s): %3$s m nach %4$s, bei x=%5$s z=%6$s",
+  "message.militarymod.city_tag_occupied": "[besetzt]",
+  "message.militarymod.city_wrong_world": "Städte gibt es nur in der Oberwelt einer Militärwelt (Welttyp beim Erstellen wählen)."
 }
