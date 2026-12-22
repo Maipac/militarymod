@@ -71,6 +71,8 @@ public class AswBoatEntity extends Mob implements HullOwner, Owned {
 	public static final int ACTION_FIRE = 0;
 	public static final int ACTION_SWITCH = 1;
 	public static final int ACTION_PING = 2;
+	/** Pick the next submarine the sonar hears as the target of the torpedoes. */
+	public static final int ACTION_LOCK = 3;
 
 	private static final double MAX_SPEED = 0.52;
 	private static final float TURN = 2.0F;
@@ -107,6 +109,12 @@ public class AswBoatEntity extends Mob implements HullOwner, Owned {
 	private static final EntityDataAccessor<Float> DATA_SONAR_YAW = SynchedEntityData.defineId(AswBoatEntity.class, EntityDataSerializers.FLOAT);
 	/** Bit 0: a foreign mine close by, bit 1: a foreign torpedo in the water. */
 	private static final EntityDataAccessor<Integer> DATA_SONAR_FLAGS = SynchedEntityData.defineId(AswBoatEntity.class, EntityDataSerializers.INT);
+	/** Distance of the submarine the crew has picked, or -1 while the torpedoes choose for themselves. */
+	private static final EntityDataAccessor<Integer> DATA_LOCK_DIST = SynchedEntityData.defineId(AswBoatEntity.class, EntityDataSerializers.INT);
+	/** Minecraft yaw of the picked submarine. */
+	private static final EntityDataAccessor<Float> DATA_LOCK_YAW = SynchedEntityData.defineId(AswBoatEntity.class, EntityDataSerializers.FLOAT);
+	/** Its number among the submarines heard, as number * 100 + how many; 0 while the sonar has lost it for a moment. */
+	private static final EntityDataAccessor<Integer> DATA_LOCK_NUMBER = SynchedEntityData.defineId(AswBoatEntity.class, EntityDataSerializers.INT);
 	/** 0 holds position, 1 escorts a carrier, 2 hunts a submarine (what the boat does by itself). */
 	private static final EntityDataAccessor<Integer> DATA_MODE = SynchedEntityData.defineId(AswBoatEntity.class, EntityDataSerializers.INT);
 
@@ -125,6 +133,11 @@ public class AswBoatEntity extends Mob implements HullOwner, Owned {
 	private List<Sonar.Contact> contacts = List.of();
 	private @Nullable UUID hunted;
 	private int huntLost;
+	// the submarine picked by the crew: it stays the target of every torpedo until it is lost for good or released
+	private static final int LOCK_HOLD = 5 * Sonar.PING_INTERVAL;
+	private @Nullable UUID lockId;
+	private final List<UUID> lockOrder = new ArrayList<>();
+	private int lockSeen;
 	private @Nullable UUID escort;
 	private int escortSearch;
 	private int blocked;
@@ -168,6 +181,9 @@ public class AswBoatEntity extends Mob implements HullOwner, Owned {
 		builder.define(DATA_SONAR_YAW, 0.0F);
 		builder.define(DATA_SONAR_FLAGS, 0);
 		builder.define(DATA_MODE, 0);
+		builder.define(DATA_LOCK_DIST, -1);
+		builder.define(DATA_LOCK_YAW, 0.0F);
+		builder.define(DATA_LOCK_NUMBER, 0);
 	}
 
 	// ------------------------------------------------------------------ state for HUD and renderer
@@ -207,6 +223,20 @@ public class AswBoatEntity extends Mob implements HullOwner, Owned {
 
 	public float sonarYaw() {
 		return this.entityData.get(DATA_SONAR_YAW);
+	}
+
+	/** Distance of the submarine picked as target, or -1. */
+	public int lockDistance() {
+		return this.entityData.get(DATA_LOCK_DIST);
+	}
+
+	public float lockYaw() {
+		return this.entityData.get(DATA_LOCK_YAW);
+	}
+
+	/** number * 100 + how many submarines are heard, 0 while the picked one is out of earshot. */
+	public int lockNumber() {
+		return this.entityData.get(DATA_LOCK_NUMBER);
 	}
 
 	public boolean sonarMine() {
@@ -646,7 +676,7 @@ public class AswBoatEntity extends Mob implements HullOwner, Owned {
 		float wantYaw = this.getYRot();
 		float wantThrottle = 0.0F;
 		int mode = 0;
-		Entity quarry = hunted == null ? null : level.getEntity(hunted);
+		Entity quarry = quarry(level);
 		if (quarry != null && quarry.isAlive()) {
 			// hunt: turn to the contact and close in until the torpedoes can reach it
 			mode = 2;
@@ -773,6 +803,104 @@ public class AswBoatEntity extends Mob implements HullOwner, Owned {
 		} else if (hunted != null && ++huntLost > 5) {
 			hunted = null;
 		}
+		updateLock(level);
+	}
+
+	/** What the boat goes after: the submarine the crew picked, else what its sonar found. */
+	private @Nullable Entity quarry(ServerLevel level) {
+		UUID id = lockId != null ? lockId : hunted;
+		return id == null ? null : level.getEntity(id);
+	}
+
+	private List<Sonar.Contact> foreignSubmarines() {
+		return contacts.stream().filter(c -> c.kind() == Sonar.Kind.SUBMARINE && !c.friendly() && c.entity().isAlive()).toList();
+	}
+
+	private static Sonar.@Nullable Contact contactOf(List<Sonar.Contact> list, UUID id) {
+		for (Sonar.Contact c : list) {
+			if (c.entity().getUUID().equals(id)) {
+				return c;
+			}
+		}
+		return null;
+	}
+
+	/** The order the key walks through: nearest first when first picked, newcomers at the end, so it does not jump around. */
+	private void refreshLockOrder(List<Sonar.Contact> subs) {
+		lockOrder.removeIf(id -> !id.equals(lockId) && contactOf(subs, id) == null);
+		for (Sonar.Contact c : subs) {
+			if (!lockOrder.contains(c.entity().getUUID())) {
+				lockOrder.add(c.entity().getUUID());
+			}
+		}
+	}
+
+	/** The key: the next submarine heard, after the last one the torpedoes choose for themselves again. */
+	private void cycleLock(ServerLevel level, ServerPlayer player) {
+		List<Sonar.Contact> subs = foreignSubmarines();
+		Sonar.Contact next = null;
+		if (lockId == null) {
+			if (subs.isEmpty()) {
+				player.sendOverlayMessage(Component.translatable("message.militarymod.asw_lock_none").withStyle(ChatFormatting.GRAY));
+				return;
+			}
+			lockOrder.clear();
+			refreshLockOrder(subs);
+			next = subs.get(0);
+		} else {
+			refreshLockOrder(subs);
+			for (int i = lockOrder.indexOf(lockId) + 1; i < lockOrder.size() && next == null; i++) {
+				next = contactOf(subs, lockOrder.get(i));
+			}
+		}
+		if (next == null) {
+			releaseLock();
+			player.sendOverlayMessage(Component.translatable("message.militarymod.asw_lock_off").withStyle(ChatFormatting.GRAY));
+			this.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.8F, 0.8F);
+			return;
+		}
+		lockId = next.entity().getUUID();
+		lockSeen = this.tickCount;
+		updateLock(level);
+		// the last known position also goes onto the target memory, for the other platforms
+		boolean stored = TargetMemoryItem.store(player, BlockPos.containing(next.entity().getBoundingBox().getCenter()), false);
+		player.sendOverlayMessage(Component.translatable(stored ? "message.militarymod.asw_lock_stored" : "message.militarymod.asw_lock",
+			(int) next.distance(), Component.translatable("compass." + Sonar.octant(next.bearing())), Sonar.compass(next.bearing()))
+			.withStyle(ChatFormatting.GOLD));
+		this.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.9F);
+	}
+
+	private void releaseLock() {
+		lockId = null;
+		lockOrder.clear();
+		this.entityData.set(DATA_LOCK_DIST, -1);
+		this.entityData.set(DATA_LOCK_NUMBER, 0);
+	}
+
+	/** Keeps the picked submarine's data up to date after a ping, and gives it up when it is sunk or gone too long. */
+	private void updateLock(ServerLevel level) {
+		if (lockId == null) {
+			return;
+		}
+		if (this.getPassengers().stream().noneMatch(p -> p instanceof ServerPlayer)) {
+			releaseLock();
+			return;
+		}
+		Entity locked = level.getEntity(lockId);
+		List<Sonar.Contact> subs = foreignSubmarines();
+		refreshLockOrder(subs);
+		Sonar.Contact c = contactOf(subs, lockId);
+		if (locked == null || !locked.isAlive() || c == null && this.tickCount - lockSeen > LOCK_HOLD) {
+			releaseLock();
+			warn(Component.translatable("message.militarymod.asw_lock_lost").withStyle(ChatFormatting.RED));
+		} else if (c == null) {
+			this.entityData.set(DATA_LOCK_NUMBER, 0);
+		} else {
+			lockSeen = this.tickCount;
+			this.entityData.set(DATA_LOCK_DIST, (int) c.distance());
+			this.entityData.set(DATA_LOCK_YAW, c.bearing());
+			this.entityData.set(DATA_LOCK_NUMBER, (lockOrder.indexOf(lockId) + 1) * 100 + lockOrder.size());
+		}
 	}
 
 	private Component contactMessage(Sonar.Contact c) {
@@ -783,8 +911,14 @@ public class AswBoatEntity extends Mob implements HullOwner, Owned {
 		Sonar.warn(this, message);
 	}
 
-	/** The nearest foreign submarine of the last ping, in torpedo range, or null. */
+	/** The submarine the crew picked, else the nearest foreign submarine of the last ping in torpedo range, or null. */
 	private @Nullable Entity torpedoTarget() {
+		if (lockId != null && this.level() instanceof ServerLevel level) {
+			Entity locked = level.getEntity(lockId);
+			if (locked != null && locked.isAlive()) {
+				return locked;
+			}
+		}
 		for (Sonar.Contact c : contacts) {
 			if (c.kind() == Sonar.Kind.SUBMARINE && !c.friendly() && c.distance() <= FIRE_RANGE) {
 				return c.entity();
@@ -805,6 +939,8 @@ public class AswBoatEntity extends Mob implements HullOwner, Owned {
 			player.sendOverlayMessage(Component.translatable("message.militarymod.asw_selected",
 				Component.translatable("hud.militarymod.asw.weapon." + this.entityData.get(DATA_SELECTED))).withStyle(ChatFormatting.GOLD));
 			this.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.8F, 1.2F);
+		} else if (action == ACTION_LOCK) {
+			cycleLock(level, player);
 		} else if (action == ACTION_PING) {
 			tickSonar(level);
 			if (contacts.isEmpty()) {
@@ -927,8 +1063,8 @@ public class AswBoatEntity extends Mob implements HullOwner, Owned {
 			tickSonar(level);
 		}
 		// on its own the boat shoots at what it has found
-		if (captain() == null && hunted != null && torpedoes() > 0 && reload() == 0) {
-			Entity quarry = level.getEntity(hunted);
+		if (captain() == null && (hunted != null || lockId != null) && torpedoes() > 0 && reload() == 0) {
+			Entity quarry = quarry(level);
 			if (quarry != null && quarry.isAlive() && torpedoTarget() == quarry) {
 				float diff = Math.abs(Mth.wrapDegrees(Sonar.yawTo(this.position(), quarry.getBoundingBox().getCenter()) - this.getYRot()));
 				if (diff < 80.0F) {
