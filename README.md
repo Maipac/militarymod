@@ -61,6 +61,17 @@ Die Waffen werden über Magazine nachgeladen (Pistole, MP, STANAG, Scharfschütz
 - Liegt als Struktur in Ozeanen vor Anker: etwa 96 Blöcke lang, mit Flugdeck, zwei Katapulten, Hangar, Brücke, Radar, einem geparkten Kampfjet und einer Kiste voller Nachschub.
 - Mit dem Item **Flugzeugträger** kannst du selbst einen auf offenes Meer setzen.
 
+**Militärwelt (eigener Welttyp)**
+
+![Großstadt in der Militärwelt](docs/militaerwelt.jpg)
+
+- Beim Erstellen einer neuen Welt unter **Welt → Welttyp** die **Militärwelt** wählen (Einzelspieler). Bestehende Welten ändern sich nicht.
+- Eine flache, **endlose** Welt auf Höhe 63, die wie ein großes Land aussieht: Alle 768 Blöcke liegt eine Zelle mit einer **Großstadt** (464 × 464, Wolkenkratzer), **Stadt** (320 × 320), **Kleinstadt** (192 × 192), **Militärbasis** oder offenem Land mit Feldern und Höfen. **Autobahnen** verbinden die Gegenden (über schmales Wasser als Brücken), auf dem Land stehen Tankstellen. Irgendwo liegt ein **großes Meer** (etwa 2 000 Blöcke breit), dazu Wälder, Schnee und Wüste.
+- Jede Region hat ihren Stil: **amerikanisch** (Hochhäuser, gerades Raster, Vorstadthäuser mit Auto) oder **europäisch** (Altstadthäuser, Marktplatz, Kirche, Fernsehturm). Rund um den Startpunkt liegen immer eine Großstadt, eine Basis und besetzte Städte.
+- **Begehbar** sind nur manche Gebäude (Holz-Türen statt Eisentüren): Wohnungen, Büros, Krankenhaus, Polizei, Rathaus, Supermarkt, Lagerhallen, mit Treppen oder Leitern und Kisten.
+- **Besetzte Städte** (etwa ein Drittel): Soldaten, Scharfschützen auf den Dächern, Kontrollposten, Panzer, Geschütztürme und Luftabwehr. **Befreien:** Die Verteidiger rund um den Kommandoposten (Fahne in der Stadtmitte) ausschalten und dort etwa 10 Sekunden bleiben. Dann wechselt die Fahne auf deine Teamfarbe, die restliche Besatzung läuft über oder verschwindet, und es gibt Erfahrung. Das bleibt gespeichert.
+- `/arsenal city` zeigt die nächsten Städte mit Entfernung, Richtung und Koordinaten, `/arsenal city occupied` nur die besetzten.
+
 **Feindliche Außenposten**
 - Liegen als Struktur an Land (Ebenen, Wälder, Taiga, Savanne, Wüste, Hügel), nur auf trockenem, ziemlich ebenem Gelände, selten und nie in der Nähe von Dörfern.
 - Jeder Außenposten gehört einem zufälligen Team, dessen Farbe an Fahne und Torpfeilern zu sehen ist: Mauerring mit Zinnen und Tor, Wachturm, Geschützturm-Nest, Hütte mit Vorratskiste, Lagerfeuer, Munitionslager und rundherum ein Minenfeld. Die Gasse vor dem Tor ist frei von Minen.
