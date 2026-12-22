@@ -1,5 +1,6 @@
 package de.militarymod.entity;
 
+import de.militarymod.Hits;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
@@ -97,7 +98,7 @@ public class InterceptorMissile extends Entity {
 			} else if (target instanceof DroneEntity) {
 				// the drone is shot to pieces; a warhead goes off where it was
 				level.sendParticles(ParticleTypes.EXPLOSION, true, true, target.getX(), target.getY(), target.getZ(), 3, 0.5, 0.5, 0.5, 0);
-				target.setInvulnerableTime(0);
+				Hits.clearPause(target);
 				target.hurtServer(level, level.damageSources().explosion(this, null), 100.0F);
 			} else {
 				level.sendParticles(ParticleTypes.EXPLOSION, true, true, target.getX(), target.getY(), target.getZ(), 3, 0.5, 0.5, 0.5, 0);

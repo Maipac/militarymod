@@ -1,5 +1,6 @@
 package de.militarymod.block;
 
+import de.militarymod.Hits;
 import de.militarymod.ModDamageTypes;
 import de.militarymod.entity.AirTargeting;
 import de.militarymod.entity.DroneEntity;
@@ -310,7 +311,7 @@ public class CramBlockEntity extends BlockEntity implements TeamTower {
 		} else if (target instanceof DroneEntity) {
 			level.sendParticles(ParticleTypes.EXPLOSION, true, true, p.x, p.y, p.z, 2, 0.4, 0.4, 0.4, 0);
 			Player shooter = owner == null ? null : level.getPlayerByUUID(owner);
-			target.setInvulnerableTime(0);
+			Hits.clearPause(target);
 			target.hurtServer(level, ModDamageTypes.bullet(level, shooter), 100.0F);
 		} else {
 			level.sendParticles(ParticleTypes.EXPLOSION, true, true, p.x, p.y, p.z, 3, 0.5, 0.5, 0.5, 0);

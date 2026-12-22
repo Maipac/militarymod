@@ -1,5 +1,6 @@
 package de.militarymod.entity;
 
+import de.militarymod.Hits;
 import de.militarymod.ModDamageTypes;
 import de.militarymod.item.AmmoHelper;
 import de.militarymod.item.ModItems;
@@ -293,7 +294,7 @@ public class WarthogEntity extends FighterJetEntity {
 				}
 			}
 			if (target != null) {
-				target.setInvulnerableTime(0);
+				Hits.clearPause(target);
 				target.hurtServer(level, ModDamageTypes.cannon(level, pilot), SHELL_DAMAGE);
 			}
 			if (i < 2 && (target != null || blockHit.getType() == HitResult.Type.BLOCK)) {

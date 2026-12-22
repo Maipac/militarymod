@@ -1,5 +1,6 @@
 package de.militarymod.entity;
 
+import de.militarymod.Hits;
 import de.militarymod.ModDamageTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -39,7 +40,7 @@ final class VehicleGun {
 		if (entityHit != null) {
 			impact = entityHit.getLocation();
 			Entity target = entityHit.getEntity();
-			target.setInvulnerableTime(0);
+			Hits.clearPause(target);
 			target.hurtServer(level, ModDamageTypes.bullet(level, gunner), target instanceof LivingEntity || target instanceof ShipPart ? damage : damage * 0.5F);
 			level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, impact.x, impact.y, impact.z, 2, 0.1, 0.1, 0.1, 0.1);
 		} else if (blockHit.getType() == HitResult.Type.BLOCK) {

@@ -237,11 +237,11 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
   - Er weicht Flugabwehrraketen mit Täuschkörpern und scharfen Kurven aus und schießt nicht in die Nähe von Freunden. Kampfpiloten greifen Soldaten, Spieler und Fahrzeuge anderer Teams an, aber keine gewöhnlichen Monster. Fliegt er aus dem geladenen Bereich um dich herum, bleibt er stehen (wie jedes Fahrzeug).
 
 **Spezialeinheiten**
-- Vier Elitesoldaten, stärker und besser als die normalen Rekruten. Ihre Treffer zählen auch bei schnellem Dauerfeuer voll, sie heilen sich außerhalb des Gefechts selbst und nehmen keinen Fallschaden.
-  - **Kommandosoldat** (44 Leben): schallgedämpfter Kommandokarabiner, dazu Granaten gegen Fahrzeuge und Gruppen.
-  - **Brecher** (60 Leben): Schrotflinte, Einsatzschild (fängt Beschuss von vorn ab), Blendgranaten. Kommt er beim Stürmen nicht weiter, sprengt er ein Loch in die Wand (nicht, wenn die Spielregel `mobGriefing` aus ist).
-  - **Minigun-Schütze** (90 Leben): halbiert den Schaden durch seine Panzerung, seine Treffer machen Gegner langsam.
-  - **Railgun-Schütze** (40 Leben): ein Schuss durchschlägt eine ganze Reihe Gegner, doppelter Schaden gegen Fahrzeuge.
+- Vier Elitesoldaten, stärker und besser als die normalen Rekruten. Gepanzert stecken sie Dauerfeuer weg (voller Schaden nur alle halbe Sekunde), sie heilen sich außerhalb des Gefechts selbst und nehmen keinen Fallschaden.
+  - **Kommandosoldat** (31 Leben): schallgedämpfter Kommandokarabiner, dazu Granaten gegen Fahrzeuge und Gruppen.
+  - **Brecher** (42 Leben): Schrotflinte, Einsatzschild (fängt Beschuss von vorn ab), Blendgranaten. Kommt er beim Stürmen nicht weiter, sprengt er ein Loch in die Wand (nicht, wenn die Spielregel `mobGriefing` aus ist).
+  - **Minigun-Schütze** (63 Leben): halbiert den Schaden durch seine Panzerung, seine Treffer machen Gegner langsam.
+  - **Railgun-Schütze** (28 Leben): ein Schuss durchschlägt eine ganze Reihe Gegner, doppelter Schaden gegen Fahrzeuge.
 - **Einsatzfunk: Spezialtrupp**: Rechtsklick auf einen Ort (bis 192 Blöcke) oder, in den Himmel schauend, auf das Ziel im Zielspeicher. Sechs Soldaten (2 Kommando, 2 Brecher, 1 Minigun, 1 Railgun) springen mit dem Fallschirm ab. Einzeln gibt es sie auch als Soldat-Item.
 - **Stürmen und halten:** Mit dem Auftrag *Stürmen* (Funk oder Befehlstablet) nehmen sie das Ziel, spüren versteckte Verteidiger im Umkreis auf, beziehen danach Posten und melden "Ziel gesichert". In der Militärwelt befreien sie so auch besetzte Städte: Du musst in der Stadt sein, und am Kommandoposten reichen dann zwei deiner Elitesoldaten.
 - **Waffen auch für dich**: Kommandokarabiner, Minigun (läuft kurz an, 150er Munitionskasten), Railgun (4 Schuss), Granatwerfer (6 Granaten), Blendgranate und Einsatzschild.

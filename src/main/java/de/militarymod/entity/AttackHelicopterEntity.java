@@ -1,5 +1,6 @@
 package de.militarymod.entity;
 
+import de.militarymod.Hits;
 import de.militarymod.ModDamageTypes;
 import de.militarymod.item.AmmoHelper;
 import de.militarymod.item.ModItems;
@@ -671,7 +672,7 @@ public class AttackHelicopterEntity extends Mob {
 		if (entityHit != null) {
 			end = entityHit.getLocation();
 			Entity victim = entityHit.getEntity();
-			victim.setInvulnerableTime(0);
+			Hits.clearPause(victim);
 			victim.hurtServer(level, ModDamageTypes.bullet(level, player), GUN_DAMAGE);
 		}
 		if (entityHit != null || blockHit.getType() != HitResult.Type.MISS) {

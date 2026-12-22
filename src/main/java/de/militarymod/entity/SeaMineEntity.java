@@ -1,5 +1,6 @@
 package de.militarymod.entity;
 
+import de.militarymod.Hits;
 import de.militarymod.item.ModItems;
 import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
@@ -141,7 +142,7 @@ public class SeaMineEntity extends Entity implements Owned {
 		Entity ownerEntity = owner == null ? null : level.getEntity(owner);
 		DamageSource source = level.damageSources().explosion(this, ownerEntity);
 		if (victim != null) {
-			victim.setInvulnerableTime(0);
+			Hits.clearPause(victim);
 			victim.hurtServer(level, source, DAMAGE);
 		}
 		level.explode(this, at.x, at.y, at.z, BLAST, false, Level.ExplosionInteraction.NONE);

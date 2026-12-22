@@ -1,5 +1,6 @@
 package de.militarymod.entity;
 
+import de.militarymod.Hits;
 import de.militarymod.ModDamageTypes;
 import de.militarymod.block.RadarStationBlockEntity;
 import de.militarymod.item.ModItems;
@@ -824,7 +825,7 @@ public class GunshipEntity extends Mob {
 		if (entityHit != null) {
 			end = entityHit.getLocation();
 			Entity target = entityHit.getEntity();
-			target.setInvulnerableTime(0);
+			Hits.clearPause(target);
 			target.hurtServer(level, ModDamageTypes.bullet(level, player), GATLING_DAMAGE);
 		}
 		if (entityHit != null || blockHit.getType() != HitResult.Type.MISS) {

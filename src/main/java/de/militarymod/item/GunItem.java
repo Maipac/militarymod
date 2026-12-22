@@ -1,5 +1,6 @@
 package de.militarymod.item;
 
+import de.militarymod.Hits;
 import de.militarymod.ModComponents;
 import de.militarymod.ModDamageTypes;
 import java.util.HashMap;
@@ -190,11 +191,7 @@ public class GunItem extends Item implements Reloadable {
 		}
 		for (Map.Entry<Entity, Float> e : damageByEntity.entrySet()) {
 			Entity target = e.getKey();
-			target.setInvulnerableTime(0);
-			// the game lets a living thing be hurt only every half second; the special forces guns are not held back by that
-			if (target instanceof LivingEntity living && (stack.is(ModItems.SPECIAL_CARBINE) || stack.is(ModItems.MINIGUN))) {
-				living.damageCooldownTime = 0;
-			}
+			Hits.clearPause(target);
 			target.hurtServer(server, ModDamageTypes.bullet(server, player), e.getValue());
 			Vec3 p = hitPos.get(target);
 			server.sendParticles(ParticleTypes.DAMAGE_INDICATOR, p.x, p.y, p.z, 2, 0.1, 0.1, 0.1, 0.1);

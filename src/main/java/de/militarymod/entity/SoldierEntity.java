@@ -1,5 +1,6 @@
 package de.militarymod.entity;
 
+import de.militarymod.Hits;
 import de.militarymod.ModDamageTypes;
 import de.militarymod.item.ModItems;
 import de.militarymod.team.Team;
@@ -102,13 +103,13 @@ public class SoldierEntity extends PathfinderMob {
 		MEDIC("medic", 24.0, 2.8F, 1, 1, 16, 26.0, 2.5, () -> ModItems.PISTOL, 1.9F),
 		// --- special forces: armour is the share of the damage that still gets through, speed the walking speed
 		/** Elite rifleman: suppressed carbine, accurate at long range, grenade launcher under the barrel. */
-		COMMANDO("commando", 44.0, 5.5F, 3, 2, 9, 56.0, 1.2, () -> ModItems.SPECIAL_CARBINE, 1.8F, 0.65F, 0.31, 1),
+		COMMANDO("commando", 31.0, 3.85F, 3, 2, 9, 56.0, 1.2, () -> ModItems.SPECIAL_CARBINE, 1.8F, 0.65F, 0.31, 1),
 		/** Breacher: shield and shotgun, throws flashbangs and blows open whatever is in the way. */
-		BREACHER("breacher", 60.0, 2.6F, 1, 1, 13, 22.0, 5.0, () -> ModItems.SHOTGUN, 0.8F, 0.6F, 0.30, 7),
+		BREACHER("breacher", 42.0, 1.82F, 1, 1, 13, 22.0, 5.0, () -> ModItems.SHOTGUN, 0.8F, 0.6F, 0.30, 7),
 		/** Heavy: armoured, slow, a minigun that pins everything down. */
-		HEAVY("heavy", 90.0, 2.4F, 30, 1, 16, 44.0, 3.0, () -> ModItems.MINIGUN, 1.9F, 0.5F, 0.23, 1),
+		HEAVY("heavy", 63.0, 1.68F, 30, 1, 16, 44.0, 3.0, () -> ModItems.MINIGUN, 1.9F, 0.5F, 0.23, 1),
 		/** Railgun gunner: one shot goes through a whole line of foes and cracks armour. */
-		RAILGUNNER("railgunner", 40.0, 36.0F, 1, 1, 55, 80.0, 0.1, () -> ModItems.RAILGUN, 0.6F, 0.7F, 0.28, 1);
+		RAILGUNNER("railgunner", 28.0, 25.2F, 1, 1, 55, 80.0, 0.1, () -> ModItems.RAILGUN, 0.6F, 0.7F, 0.28, 1);
 
 		private final String name;
 		public final double health;
@@ -564,7 +565,7 @@ public class SoldierEntity extends PathfinderMob {
 		if (hurtCooldown > 0) {
 			hurtCooldown--;
 		} else if (role().elite && this.tickCount % 20 == 0 && this.getHealth() < this.getMaxHealth()) {
-			this.heal(2.0F); // out of the firing line they patch themselves up
+			this.heal(1.4F); // out of the firing line they patch themselves up
 		}
 		if (stunTicks > 0) {
 			stunTicks--;
@@ -883,10 +884,7 @@ public class SoldierEntity extends PathfinderMob {
 			}
 		}
 		if (hits > 0) {
-			target.setInvulnerableTime(0);
-			if (role.elite) {
-				target.damageCooldownTime = 0; // every burst of theirs counts in full
-			}
+			Hits.clearPause(target);
 			target.hurtServer(level, ModDamageTypes.bullet(level, this), hits);
 			level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, target.getX(), target.getY(0.6), target.getZ(), 1, 0.1, 0.1, 0.1, 0.1);
 			if (role == Role.HEAVY) {

@@ -1,5 +1,6 @@
 package de.militarymod.block;
 
+import de.militarymod.Hits;
 import de.militarymod.ModDamageTypes;
 import de.militarymod.team.Team;
 import de.militarymod.team.TeamTower;
@@ -252,7 +253,7 @@ public class SentryTurretBlockEntity extends BlockEntity implements TeamTower {
 			Player shooter = owner == null || target.getUUID().equals(owner) ? null : level.getPlayerByUUID(owner);
 			// the guns of an outpost have a team but no owner: their shots still count as bullets
 			DamageSource source = shooter != null || team != null ? ModDamageTypes.bullet(level, shooter) : level.damageSources().generic();
-			target.setInvulnerableTime(0);
+			Hits.clearPause(target);
 			target.hurtServer(level, source, DAMAGE);
 			level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, target.getX(), target.getY(0.6), target.getZ(), 1, 0.1, 0.1, 0.1, 0.1);
 		}
