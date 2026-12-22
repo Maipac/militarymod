@@ -15,11 +15,13 @@ public final class MilitaryWorld {
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, MilitaryMod.id("military"), MilitaryChunkGenerator.CODEC);
 		CityWatcher.register();
 		ServerTickEvents.END_SERVER_TICK.register(CityWatcher::tick);
+		ServerTickEvents.END_SERVER_TICK.register(CivilianSpawner::tick);
 		ServerLifecycleEvents.SERVER_STARTED.register(CityState::load);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			CityWatcher.clear();
 			CityState.forget();
 			CityPlan.clear();
+			de.militarymod.entity.Alarm.clear();
 		});
 	}
 }
