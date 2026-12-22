@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "militarymod:steel_ingot",
+    "L": "minecraft:glowstone_dust",
+    "G": "minecraft:gunpowder"
+  },
+  "pattern": [
+    " S ",
+    "LGL",
+    " S "
+  ],
+  "result": {
+    "id": "militarymod:flashbang",
+    "count": 2
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "militarymod:soldier_rifleman",
+    "militarymod:special_carbine",
+    "minecraft:diamond"
+  ],
+  "result": {
+    "id": "militarymod:soldier_commando",
+    "count": 1
+  }
+}

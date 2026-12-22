@@ -43,7 +43,7 @@ import net.minecraft.world.phys.Vec3;
  * tube-fed guns (shotgun) load loose rounds directly.
  */
 public class GunItem extends Item implements Reloadable {
-	public enum Sound { PISTOL, RIFLE, SHOTGUN, SNIPER }
+	public enum Sound { PISTOL, RIFLE, SHOTGUN, SNIPER, SUPPRESSED, MINIGUN, RAILGUN, THUMP }
 
 	public record Stats(
 		float damage,
@@ -98,7 +98,9 @@ public class GunItem extends Item implements Reloadable {
 		}
 		if (stats.automatic()) {
 			player.startUsingItem(hand);
-			fire(level, player, stack);
+			if (spinUpTicks() == 0) {
+				fire(level, player, stack);
+			}
 			return InteractionResult.CONSUME;
 		}
 		fire(level, player, stack);
@@ -111,7 +113,10 @@ public class GunItem extends Item implements Reloadable {
 		if (!stats.automatic() || !(entity instanceof Player player)) {
 			return;
 		}
-		int used = this.getUseDuration(stack, entity) - remainingTicks;
+		int used = this.getUseDuration(stack, entity) - remainingTicks - spinUpTicks();
+		if (used == -spinUpTicks() + 1 && spinUpTicks() > 0 && !level.isClientSide()) {
+			level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8F, 2.0F);
+		}
 		if (used > 0 && used % stats.fireInterval() == 0) {
 			if (ammo(stack) <= 0) {
 				player.stopUsingItem();
@@ -149,6 +154,21 @@ public class GunItem extends Item implements Reloadable {
 		playShotSound(server, player);
 		de.militarymod.entity.Alarm.noise(server, player.position(), 32.0);
 
+		shoot(server, player, stack);
+	}
+
+	/** Ticks the trigger has to be held before an automatic weapon starts to fire. */
+	protected int spinUpTicks() {
+		return 0;
+	}
+
+	/** Whether this bullet leaves a visible trace (very fast firing guns only trace some of them). */
+	protected boolean tracer(ServerLevel level) {
+		return true;
+	}
+
+	/** What leaves the barrel: by default {@code pellets} hit-scan bullets along the view. */
+	protected void shoot(ServerLevel server, Player player, ItemStack stack) {
 		Vec3 eye = player.getEyePosition();
 		Vec3 look = player.getLookAngle();
 		float spread = stats.spreadDeg();
@@ -171,16 +191,23 @@ public class GunItem extends Item implements Reloadable {
 		for (Map.Entry<Entity, Float> e : damageByEntity.entrySet()) {
 			Entity target = e.getKey();
 			target.setInvulnerableTime(0);
+			// the game lets a living thing be hurt only every half second; the special forces guns are not held back by that
+			if (target instanceof LivingEntity living && (stack.is(ModItems.SPECIAL_CARBINE) || stack.is(ModItems.MINIGUN))) {
+				living.damageCooldownTime = 0;
+			}
 			target.hurtServer(server, ModDamageTypes.bullet(server, player), e.getValue());
 			Vec3 p = hitPos.get(target);
 			server.sendParticles(ParticleTypes.DAMAGE_INDICATOR, p.x, p.y, p.z, 2, 0.1, 0.1, 0.1, 0.1);
 		}
 
-		// muzzle flash / smoke
+		muzzleFlash(server, eye, look);
+	}
+
+	/** Flash and smoke in front of the shooter. */
+	protected void muzzleFlash(ServerLevel server, Vec3 eye, Vec3 look) {
 		Vec3 muzzle = eye.add(look.scale(1.0)).add(0, -0.15, 0);
 		server.sendParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y, muzzle.z, 3, 0.03, 0.03, 0.03, 0.01);
 		server.sendParticles(ParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z, 1, 0.0, 0.0, 0.0, 0.0);
-
 	}
 
 	private static Vec3 applySpread(Vec3 look, float spreadDeg, ServerLevel level) {
@@ -236,7 +263,7 @@ public class GunItem extends Item implements Reloadable {
 
 		// tracer
 		double len = from.distanceTo(impact);
-		int steps = (int) Math.min(len / 2.0, 24);
+		int steps = tracer(level) ? (int) Math.min(len / 2.0, 24) : 0;
 		for (int i = 1; i <= steps; i++) {
 			Vec3 p = from.add(dir.scale(i * 2.0));
 			level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, 0, 0, 0, 0);
@@ -262,6 +289,18 @@ public class GunItem extends Item implements Reloadable {
 			case SNIPER -> {
 				level.playSound(null, x, y, z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.2F, 1.4F + rnd);
 				level.playSound(null, x, y, z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.PLAYERS, 2.0F, 0.7F);
+			}
+			case SUPPRESSED -> level.playSound(null, x, y, z, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 0.7F, 1.8F + rnd);
+			case MINIGUN -> {
+				level.playSound(null, x, y, z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1.2F, 1.9F + rnd);
+				level.playSound(null, x, y, z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.15F, 2.0F);
+			}
+			case RAILGUN -> {
+				// the shot itself makes the noise, see SpecialOps.railShot
+			}
+			case THUMP -> {
+				level.playSound(null, x, y, z, SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS, 1.4F, 0.7F);
+				level.playSound(null, x, y, z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.4F, 0.6F);
 			}
 		}
 	}

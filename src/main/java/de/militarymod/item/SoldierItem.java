@@ -5,6 +5,7 @@ import de.militarymod.entity.ModEntities;
 import de.militarymod.entity.SoldierEntity;
 import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
+import de.militarymod.world.MilitaryWorld;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -40,7 +41,7 @@ public class SoldierItem extends Item {
 		}
 		Team team = Teams.of(player);
 		if (team == null) {
-			team = Team.RED;
+			team = MilitaryWorld.defaultTeam(level.getServer());
 			Teams.set(player, team);
 			TeamBadgeItem.announce(player, team);
 		}
@@ -84,7 +85,7 @@ public class SoldierItem extends Item {
 		}
 		Team team = Teams.of(sp);
 		if (team == null) {
-			team = Team.RED;
+			team = MilitaryWorld.defaultTeam(level.getServer());
 			Teams.set(sp, team);
 			TeamBadgeItem.announce(sp, team);
 		}

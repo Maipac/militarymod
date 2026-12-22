@@ -5,6 +5,7 @@ import de.militarymod.block.SamSiteBlockEntity;
 import de.militarymod.block.SentryTurretBlockEntity;
 import de.militarymod.entity.CivilianEntity;
 import de.militarymod.entity.SoldierEntity;
+import de.militarymod.entity.SpecialOps;
 import de.militarymod.entity.TankEntity;
 import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
@@ -157,7 +158,9 @@ public final class CityWatcher {
 		BlockPos post = CityPlan.of(city).garrison.post();
 		double dx = player.getX() - post.getX() - 0.5;
 		double dz = player.getZ() - post.getZ() - 0.5;
-		if (dx * dx + dz * dz > 14.0 * 14.0 || Math.abs(player.getY() - post.getY()) > 8.0) {
+		boolean there = dx * dx + dz * dz <= 14.0 * 14.0 && Math.abs(player.getY() - post.getY()) <= 8.0;
+		// the player's special forces can take and hold the post on their own, as long as the commander is in the city
+		if (!there && level.isLoaded(post) && SpecialOps.eliteAround(level, player.getUUID(), post, 14.0) < 2) {
 			Siege siege = SIEGES.get(city.id());
 			if (siege != null) {
 				siege.bar.removePlayer(player);

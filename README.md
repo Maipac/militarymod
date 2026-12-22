@@ -224,7 +224,7 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
 
 **NPC-Soldaten**
 - Rekruten gibt es in vier Rollen: **Schütze** (Sturmgewehr, Feuerstöße bis 40 Blöcke), **MG-Schütze** (lange Feuerstöße, Unterdrückungsfeuer bis 32 Blöcke), **Scharfschütze** (ein schwerer Schuss bis 72 Blöcke) und **Sanitäter** (Pistole, heilt verletzte Kameraden und Spieler des Teams).
-- Ein Rechtsklick auf den Boden ruft einen Soldaten deines Teams. Ohne Team trittst du dabei automatisch dem roten Team bei. Er folgt dir zuerst.
+- Ein Rechtsklick auf den Boden ruft einen Soldaten deines Teams. Ohne Team trittst du dabei automatisch dem roten Team bei (in der Militärwelt dem blauen). Er folgt dir zuerst.
 - Leere Hand + Rechtsklick auf den Soldaten zeigt seinen Status, Schleichen + leere Hand entlässt ihn.
 - Soldaten kämpfen gegen alle Feinde in Sichtweite. Rauchwolken versperren ihnen die Sicht.
 - **Befehlstablet**: Schleichen + Rechtsklick wechselt den Auftrag: *Folgen, Patrouille, Bewachen, Stürmen, Position halten*. Rechtsklick vergibt ihn an alle eigenen Soldaten im Umkreis von 48 Blöcken, der anvisierte Block (bis 128 Blöcke) ist Wegpunkt, Posten oder Angriffsziel.
@@ -235,6 +235,18 @@ Kurz vor dem Einschlag bekommen Spieler in der Nähe des Ziels eine Luftalarm-Wa
   - *Position halten*: Der Jet bleibt stehen oder landet. *Folgen*: Er kreist über dir und greift Feinde an. *Patrouille*: Er fliegt die Wegpunkte ab. *Bewachen*: Er kreist um den Posten, ein Wachpilot einer Basis startet erst bei Gefahr. *Stürmen*: Er greift das Ziel an (Kanone, Raketen, Bomben, beim Jagdbomber auch Lenkflugkörper) und landet, wenn die Munition aufgebraucht ist.
   - Er startet und landet selbst. Dazu braucht er freie Bahn: etwa 100 Blöcke ebenes Gelände vorwärts zum Starten und einen freien Gleitpfad zum Landen (Anflug aus etwa 250 Blöcken Entfernung, an einer Piste landet er auf deren Mittellinie). Rollen auf dem Boden kann er nicht: Er startet dort, wo er steht, und bleibt nach der Landung dort stehen.
   - Er weicht Flugabwehrraketen mit Täuschkörpern und scharfen Kurven aus und schießt nicht in die Nähe von Freunden. Kampfpiloten greifen Soldaten, Spieler und Fahrzeuge anderer Teams an, aber keine gewöhnlichen Monster. Fliegt er aus dem geladenen Bereich um dich herum, bleibt er stehen (wie jedes Fahrzeug).
+
+**Spezialeinheiten**
+- Vier Elitesoldaten, stärker und besser als die normalen Rekruten. Ihre Treffer zählen auch bei schnellem Dauerfeuer voll, sie heilen sich außerhalb des Gefechts selbst und nehmen keinen Fallschaden.
+  - **Kommandosoldat** (44 Leben): schallgedämpfter Kommandokarabiner, dazu Granaten gegen Fahrzeuge und Gruppen.
+  - **Brecher** (60 Leben): Schrotflinte, Einsatzschild (fängt Beschuss von vorn ab), Blendgranaten. Kommt er beim Stürmen nicht weiter, sprengt er ein Loch in die Wand (nicht, wenn die Spielregel `mobGriefing` aus ist).
+  - **Minigun-Schütze** (90 Leben): halbiert den Schaden durch seine Panzerung, seine Treffer machen Gegner langsam.
+  - **Railgun-Schütze** (40 Leben): ein Schuss durchschlägt eine ganze Reihe Gegner, doppelter Schaden gegen Fahrzeuge.
+- **Einsatzfunk: Spezialtrupp**: Rechtsklick auf einen Ort (bis 192 Blöcke) oder, in den Himmel schauend, auf das Ziel im Zielspeicher. Sechs Soldaten (2 Kommando, 2 Brecher, 1 Minigun, 1 Railgun) springen mit dem Fallschirm ab. Einzeln gibt es sie auch als Soldat-Item.
+- **Stürmen und halten:** Mit dem Auftrag *Stürmen* (Funk oder Befehlstablet) nehmen sie das Ziel, spüren versteckte Verteidiger im Umkreis auf, beziehen danach Posten und melden "Ziel gesichert". In der Militärwelt befreien sie so auch besetzte Städte: Du musst in der Stadt sein, und am Kommandoposten reichen dann zwei deiner Elitesoldaten.
+- **Waffen auch für dich**: Kommandokarabiner, Minigun (läuft kurz an, 150er Munitionskasten), Railgun (4 Schuss), Granatwerfer (6 Granaten), Blendgranate und Einsatzschild.
+- Ohne Team trittst du beim Rufen automatisch einem bei: in der Militärwelt dem **blauen** (die Besatzer sind rot), sonst dem roten.
+- Rezepte (Werkbank, formlos): Kommandosoldat = Schütze + Kommandokarabiner + Diamant, Brecher = Schütze + Schrotflinte + Einsatzschild + Blendgranate, Minigun-Schütze = MG-Schütze + Minigun + Eisenblock, Railgun-Schütze = Scharfschütze + Railgun, Einsatzfunk = alle vier + Fallschirm-Rucksack + Militärelektronik.
 
 **Minen und Sprengladungen**
 - **Tretmine**: Flache Platte, die unter Menschen und Bodenfahrzeugen (Panzer, LKW, Konvoi-Fahrzeuge) losgeht. Dein eigenes Team ist immun. Schleichen + leere Hand entschärft sie. Bei einer fremden Mine geht sie dabei mit 20 % Wahrscheinlichkeit los.

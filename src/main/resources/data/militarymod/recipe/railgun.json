@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "E": "militarymod:electronics",
+    "D": "minecraft:diamond",
+    "B": "militarymod:gun_barrel",
+    "M": "militarymod:gun_mechanism",
+    "S": "militarymod:steel_ingot"
+  },
+  "pattern": [
+    "EDE",
+    "BBM",
+    "S S"
+  ],
+  "result": {
+    "id": "militarymod:railgun",
+    "count": 1
+  }
+}

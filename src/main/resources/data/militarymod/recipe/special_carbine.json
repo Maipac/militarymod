@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "militarymod:assault_rifle",
+    "militarymod:electronics",
+    "minecraft:iron_ingot"
+  ],
+  "result": {
+    "id": "militarymod:special_carbine",
+    "count": 1
+  }
+}

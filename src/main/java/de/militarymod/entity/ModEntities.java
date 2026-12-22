@@ -29,6 +29,10 @@ public final class ModEntities {
 
 	public static final EntityType<SmokeGrenadeEntity> SMOKE_GRENADE = register("smoke_grenade",
 		EntityType.Builder.<SmokeGrenadeEntity>of(SmokeGrenadeEntity::new, MobCategory.MISC).noLootTable().sized(0.3F, 0.3F).clientTrackingRange(6).updateInterval(5));
+	public static final EntityType<FlashbangEntity> FLASHBANG = register("flashbang",
+		EntityType.Builder.<FlashbangEntity>of(FlashbangEntity::new, MobCategory.MISC).noLootTable().sized(0.3F, 0.3F).clientTrackingRange(6).updateInterval(5));
+	public static final EntityType<LaunchedGrenadeEntity> LAUNCHED_GRENADE = register("launched_grenade",
+		EntityType.Builder.<LaunchedGrenadeEntity>of(LaunchedGrenadeEntity::new, MobCategory.MISC).noLootTable().sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(2));
 
 	public static final EntityType<TankEntity> TANK = register("tank",
 		EntityType.Builder.of(TankEntity::new, MobCategory.MISC).sized(3.0F, 1.9F).eyeHeight(1.6F).clientTrackingRange(10).updateInterval(1));

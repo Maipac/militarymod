@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "militarymod:soldier_sniper",
+    "militarymod:railgun"
+  ],
+  "result": {
+    "id": "militarymod:soldier_railgunner",
+    "count": 1
+  }
+}

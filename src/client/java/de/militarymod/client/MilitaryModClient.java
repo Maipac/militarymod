@@ -159,7 +159,10 @@ public class MilitaryModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.SAM_MISSILE, SamMissileRenderer::new);
 		// the boxes of a ship's hull are only there to be hit and aimed at
 		EntityRendererRegistry.register(ModEntities.SHIP_PART, net.minecraft.client.renderer.entity.NoopRenderer::new);
+		ModelLayerRegistry.registerModelLayer(SoldierModel.LAYER, SoldierModel::createLayer);
 		EntityRendererRegistry.register(ModEntities.SOLDIER, SoldierRenderer::new);
+		EntityRendererRegistry.register(ModEntities.FLASHBANG, ctx -> new ThrownItemRenderer<>(ctx, 0.75F, false));
+		EntityRendererRegistry.register(ModEntities.LAUNCHED_GRENADE, ctx -> new ThrownItemRenderer<>(ctx, 0.6F, false));
 		EntityRendererRegistry.register(ModEntities.CIVILIAN, CivilianRenderer::new);
 		ModelLayerRegistry.registerModelLayer(SamLauncherModel.LAYER, SamLauncherModel::createLayer);
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(de.militarymod.block.ModBlocks.SAM_SITE_ENTITY, SamSiteRenderer::new);
