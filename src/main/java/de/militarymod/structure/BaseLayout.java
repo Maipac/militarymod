@@ -93,6 +93,30 @@ public final class BaseLayout {
 
 	private static final List<Stall> STALLS = buildStalls();
 
+	/**
+	 * The air force base of the Militärwelt has the same runway and apron, but single arched shelters instead of hangar halls.
+	 * Its parking places are numbered from here on.
+	 */
+	public static final int FIRST_SHELTER = 100;
+	private static final List<Stall> SHELTERS = buildShelters();
+
+	private static List<Stall> buildShelters() {
+		int[] f = {-104, -86, -68, -50, -32, 30, 48};
+		Kind[] kinds = {Kind.FIGHTER, Kind.RAPTOR, Kind.FIGHTER, Kind.RAPTOR, Kind.FIGHTER, Kind.WARTHOG, Kind.WARTHOG};
+		List<Stall> shelters = new ArrayList<>();
+		for (int k = 0; k < f.length; k++) {
+			// the four next to the tower are manned; the one nearest the middle goes first
+			boolean pilot = k >= 1 && k <= 4;
+			shelters.add(new Stall(FIRST_SHELTER + k, -1, f[k], kinds[k], pilot, pilot ? (4 - k) * 110 : 0));
+		}
+		return List.copyOf(shelters);
+	}
+
+	/** The parking places of the air force base. */
+	public static List<Stall> shelters() {
+		return SHELTERS;
+	}
+
 	private BaseLayout() {}
 
 	private static Hangar hangar(int f0, Kind kind, int count, int pitch) {
@@ -136,6 +160,9 @@ public final class BaseLayout {
 	}
 
 	public static @Nullable Stall stall(int index) {
+		if (index >= FIRST_SHELTER) {
+			return index - FIRST_SHELTER < SHELTERS.size() ? SHELTERS.get(index - FIRST_SHELTER) : null;
+		}
 		return index >= 0 && index < STALLS.size() ? STALLS.get(index) : null;
 	}
 

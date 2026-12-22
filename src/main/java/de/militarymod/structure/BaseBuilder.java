@@ -17,7 +17,10 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -25,6 +28,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
@@ -32,6 +36,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -107,7 +112,7 @@ public final class BaseBuilder {
 		new Site(level, chunkBB, origin, facing, team).build();
 	}
 
-	private static DyeColor dye(Team team) {
+	static DyeColor dye(Team team) {
 		return switch (team) {
 			case RED -> DyeColor.RED;
 			case BLUE -> DyeColor.BLUE;
@@ -116,21 +121,25 @@ public final class BaseBuilder {
 		};
 	}
 
-	private static final class Site {
-		private final WorldGenLevel level;
-		private final BoundingBox box;
-		private final BlockPos origin;
-		private final Direction facing;
-		private final Direction right;
-		private final Direction left;
-		private final Team team;
-		private final BlockState air = Blocks.AIR.defaultBlockState();
-		private final BlockState light = concrete(DyeColor.LIGHT_GRAY);
-		private final BlockState gray = concrete(DyeColor.GRAY);
-		private final BlockState white = concrete(DyeColor.WHITE);
-		private final BlockState black = concrete(DyeColor.BLACK);
-		private final BlockState yellow = concrete(DyeColor.YELLOW);
-		private final BlockState flag;
+	/**
+	 * One base in one chunk, with the tools to draw it in the base's own frame. The other military places of the world
+	 * (airports, harbours, naval bases, islands) are drawn with the same tools.
+	 */
+	static class Site {
+		final WorldGenLevel level;
+		final BoundingBox box;
+		final BlockPos origin;
+		final Direction facing;
+		final Direction right;
+		final Direction left;
+		final Team team;
+		final BlockState air = Blocks.AIR.defaultBlockState();
+		final BlockState light = concrete(DyeColor.LIGHT_GRAY);
+		final BlockState gray = concrete(DyeColor.GRAY);
+		final BlockState white = concrete(DyeColor.WHITE);
+		final BlockState black = concrete(DyeColor.BLACK);
+		final BlockState yellow = concrete(DyeColor.YELLOW);
+		final BlockState flag;
 
 		Site(WorldGenLevel level, BoundingBox box, BlockPos origin, Direction facing, Team team) {
 			this.level = level;
@@ -143,15 +152,24 @@ public final class BaseBuilder {
 			this.flag = concrete(dye(team));
 		}
 
-		private static BlockState concrete(DyeColor color) {
+		static BlockState concrete(DyeColor color) {
 			return Blocks.CONCRETE.pick(color).defaultBlockState();
 		}
 
-		private BlockPos at(int f, int y, int r) {
+		BlockPos at(int f, int y, int r) {
 			return CarrierBuilder.local(origin, facing, f, y, r);
 		}
 
-		private void set(int f, int y, int r, BlockState state) {
+		/** A supply chest that opens towards {@code front}. */
+		void chest(int f, int y, int r, Direction front, ResourceKey<LootTable> table) {
+			BlockPos p = at(f, y, r);
+			if (box.isInside(p)) {
+				level.setBlock(p, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, front), 2);
+				RandomizableContainer.setBlockEntityLootTable(level, RandomSource.create(p.asLong() * 0x9E3779B97F4A7C15L), p, table);
+			}
+		}
+
+		void set(int f, int y, int r, BlockState state) {
 			BlockPos p = at(f, y, r);
 			if (box.isInside(p)) {
 				level.setBlock(p, state, 2);
@@ -159,7 +177,7 @@ public final class BaseBuilder {
 		}
 
 		/** The same number in every chunk that builds a piece of this base: variation without seams. */
-		private int noise(int f, int r, int salt) {
+		int noise(int f, int r, int salt) {
 			long h = origin.asLong() * 0x9E3779B97F4A7C15L + f * 0xC2B2AE3D27D4EB4FL + r * 0x165667B19E3779F9L + salt * 0x27D4EB2F165667C5L;
 			h ^= h >>> 32;
 			h *= 0xD6E8FEB86659FD93L;
@@ -168,7 +186,7 @@ public final class BaseBuilder {
 		}
 
 		/** The world direction of a local step: (1,0) ahead, (-1,0) back, (0,1) right, (0,-1) left. */
-		private Direction dirOf(int df, int dr) {
+		Direction dirOf(int df, int dr) {
 			if (df != 0) {
 				return df > 0 ? facing : facing.getOpposite();
 			}
@@ -176,7 +194,7 @@ public final class BaseBuilder {
 		}
 
 		/** Does the box f0..f1 x r0..r1 (local) reach into the chunk that is being built? */
-		private boolean touches(int f0, int f1, int r0, int r1) {
+		boolean touches(int f0, int f1, int r0, int r1) {
 			int minX = Integer.MAX_VALUE;
 			int maxX = Integer.MIN_VALUE;
 			int minZ = Integer.MAX_VALUE;
@@ -193,7 +211,7 @@ public final class BaseBuilder {
 			return maxX >= box.minX() && minX <= box.maxX() && maxZ >= box.minZ() && minZ <= box.maxZ();
 		}
 
-		private void fill(int f0, int f1, int y0, int y1, int r0, int r1, BlockState state) {
+		void fill(int f0, int f1, int y0, int y1, int r0, int r1, BlockState state) {
 			if (!touches(f0, f1, r0, r1)) {
 				return;
 			}
@@ -207,7 +225,7 @@ public final class BaseBuilder {
 		}
 
 		/** Paves a rectangle (the floor layer, one block below the first walkable block). */
-		private void floor(int f0, int f1, int r0, int r1, BlockState state) {
+		void floor(int f0, int f1, int r0, int r1, BlockState state) {
 			fill(f0, f1, -1, -1, r0, r1, state);
 		}
 
@@ -228,12 +246,12 @@ public final class BaseBuilder {
 
 		// ------------------------------------------------------------------ ground
 
-		private boolean softGround(BlockState state) {
+		boolean softGround(BlockState state) {
 			return state.isAir() || state.canBeReplaced() || !state.getFluidState().isEmpty() || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS);
 		}
 
 		/** Clears the airspace, fills holes below the platform with stone and lays the floor, column by column. */
-		private void groundwork() {
+		void groundwork() {
 			BlockState stone = Blocks.STONE.defaultBlockState();
 			for (int x = box.minX(); x <= box.maxX(); x++) {
 				for (int z = box.minZ(); z <= box.maxZ(); z++) {
@@ -266,11 +284,11 @@ public final class BaseBuilder {
 		}
 
 		/** The rows (r) of lamps in a hangar: in the floor and in the roof. */
-		private static boolean isLampRow(int r) {
+		static boolean isLampRow(int r) {
 			return r == -24 || r == -13 || r == -2;
 		}
 
-		private BlockState floorBlock(int f, int r) {
+		BlockState floorBlock(int f, int r) {
 			int af = Math.abs(f);
 			int half = BaseLayout.RUNWAY_HALF;
 			if (r >= BaseLayout.RUNWAY_R0 && r <= BaseLayout.RUNWAY_R1 && af <= half) {
@@ -350,14 +368,14 @@ public final class BaseBuilder {
 
 		// ------------------------------------------------------------------ perimeter
 
-		private BlockState bars(Direction a, Direction b) {
+		BlockState bars(Direction a, Direction b) {
 			BlockState s = Blocks.IRON_BARS.defaultBlockState();
 			s = s.setValue(CrossCollisionBlock.PROPERTY_BY_DIRECTION.get(a), true);
 			return s.setValue(CrossCollisionBlock.PROPERTY_BY_DIRECTION.get(b), true);
 		}
 
 		/** Concrete wall with a fence on top; open at the gate (north) and at both ends of the runway. */
-		private void perimeter() {
+		void perimeter() {
 			BlockState alongF = bars(facing, facing.getOpposite());
 			BlockState alongR = bars(right, left);
 			for (int f = -WALL_F; f <= WALL_F; f++) {
@@ -401,17 +419,17 @@ public final class BaseBuilder {
 		}
 
 		/** Ten watchtowers: (f, r, door df, door dr). */
-		private static final int[][] WATCHTOWERS = {
+		static final int[][] WATCHTOWERS = {
 			{-113, -89, 0, 1}, {113, -89, 0, 1}, {-113, 55, 0, -1}, {113, 55, 0, -1},
 			{-58, 55, 0, -1}, {58, 55, 0, -1}, {-70, -89, 0, 1}, {70, -89, 0, 1},
 			{-30, -89, 0, 1}, {30, -89, 0, 1}};
 
 		/** Does the local cell belong to the ring of a 5 x 5 platform? */
-		private static boolean inRing(int df, int dr) {
+		static boolean inRing(int df, int dr) {
 			return Math.abs(df) <= 2 && Math.abs(dr) <= 2 && Math.max(Math.abs(df), Math.abs(dr)) == 2;
 		}
 
-		private BlockState ringBars(int df, int dr) {
+		BlockState ringBars(int df, int dr) {
 			BlockState s = Blocks.IRON_BARS.defaultBlockState();
 			s = connect(s, facing, inRing(df + 1, dr));
 			s = connect(s, facing.getOpposite(), inRing(df - 1, dr));
@@ -419,12 +437,12 @@ public final class BaseBuilder {
 			return connect(s, left, inRing(df, dr - 1));
 		}
 
-		private static BlockState connect(BlockState state, Direction side, boolean connected) {
+		static BlockState connect(BlockState state, Direction side, boolean connected) {
 			return connected ? state.setValue(CrossCollisionBlock.PROPERTY_BY_DIRECTION.get(side), true) : state;
 		}
 
 		/** Concrete watchtower: hollow shaft of height {@code h} with a ladder, lookout platform, railing and roof. */
-		private void watchtower(int cf, int cr, int doorDf, int doorDr, int h) {
+		void watchtower(int cf, int cr, int doorDf, int doorDr, int h) {
 			if (!touches(cf - 3, cf + 3, cr - 3, cr + 3)) {
 				return;
 			}
@@ -483,7 +501,7 @@ public final class BaseBuilder {
 
 		// ------------------------------------------------------------------ hangars
 
-		private boolean isPillar(BaseLayout.Hangar hangar, int f) {
+		boolean isPillar(BaseLayout.Hangar hangar, int f) {
 			for (int p : hangar.pillars()) {
 				if (p == f) {
 					return true;
@@ -493,14 +511,14 @@ public final class BaseBuilder {
 		}
 
 		/** The height of the roof above row r: a gable over the 35 deep hall, high enough for the tail of a heavy bomber. */
-		private static int roofHeight(int r) {
+		static int roofHeight(int r) {
 			int mid = (FRONT + BACK) / 2;
 			int half = (BACK - FRONT) / 2;
 			return 11 + (half - Math.abs(r - mid)) / 3;
 		}
 
 		/** A hangar hall: open towards the apron between the pillars, gable roof with lamps, a workshop at the back wall. */
-		private void hangar(BaseLayout.Hangar hangar) {
+		void hangar(BaseLayout.Hangar hangar) {
 			int f0 = hangar.f0();
 			int f1 = hangar.f1();
 			if (!touches(f0, f1, FRONT, BACK)) {
@@ -548,7 +566,7 @@ public final class BaseBuilder {
 
 		// ------------------------------------------------------------------ control tower
 
-		private void controlTower() {
+		void controlTower() {
 			int cf = TOWER_F;
 			int cr = TOWER_R;
 			if (!touches(cf - 6, cf + 6, cr - 6, cr + 6)) {
@@ -605,9 +623,9 @@ public final class BaseBuilder {
 
 		// ------------------------------------------------------------------ inner compound
 
-		private enum Use { BARRACKS, MESS, INFIRMARY, HEADQUARTERS, COMMS }
+		enum Use { BARRACKS, MESS, INFIRMARY, HEADQUARTERS, COMMS }
 
-		private void compound() {
+		void compound() {
 			building(-96, -77, ROW_R0, ROW_R1, -87, Use.BARRACKS);
 			building(-73, -54, ROW_R0, ROW_R1, -64, Use.BARRACKS);
 			building(-50, -33, ROW_R0, ROW_R1, -42, Use.MESS);
@@ -626,7 +644,7 @@ public final class BaseBuilder {
 		}
 
 		/** A square pad with a white border and corner lamps: an "H" for a helicopter, a stripe for a jet. */
-		private void landingPad(BaseLayout.Pad pad) {
+		void landingPad(BaseLayout.Pad pad) {
 			int cf = pad.f();
 			int cr = pad.r();
 			if (!touches(cf - 6, cf + 6, cr - 6, cr + 6)) {
@@ -651,12 +669,12 @@ public final class BaseBuilder {
 			}
 		}
 
-		private BlockState bed(Direction head, boolean isHead, DyeColor color) {
+		BlockState bed(Direction head, boolean isHead, DyeColor color) {
 			return Blocks.BED.pick(color).defaultBlockState().setValue(BedBlock.FACING, head).setValue(BedBlock.PART, isHead ? BedPart.HEAD : BedPart.FOOT);
 		}
 
 		/** A bed with its foot at local (f, r) and its head one block further in direction (df, dr). */
-		private void bedAt(int f, int r, int df, int dr, DyeColor color) {
+		void bedAt(int f, int r, int df, int dr, DyeColor color) {
 			Direction head = dirOf(df, dr);
 			set(f, 0, r, bed(head, false, color));
 			set(f + df, 0, r + dr, bed(head, true, color));
@@ -667,7 +685,7 @@ public final class BaseBuilder {
 		 * use: bunk beds in the colour of the team (barracks), tables and a kitchen (mess), white beds (infirmary), desks and chests
 		 * (headquarters), radio desks under the antenna (communications).
 		 */
-		private void building(int f0, int f1, int r0, int r1, int doorF, Use use) {
+		void building(int f0, int f1, int r0, int r1, int doorF, Use use) {
 			if (!touches(f0, f1, r0, r1)) {
 				return;
 			}
@@ -754,7 +772,7 @@ public final class BaseBuilder {
 		// ------------------------------------------------------------------ motor pool, parade ground, depots
 
 		/** A carport: a slab roof on posts, open on all sides. */
-		private void carport(int f0, int f1, int r0, int r1) {
+		void carport(int f0, int f1, int r0, int r1) {
 			if (!touches(f0, f1, r0, r1)) {
 				return;
 			}
@@ -774,7 +792,7 @@ public final class BaseBuilder {
 			}
 		}
 
-		private void motorPool() {
+		void motorPool() {
 			if (!touches(-96, -40, 32, 55)) {
 				return;
 			}
@@ -792,7 +810,7 @@ public final class BaseBuilder {
 		}
 
 		/** The parade ground in front of the gate with flagpoles. */
-		private void parade() {
+		void parade() {
 			if (!touches(-34, 34, 32, 56)) {
 				return;
 			}
@@ -811,7 +829,7 @@ public final class BaseBuilder {
 		}
 
 		/** Ammunition and fuel depot: a walled yard full of barrels. */
-		private void depot() {
+		void depot() {
 			if (!touches(38, 58, 34, 46)) {
 				return;
 			}
@@ -838,7 +856,7 @@ public final class BaseBuilder {
 		}
 
 		/** The fuel farm: three tank cylinders with a catwalk on top. */
-		private void fuelFarm() {
+		void fuelFarm() {
 			if (!touches(62, 98, 32, 56)) {
 				return;
 			}
@@ -851,7 +869,7 @@ public final class BaseBuilder {
 			}
 		}
 
-		private void tank(int cf, int cr, int radius, int height) {
+		void tank(int cf, int cr, int radius, int height) {
 			if (!touches(cf - radius, cf + radius, cr - radius, cr + radius)) {
 				return;
 			}
@@ -874,7 +892,7 @@ public final class BaseBuilder {
 
 		// ------------------------------------------------------------------ air defence and sentry guns
 
-		private void defences() {
+		void defences() {
 			for (int[] site : new int[][] {{-80, -84}, {-40, -84}, {0, -84}, {40, -84}, {80, -84}, {-30, 54}, {30, 54}}) {
 				pad(site[0], site[1]);
 				BlockPos pos = at(site[0], 0, site[1]);
@@ -920,7 +938,7 @@ public final class BaseBuilder {
 		}
 
 		/** A low sandbag ring (stone bricks) under an air defence block. */
-		private void pad(int cf, int cr) {
+		void pad(int cf, int cr) {
 			if (!touches(cf - 2, cf + 2, cr - 2, cr + 2)) {
 				return;
 			}
@@ -933,7 +951,7 @@ public final class BaseBuilder {
 		}
 
 		/** Raised sentry gun with a low parapet on the side it covers ((frontDf, frontDr) points outwards). */
-		private void nest(int cf, int cr, int frontDf, int frontDr) {
+		void nest(int cf, int cr, int frontDf, int frontDr) {
 			if (!touches(cf - 1, cf + 1, cr - 1, cr + 1)) {
 				return;
 			}
@@ -962,7 +980,7 @@ public final class BaseBuilder {
 		 * Mines on the ground around the walls, on a loose grid of 4 x 4 blocks: no two are closer than three blocks, so
 		 * a single mine never sets off its neighbours. The gate lane and the lanes at both runway ends stay clear.
 		 */
-		private void mines() {
+		void mines() {
 			BlockState mine = ModBlocks.LANDMINE.defaultBlockState().setValue(LandmineBlock.TEAM, LandmineBlock.Marking.of(team));
 			for (int cf = -32; cf <= 31; cf++) {
 				for (int cr = -26; cr <= 17; cr++) {
@@ -1000,7 +1018,7 @@ public final class BaseBuilder {
 
 		// ------------------------------------------------------------------ aircraft
 
-		private <T extends Mob> T spawn(EntityType<T> type, int f, int y, int r, float yaw) {
+		<T extends Mob> T spawn(EntityType<T> type, int f, int y, int r, float yaw) {
 			BlockPos pos = at(f, y, r);
 			if (!box.isInside(pos)) {
 				return null;
@@ -1020,7 +1038,7 @@ public final class BaseBuilder {
 		 * out and takes off when a foe comes near (see AirPilot); the others stand there for the players to fly.
 		 */
 		@SuppressWarnings("unchecked")
-		private void aircraft() {
+		void aircraft() {
 			float stallYaw = BaseLayout.stallYaw(facing);
 			for (BaseLayout.Stall stall : BaseLayout.stalls()) {
 				Mob mob = spawn((EntityType<Mob>) BaseLayout.typeOf(stall.kind()), stall.f(), 0, stall.r(), stallYaw);
@@ -1058,7 +1076,7 @@ public final class BaseBuilder {
 
 		// ------------------------------------------------------------------ vehicles
 
-		private void vehicles() {
+		void vehicles() {
 			float toHangars = left.toYRot();
 			// first carport row: six tanks, they guard the base while nobody sits in them
 			for (int f : new int[] {-90, -82, -74, -62, -54, -46}) {
@@ -1079,7 +1097,7 @@ public final class BaseBuilder {
 			park(ModEntities.RECON_JEEP, 30, 12, left.toYRot());
 		}
 
-		private <T extends Mob> void park(EntityType<T> type, int f, int r, float yaw) {
+		<T extends Mob> void park(EntityType<T> type, int f, int r, float yaw) {
 			T vehicle = spawn(type, f, 0, r, yaw);
 			if (vehicle != null) {
 				level.addFreshEntity(vehicle);
@@ -1088,7 +1106,7 @@ public final class BaseBuilder {
 
 		// ------------------------------------------------------------------ garrison
 
-		private void soldiers() {
+		void soldiers() {
 			// snipers in the watchtowers (on the platform, next to the ladder) and in the control tower
 			for (int[] tower : WATCHTOWERS) {
 				soldier(SoldierEntity.Role.SNIPER, tower[0], 10, tower[1], 24);
@@ -1137,7 +1155,7 @@ public final class BaseBuilder {
 			soldier(SoldierEntity.Role.RIFLEMAN, 92, 0, 36, 9);
 		}
 
-		private void soldier(SoldierEntity.Role role, int f, int y, int r, int radius) {
+		void soldier(SoldierEntity.Role role, int f, int y, int r, int radius) {
 			SoldierEntity soldier = spawn(ModEntities.SOLDIER, f, y, r, facing.toYRot());
 			if (soldier == null) {
 				return;
