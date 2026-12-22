@@ -9,6 +9,7 @@ import de.militarymod.entity.SpecialOps;
 import de.militarymod.entity.TankEntity;
 import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
+import de.militarymod.unit.Units;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -81,6 +82,10 @@ public final class CityWatcher {
 			return;
 		}
 		SIEGES.values().forEach(siege -> siege.attacked = false);
+		// units first: a commander who is elsewhere in the city must not lose sight of their fight
+		for (Units.Claim claim : Units.claims(level)) {
+			unit(level, layout, claim);
+		}
 		for (ServerPlayer player : level.players()) {
 			visit(level, layout, player);
 		}
@@ -162,14 +167,38 @@ public final class CityWatcher {
 		// the player's special forces can take and hold the post on their own, as long as the commander is in the city
 		if (!there && level.isLoaded(post) && SpecialOps.eliteAround(level, player.getUUID(), post, 14.0) < 2) {
 			Siege siege = SIEGES.get(city.id());
-			if (siege != null) {
+			if (siege != null && !siege.attacked) {
 				siege.bar.removePlayer(player);
 			}
 			return;
 		}
+		press(level, city, post, player);
+	}
+
+	/** A unit taking a city on its own, or holding one it has: the commander need not be there. */
+	private static void unit(ServerLevel level, WorldLayout layout, Units.Claim claim) {
+		ServerPlayer owner = claim.owner();
+		WorldLayout.City city = layout.cityAt(claim.post().getX(), claim.post().getZ(), 0);
+		if (city == null || !city.occupied || Teams.of(owner) == CityBuilder.ENEMY) {
+			return;
+		}
+		if (CityState.isLiberated(city.id())) {
+			if (level.getGameTime() % 100 < INTERVAL) {
+				clearUp(level, city, Team.byName(CityState.get(level.getServer()).teamOf(city.id())), owner);
+			}
+		} else if (claim.attacking() && claim.atPost()) {
+			press(level, city, CityPlan.of(city).garrison.post(), owner);
+		}
+	}
+
+	/** One step of the fight for a command post: once the defenders are gone, holding it wins the city. */
+	private static void press(ServerLevel level, WorldLayout.City city, BlockPos post, ServerPlayer player) {
 		Siege siege = SIEGES.computeIfAbsent(city.id(), k -> new Siege(city));
-		siege.attacked = true;
 		siege.bar.addPlayer(player);
+		if (siege.attacked) {
+			return; // counted already, for another unit or player
+		}
+		siege.attacked = true;
 		int defenders = defenders(level, post);
 		if (defenders > 0) {
 			siege.bar.setName(Component.translatable("message.militarymod.siege_defenders", city.name, defenders));
