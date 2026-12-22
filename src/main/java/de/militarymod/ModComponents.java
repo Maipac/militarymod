@@ -38,6 +38,22 @@ public final class ModComponents {
 			.networkSynchronized(net.minecraft.core.BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(16))).build()
 	);
 
+	/** The vehicles and ships the command tablet holds together as a unit, in the order of the column. */
+	public static final DataComponentType<java.util.List<java.util.UUID>> TABLET_UNIT = Registry.register(
+		BuiltInRegistries.DATA_COMPONENT_TYPE, MilitaryMod.id("tablet_unit"),
+		DataComponentType.<java.util.List<java.util.UUID>>builder()
+			.persistent(net.minecraft.core.UUIDUtil.CODEC.listOf())
+			.networkSynchronized(net.minecraft.core.UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list(16))).build()
+	);
+
+	/** Soldiers that belong to the tablet's unit, also while they are not sitting in one of its vehicles. */
+	public static final DataComponentType<java.util.List<java.util.UUID>> TABLET_SQUAD = Registry.register(
+		BuiltInRegistries.DATA_COMPONENT_TYPE, MilitaryMod.id("tablet_squad"),
+		DataComponentType.<java.util.List<java.util.UUID>>builder()
+			.persistent(net.minecraft.core.UUIDUtil.CODEC.listOf())
+			.networkSynchronized(net.minecraft.core.UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list(64))).build()
+	);
+
 	/** Charges (C4, claymores) linked to a detonator. */
 	public static final DataComponentType<java.util.List<net.minecraft.core.GlobalPos>> CHARGES = Registry.register(
 		BuiltInRegistries.DATA_COMPONENT_TYPE, MilitaryMod.id("charges"),

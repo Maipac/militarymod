@@ -7,6 +7,8 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import org.jspecify.annotations.Nullable;
 
 /** The world type "Militärwelt" (world preset {@code militarymod:military_world}) and what belongs to it. */
 public final class MilitaryWorld {
@@ -18,6 +20,15 @@ public final class MilitaryWorld {
 	 */
 	public static Team defaultTeam(MinecraftServer server) {
 		return server.overworld().getChunkSource().getGenerator() instanceof MilitaryChunkGenerator ? Team.BLUE : Team.RED;
+	}
+
+	/** The city of the Militärwelt around this spot, or null (open country, or another kind of world). */
+	public static WorldLayout.@Nullable City cityAt(ServerLevel level, int x, int z) {
+		if (!(level.getChunkSource().getGenerator() instanceof MilitaryChunkGenerator generator)) {
+			return null;
+		}
+		WorldLayout layout = generator.layout();
+		return layout == null ? null : layout.cityAt(x, z, 16);
 	}
 
 	public static void init() {
@@ -32,6 +43,7 @@ public final class MilitaryWorld {
 			CityState.forget();
 			CityPlan.clear();
 			de.militarymod.entity.Alarm.clear();
+			de.militarymod.entity.Defence.clear();
 		});
 	}
 }

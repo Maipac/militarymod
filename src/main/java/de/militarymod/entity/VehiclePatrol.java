@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.storage.ValueInput;
@@ -48,14 +49,19 @@ final class VehiclePatrol {
 	}
 
 	/** Turns slowly like a vehicle instead of on the spot like a mob. */
-	static final class SteeringControl extends MoveControl<ConvoyVehicleEntity> {
-		SteeringControl(ConvoyVehicleEntity vehicle) {
+	static final class SteeringControl<T extends Mob> extends MoveControl<T> {
+		private final float turnRate;
+		/** A soldier driving for a player takes bends more slowly: he has to hit his place, not just roam. */
+		boolean careful;
+
+		SteeringControl(T vehicle, float turnRate) {
 			super(vehicle);
+			this.turnRate = turnRate;
 		}
 
 		@Override
 		protected float rotlerp(float a, float b, float max) {
-			return super.rotlerp(a, b, Math.min(max, this.mob.patrolTurnRate()));
+			return super.rotlerp(a, b, Math.min(max, turnRate));
 		}
 
 		@Override
@@ -67,8 +73,10 @@ final class VehiclePatrol {
 				float want = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
 				float off = Math.abs(Mth.wrapDegrees(want - this.mob.getYRot()));
 				double wanted = this.speedModifier;
-				if (off > 60.0F) {
-					// (a mob's speed grows with the square of the modifier: 0.7 is about half the speed)
+				// (a mob's speed grows with the square of the modifier: 0.7 is about half the speed)
+				if (careful) {
+					this.speedModifier = wanted * (off > 60.0F ? 0.4 : off > 20.0F ? 0.65 : 1.0);
+				} else if (off > 60.0F) {
 					this.speedModifier = wanted * 0.7;
 				}
 				super.tick();

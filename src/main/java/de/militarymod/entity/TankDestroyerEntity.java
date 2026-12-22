@@ -1,6 +1,7 @@
 package de.militarymod.entity;
 
 import de.militarymod.item.ModItems;
+import de.militarymod.team.Teams;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -14,6 +15,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -152,6 +154,29 @@ public class TankDestroyerEntity extends ConvoyVehicleEntity {
 		return toWorld(PIVOT);
 	}
 
+	@Override
+	public double standoff() {
+		return 30.0;
+	}
+
+	/** A soldier at the gun: lays it on the vehicle or soldier he sees, and fires what is in the racks. */
+	private void soldierGunnery(ServerLevel level, SoldierEntity gunner) {
+		LivingEntity foe = gunner.getTarget();
+		if (foe == null || !gunner.aiming() || Teams.of(foe) == null) {
+			setAim(this.getYRot(), 0.0F);
+			return;
+		}
+		Vec3 line = foe.getBoundingBox().getCenter().subtract(pivot());
+		float relative = Mth.wrapDegrees(Sonar.yawTo(pivot(), foe.getBoundingBox().getCenter()) - this.getYRot());
+		float elevation = (float) (Mth.atan2(line.y, line.horizontalDistance()) * Mth.RAD_TO_DEG);
+		boolean reachable = Math.abs(relative) <= TRAVERSE && elevation <= ELEVATION && elevation >= -DEPRESSION;
+		setAim(Mth.wrapDegrees(this.getYRot() + Mth.clamp(relative, -TRAVERSE, TRAVERSE)), Mth.clamp(elevation, -DEPRESSION, ELEVATION));
+		if (reachable && cooldown <= 0 && ammo() > 0) {
+			setAmmo(ammo() - 1);
+			shoot(level, gunner);
+		}
+	}
+
 	/** Left click: fire the gun along the barrel. */
 	@Override
 	protected void onPrimary(ServerPlayer player, int seat) {
@@ -167,11 +192,15 @@ public class TankDestroyerEntity extends ConvoyVehicleEntity {
 		if (!creative) {
 			setAmmo(ammo() - 1);
 		}
+		shoot(level, player);
+	}
+
+	private void shoot(ServerLevel level, LivingEntity shooter) {
 		cooldown = hasLoader() ? RELOAD_WITH_LOADER : RELOAD;
 		kick();
 		Vec3 dir = Vec3.directionFromRotation(-aimPitch(), aimYaw());
 		Vec3 muzzle = pivot().add(dir.scale(BARREL));
-		ExplosiveProjectile shell = ExplosiveProjectile.create(ModEntities.AP_SHELL, level, ExplosiveProjectile.Kind.AP_SHELL, player, muzzle);
+		ExplosiveProjectile shell = ExplosiveProjectile.create(ModEntities.AP_SHELL, level, ExplosiveProjectile.Kind.AP_SHELL, shooter, muzzle);
 		shell.setDeltaMovement(dir.scale(SHELL_SPEED));
 		level.addFreshEntity(shell);
 		level.playSound(null, muzzle.x, muzzle.y, muzzle.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 3.5F, 0.8F);
@@ -208,9 +237,12 @@ public class TankDestroyerEntity extends ConvoyVehicleEntity {
 		}
 		// the gun follows the driver's view, but only as far as the front plate lets it
 		Player driver = occupant(0);
+		SoldierEntity chauffeur = npcDriver();
 		if (driver != null) {
 			float relative = Mth.clamp(Mth.wrapDegrees(driver.getYRot() - this.getYRot()), -TRAVERSE, TRAVERSE);
 			setAim(Mth.wrapDegrees(this.getYRot() + relative), Mth.clamp(-driver.getXRot(), -DEPRESSION, ELEVATION));
+		} else if (chauffeur != null) {
+			soldierGunnery(level, chauffeur);
 		} else {
 			setAim(this.getYRot(), 0.0F);
 		}

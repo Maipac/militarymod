@@ -29,6 +29,10 @@ import net.minecraft.world.item.context.UseOnContext;
 public class SoldierItem extends Item {
 	private final SoldierEntity.Role role;
 
+	public SoldierEntity.Role role() {
+		return role;
+	}
+
 	public SoldierItem(SoldierEntity.Role role, Properties properties) {
 		super(properties.stacksTo(16));
 		this.role = role;
@@ -114,6 +118,7 @@ public class SoldierItem extends Item {
 			out.accept(Component.translatable("tooltip.militarymod.soldier_hint1").withStyle(ChatFormatting.DARK_GRAY));
 			out.accept(Component.translatable("tooltip.militarymod.soldier_hint2").withStyle(ChatFormatting.DARK_GRAY));
 			out.accept(Component.translatable("tooltip.militarymod.soldier_hint3").withStyle(ChatFormatting.DARK_GRAY));
+			out.accept(Component.translatable("tooltip.militarymod.soldier_hint4").withStyle(ChatFormatting.DARK_GRAY));
 		});
 	}
 }

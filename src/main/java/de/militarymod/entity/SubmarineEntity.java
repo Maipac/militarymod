@@ -64,7 +64,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Model space: x to port (left), z to the bow, y up from the keel. The hull is a tube of 5 blocks with the sail 5 to 7.5.
  */
-public class SubmarineEntity extends Mob implements HullOwner, Owned {
+public class SubmarineEntity extends Mob implements HullOwner, Owned, Crewed {
 	public static final double LENGTH = 30.0;
 	public static final double BEAM = 5.0;
 	/** Height of the pressure hull above the keel; the sail rises to {@link #SAIL_TOP}. */
@@ -417,10 +417,56 @@ public class SubmarineEntity extends Mob implements HullOwner, Owned {
 		return this.position().add(flat.x, y, flat.z);
 	}
 
+	// ------------------------------------------------------------------ soldiers as crew
+
+	/** The levers of a soldier at the helm. */
+	private final SeaHelm npcHelm = new SeaHelm();
+
+	@Override
+	public int crewSeats() {
+		return SEATS;
+	}
+
+	@Override
+	public @Nullable Entity helmsman() {
+		return occupant(0);
+	}
+
+	@Override
+	public boolean mayCommand(Player player) {
+		return canUse(player);
+	}
+
+	@Override
+	public void crewJoined(Player player) {
+		if (owner == null) {
+			owner = player.getUUID();
+		}
+	}
+
+	@Override
+	public boolean afloat() {
+		return true;
+	}
+
+	@Override
+	public double halfLength() {
+		return LENGTH / 2.0;
+	}
+
+	@Override
+	public double standoff() {
+		return 50.0;
+	}
+
 	// ------------------------------------------------------------------ boarding and loading
 
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+		InteractionResult crew = Crews.interact(this, player, hand);
+		if (crew != null) {
+			return crew;
+		}
 		if (this.level().isClientSide()) {
 			return InteractionResult.SUCCESS;
 		}
@@ -586,6 +632,13 @@ public class SubmarineEntity extends Mob implements HullOwner, Owned {
 
 	// ------------------------------------------------------------------ sailing
 
+	/** Water a submarine can move through at this spot. */
+	private boolean openWater(double x, double y, double z) {
+		BlockPos at = BlockPos.containing(x, y, z);
+		return this.level().isLoaded(at) && this.level().getFluidState(at).is(FluidTags.WATER)
+			&& this.level().getBlockState(at).getCollisionShape(this.level(), at).isEmpty();
+	}
+
 	@Override
 	public void travel(Vec3 input) {
 		if (!(this.level() instanceof ServerLevel)) {
@@ -600,7 +653,7 @@ public class SubmarineEntity extends Mob implements HullOwner, Owned {
 			} else if (keys.backward() && !keys.forward()) {
 				throttle = Math.max(-0.35F, throttle - 0.02F);
 			}
-		} else {
+		} else if (npcDriver() == null) {
 			throttle = 0.0F;
 		}
 		double sea = seaLevel();
@@ -623,6 +676,15 @@ public class SubmarineEntity extends Mob implements HullOwner, Owned {
 		}
 		// rudder: slow to react, and a boat only turns while it moves
 		float steer = manned ? (keys.left() ? 1.0F : 0.0F) - (keys.right() ? 1.0F : 0.0F) : 0.0F;
+		SoldierEntity helmsman = manned ? null : npcDriver();
+		if (helmsman != null) {
+			// a soldier at the helm: he keeps the depth and sails where his order takes him
+			double keel = this.getY();
+			SeaHelm.Command command = npcHelm.steer((ServerLevel) this.level(), this, this, helmsman, maxSpeed, BEAM, Math.abs(speed),
+				(x, z) -> openWater(x, keel + HULL_H * 0.5, z));
+			throttle += Mth.clamp(command.throttle() - throttle, -0.02F, 0.012F);
+			steer = command.steer();
+		}
 		rudder += (steer - rudder) * 0.12F;
 		double moving = Mth.clamp(Math.abs(speed) / (maxSpeed * 0.5), 0.0, 1.0);
 		float turnRate = (float) (-rudder * TURN * (0.2 + 0.8 * moving) * (speed < 0 ? -1.0 : 1.0));

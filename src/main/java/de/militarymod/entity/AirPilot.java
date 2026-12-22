@@ -251,7 +251,7 @@ final class AirPilot {
 					altitude = Math.max(wp.getY() + 45.0, home.y + 45.0);
 				}
 			}
-			case GUARD -> {
+			case GUARD, DEFEND -> {
 				if (pilot.isGarrison()) {
 					if (tick % 15 == 0 && threatNear(level, pilot, home, jet.baseStall() >= 0 ? ALERT_BASE : ALERT)) {
 						alarm(600);
