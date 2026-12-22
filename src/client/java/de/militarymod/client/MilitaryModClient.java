@@ -43,6 +43,7 @@ public class MilitaryModClient implements ClientModInitializer {
 	public static KeyMapping shipAirDefenseKey;
 	public static KeyMapping controllerKey;
 	public static KeyMapping transferKey;
+	public static KeyMapping sonarTargetKey;
 
 	@Override
 	public void onInitializeClient() {
@@ -66,6 +67,8 @@ public class MilitaryModClient implements ClientModInitializer {
 			new KeyMapping("key.militarymod.controller", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, CATEGORY));
 		transferKey = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.militarymod.transfer_target", InputConstants.Type.KEYBOARD, InputConstants.KEY_U, CATEGORY));
+		sonarTargetKey = KeyMappingHelper.registerKeyMapping(
+			new KeyMapping("key.militarymod.sonar_target", InputConstants.Type.KEYBOARD, InputConstants.KEY_N, CATEGORY));
 		de.militarymod.item.TargetDesignatorItem.setTransferKeyName(() -> transferKey.getTranslatedKeyMessage());
 
 		EntityRendererRegistry.register(ModEntities.ROCKET, ctx -> new ThrownItemRenderer<>(ctx, 1.25F, true));
@@ -425,6 +428,15 @@ public class MilitaryModClient implements ClientModInitializer {
 				ClientPlayNetworking.send(new ModNetworking.ShipControlPayload(de.militarymod.entity.ShipEntity.ACTION_AA_MODE));
 			}
 			ShipHud.stationChanged(client, ship, seat);
+		});
+
+		// Escort boat: the key walks through the submarines the sonar hears, the torpedoes stick to the picked one.
+		ClientTickEvents.START_CLIENT_TICK.register(client -> {
+			while (sonarTargetKey.consumeClick()) {
+				if (client.player != null && client.gui.screen() == null && client.player.getVehicle() instanceof de.militarymod.entity.AswBoatEntity) {
+					ClientPlayNetworking.send(new ModNetworking.SubmarineControlPayload(de.militarymod.entity.AswBoatEntity.ACTION_LOCK));
+				}
+			}
 		});
 
 		// Submarine: left click launches the selected missile, V switches cruise / ballistic, H opens the fire control.
