@@ -44,6 +44,7 @@ public class MilitaryModClient implements ClientModInitializer {
 	public static KeyMapping controllerKey;
 	public static KeyMapping transferKey;
 	public static KeyMapping sonarTargetKey;
+	public static KeyMapping unitsKey;
 
 	@Override
 	public void onInitializeClient() {
@@ -69,6 +70,8 @@ public class MilitaryModClient implements ClientModInitializer {
 			new KeyMapping("key.militarymod.transfer_target", InputConstants.Type.KEYBOARD, InputConstants.KEY_U, CATEGORY));
 		sonarTargetKey = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.militarymod.sonar_target", InputConstants.Type.KEYBOARD, InputConstants.KEY_N, CATEGORY));
+		unitsKey = KeyMappingHelper.registerKeyMapping(
+			new KeyMapping("key.militarymod.units", InputConstants.Type.KEYBOARD, InputConstants.KEY_J, CATEGORY));
 		de.militarymod.item.TargetDesignatorItem.setTransferKeyName(() -> transferKey.getTranslatedKeyMessage());
 
 		EntityRendererRegistry.register(ModEntities.ROCKET, ctx -> new ThrownItemRenderer<>(ctx, 1.25F, true));
@@ -185,6 +188,22 @@ public class MilitaryModClient implements ClientModInitializer {
 			}
 		};
 
+		// the menu of the units
+		ClientTickEvents.START_CLIENT_TICK.register(client -> {
+			while (unitsKey.consumeClick()) {
+				if (client.player != null && client.gui.screen() == null) {
+					ClientPlayNetworking.send(new de.militarymod.network.UnitPayloads.Act(de.militarymod.network.UnitPayloads.Action.OPEN.ordinal(),
+						java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty(), 0, 0, ""));
+				}
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(de.militarymod.network.UnitPayloads.State.TYPE, (payload, context) -> {
+			if (context.client().gui.screen() instanceof UnitScreen screen) {
+				screen.update(payload);
+			} else if (payload.open() && context.client().gui.screen() == null) {
+				context.client().gui.setScreen(new UnitScreen(payload));
+			}
+		});
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.OpenConsolePayload.TYPE, (payload, context) ->
 			context.client().gui.setScreen(new CommandCenterScreen(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.RadarDataPayload.TYPE, (payload, context) -> {

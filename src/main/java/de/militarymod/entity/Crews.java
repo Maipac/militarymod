@@ -5,6 +5,8 @@ import de.militarymod.item.SoldierItem;
 import de.militarymod.item.TeamBadgeItem;
 import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
+import de.militarymod.unit.MilitaryUnit;
+import de.militarymod.unit.Units;
 import de.militarymod.world.MilitaryWorld;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -53,7 +55,12 @@ public final class Crews {
 		} else if (recruit) {
 			recruit(level, crewed, sp, held, ((SoldierItem) held.getItem()).role());
 		} else if (tablet) {
-			tablet(level, crewed, sp, held);
+			MilitaryUnit unit = Units.selected(sp);
+			if (!sp.isSecondaryUseActive() && unit != null && crewed.npcDriver() != null && Units.contains(unit, crewed.npcDriver().getUUID())) {
+				// a vehicle of the unit's own in the crosshair does not stand in the way of an order
+				return held.use(level, sp, hand);
+			}
+			tablet(level, crewed, sp);
 		} else {
 			dismiss(level, crewed, sp);
 		}
@@ -100,16 +107,28 @@ public final class Crews {
 		}
 	}
 
-	/** The tablet on a vehicle: into the unit or out of it again. Without a driver the nearest own soldier is called to the wheel. */
-	private static void tablet(ServerLevel level, Crewed crewed, ServerPlayer player, ItemStack stack) {
+	/**
+	 * The tablet on a vehicle: the vehicle and its crew into the chosen unit, or out of it again. Without a driver the
+	 * nearest own soldier is called to the wheel.
+	 */
+	private static void tablet(ServerLevel level, Crewed crewed, ServerPlayer player) {
 		Entity vehicle = crewed.vehicle();
-		boolean called = false;
-		if (crewed.npcDriver() == null) {
+		MilitaryUnit unit = Units.selected(player);
+		SoldierEntity driver = crewed.npcDriver();
+		if (unit != null && driver != null && Units.contains(unit, driver.getUUID())) {
+			for (Entity rider : List.copyOf(vehicle.getPassengers())) {
+				Units.remove(player, unit, rider.getUUID());
+			}
+			tell(player, ChatFormatting.YELLOW, "message.militarymod.unit_removed", vehicle.getName(), unit.name());
+			level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.8F, 0.9F);
+			return;
+		}
+		if (driver == null) {
 			if (crewed.helmsman() != null) {
 				tell(player, ChatFormatting.RED, "message.militarymod.crew_helm_taken", vehicle.getName());
 				return;
 			}
-			SoldierEntity near = nearestOnFoot(level, crewed, player);
+			SoldierEntity near = nearestOnFoot(level, crewed, player, unit);
 			if (near == null || full(crewed)) {
 				tell(player, ChatFormatting.RED, "message.militarymod.crew_no_driver", vehicle.getName());
 				return;
@@ -119,27 +138,30 @@ public final class Crews {
 				return;
 			}
 			crewed.crewJoined(player);
-			called = true;
 		}
-		boolean in = CommandTabletItem.unit(stack).contains(vehicle.getUUID());
-		if (in && !called) {
-			CommandTabletItem.removeFromUnit(stack, vehicle.getUUID());
-			tell(player, ChatFormatting.YELLOW, "message.militarymod.unit_removed", vehicle.getName(), CommandTabletItem.unit(stack).size());
-		} else if (in || CommandTabletItem.addToUnit(level, stack, vehicle.getUUID())) {
-			tell(player, ChatFormatting.GREEN, "message.militarymod.unit_added", vehicle.getName(), CommandTabletItem.unit(stack).size());
-		} else {
-			tell(player, ChatFormatting.RED, "message.militarymod.unit_full", CommandTabletItem.MAX_UNIT);
+		if (unit == null) {
+			unit = Units.create(player);
+		}
+		if (unit == null) {
 			return;
 		}
-		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.8F, in && !called ? 0.9F : 1.8F);
+		for (Entity rider : vehicle.getPassengers()) {
+			if (rider instanceof SoldierEntity soldier && !Units.add(player, unit, soldier)) {
+				return;
+			}
+		}
+		tell(player, ChatFormatting.GREEN, "message.militarymod.unit_added", vehicle.getName(), unit.name());
+		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.8F, 1.8F);
 	}
 
-	private static @Nullable SoldierEntity nearestOnFoot(ServerLevel level, Crewed crewed, ServerPlayer player) {
+	/** The soldier to call to the wheel: one of the unit's if any is around, else one who belongs to no unit. */
+	private static @Nullable SoldierEntity nearestOnFoot(ServerLevel level, Crewed crewed, ServerPlayer player, @Nullable MilitaryUnit unit) {
 		Entity vehicle = crewed.vehicle();
 		return level.getEntitiesOfClass(SoldierEntity.class, vehicle.getBoundingBox().inflate(CALL_RANGE, 12.0, CALL_RANGE),
 				s -> s.isAlive() && !s.isPassenger() && !s.isPatrol() && !s.isGarrison()
+					&& (s.unit() == null || unit != null && s.unit().equals(unit.id()))
 					&& (player.getUUID().equals(s.owner()) || s.canCommand(player) && Teams.isFriend(s.team(), player)))
-			.stream().min(Comparator.comparingDouble(vehicle::distanceToSqr)).orElse(null);
+			.stream().min(Comparator.<SoldierEntity, Boolean>comparing(s -> s.unit() == null).thenComparingDouble(vehicle::distanceToSqr)).orElse(null);
 	}
 
 	/** The soldiers get out. From a ship or boat they come back as items: they would only swim. */

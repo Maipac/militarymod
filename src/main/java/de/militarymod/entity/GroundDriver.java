@@ -174,7 +174,7 @@ final class GroundDriver {
 		UUID ahead = driver.convoyAhead();
 		if (ahead != null) {
 			Entity e = level.getEntity(ahead);
-			if (e != null && e != vehicle && e.isAlive() && e.isVehicle()) {
+			if (e != null && e != vehicle && e.isAlive() && (e.isVehicle() || driver.escorting())) {
 				return e;
 			}
 		}

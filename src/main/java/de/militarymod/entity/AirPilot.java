@@ -2,6 +2,7 @@ package de.militarymod.entity;
 
 import de.militarymod.block.SamSiteBlockEntity;
 import de.militarymod.structure.BaseLayout;
+import de.militarymod.unit.Units;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -286,6 +287,10 @@ final class AirPilot {
 		}
 		if (jet.getHealth() < jet.getMaxHealth() * 0.3F) {
 			wanted = Task.LAND;
+		}
+		if (wanted == Task.ORBIT) {
+			// the aircraft of a wing circle one above the other instead of all in one spot
+			altitude += Units.wingSlot(pilot) * 10.0;
 		}
 		altitude = Math.min(altitude, level.getMaxY() - 14);
 		if (wanted == Task.LAND && !airborne() && phase != Phase.TAKEOFF) {
