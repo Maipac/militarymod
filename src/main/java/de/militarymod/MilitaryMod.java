@@ -48,6 +48,7 @@ public class MilitaryMod implements ModInitializer {
 		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.entity.PatrolSpawner::tick);
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			de.militarymod.entity.SmokeScreens.clear();
+			de.militarymod.entity.SpecialOps.clear();
 			de.militarymod.entity.ArtilleryFire.clear();
 			de.militarymod.entity.PatrolSpawner.clear();
 			de.militarymod.missile.OrbitalStrikes.clear();

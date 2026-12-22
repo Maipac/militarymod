@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_shotgun": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "militarymod:shotgun"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "militarymod:soldier_breacher"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_shotgun"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "militarymod:soldier_breacher"
+    ]
+  }
+}

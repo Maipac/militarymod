@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "militarymod:gun_barrel",
+    "M": "militarymod:gun_mechanism",
+    "S": "militarymod:steel_ingot",
+    "E": "militarymod:electronics"
+  },
+  "pattern": [
+    "BBS",
+    "BME",
+    " S "
+  ],
+  "result": {
+    "id": "militarymod:minigun",
+    "count": 1
+  }
+}

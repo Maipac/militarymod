@@ -45,5 +45,8 @@ public class GrenadeItem extends Item {
 		if (stack.is(ModItems.SMOKE_GRENADE)) {
 			ModTooltips.add(builder, ModTooltips.brief("smoke_grenade"), out -> ModTooltips.numbered(out, "smoke_grenade", 2));
 		}
+		if (stack.is(ModItems.FLASHBANG)) {
+			ModTooltips.add(builder, ModTooltips.brief("flashbang"), out -> ModTooltips.numbered(out, "flashbang", 1));
+		}
 	}
 }

@@ -21,10 +21,13 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -53,6 +56,9 @@ import org.jspecify.annotations.Nullable;
  * NPC soldier. Fights for one of the four teams: foes are every monster and every entity (soldier, player, manned
  * vehicle) of another team. The soldier carries out one order at a time: follow its owner, patrol a route, guard
  * a position or storm an objective. Weapons are simple hit-scan guns with a built-in magazine.
+ *
+ * <p>The special forces roles ({@link Role#elite}) are tougher, faster and carry their own tricks (see {@link SpecialOps}):
+ * after storming an objective they clear it and then dig in and hold it on their own.
  */
 public class SoldierEntity extends PathfinderMob {
 	/** What the soldier is currently told to do. */
@@ -93,7 +99,16 @@ public class SoldierEntity extends PathfinderMob {
 		/** Sniper: one precise heavy shot at long range, slow to reload. */
 		SNIPER("sniper", 18.0, 13.0F, 1, 1, 55, 72.0, 0.35, () -> ModItems.SNIPER_RIFLE, 0.7F),
 		/** Medic: weak pistol, but patches up wounded team mates. */
-		MEDIC("medic", 24.0, 2.8F, 1, 1, 16, 26.0, 2.5, () -> ModItems.PISTOL, 1.9F);
+		MEDIC("medic", 24.0, 2.8F, 1, 1, 16, 26.0, 2.5, () -> ModItems.PISTOL, 1.9F),
+		// --- special forces: armour is the share of the damage that still gets through, speed the walking speed
+		/** Elite rifleman: suppressed carbine, accurate at long range, grenade launcher under the barrel. */
+		COMMANDO("commando", 44.0, 5.5F, 3, 2, 9, 56.0, 1.2, () -> ModItems.SPECIAL_CARBINE, 1.8F, 0.65F, 0.31, 1),
+		/** Breacher: shield and shotgun, throws flashbangs and blows open whatever is in the way. */
+		BREACHER("breacher", 60.0, 2.6F, 1, 1, 13, 22.0, 5.0, () -> ModItems.SHOTGUN, 0.8F, 0.6F, 0.30, 7),
+		/** Heavy: armoured, slow, a minigun that pins everything down. */
+		HEAVY("heavy", 90.0, 2.4F, 30, 1, 16, 44.0, 3.0, () -> ModItems.MINIGUN, 1.9F, 0.5F, 0.23, 1),
+		/** Railgun gunner: one shot goes through a whole line of foes and cracks armour. */
+		RAILGUNNER("railgunner", 40.0, 36.0F, 1, 1, 55, 80.0, 0.1, () -> ModItems.RAILGUN, 0.6F, 0.7F, 0.28, 1);
 
 		private final String name;
 		public final double health;
@@ -107,8 +122,28 @@ public class SoldierEntity extends PathfinderMob {
 		public final double spread;
 		private final Supplier<Item> weapon;
 		public final float pitch;
+		/** Member of the special forces. */
+		public final boolean elite;
+		public final float armor;
+		public final double speed;
+		/** Bullets per shot. */
+		public final int pellets;
 
 		Role(String name, double health, float damage, int burst, int interval, int pause, double range, double spread, Supplier<Item> weapon, float pitch) {
+			this(name, health, damage, burst, interval, pause, range, spread, weapon, pitch, false, 1.0F, 0.27, 1);
+		}
+
+		Role(String name, double health, float damage, int burst, int interval, int pause, double range, double spread, Supplier<Item> weapon, float pitch,
+				float armor, double speed, int pellets) {
+			this(name, health, damage, burst, interval, pause, range, spread, weapon, pitch, true, armor, speed, pellets);
+		}
+
+		Role(String name, double health, float damage, int burst, int interval, int pause, double range, double spread, Supplier<Item> weapon, float pitch,
+				boolean elite, float armor, double speed, int pellets) {
+			this.elite = elite;
+			this.armor = armor;
+			this.speed = speed;
+			this.pellets = pellets;
 			this.name = name;
 			this.health = health;
 			this.damage = damage;
@@ -136,6 +171,10 @@ public class SoldierEntity extends PathfinderMob {
 				case GUNNER -> ModItems.SOLDIER_GUNNER;
 				case SNIPER -> ModItems.SOLDIER_SNIPER;
 				case MEDIC -> ModItems.SOLDIER_MEDIC;
+				case COMMANDO -> ModItems.SOLDIER_COMMANDO;
+				case BREACHER -> ModItems.SOLDIER_BREACHER;
+				case HEAVY -> ModItems.SOLDIER_HEAVY;
+				case RAILGUNNER -> ModItems.SOLDIER_RAILGUNNER;
 			};
 		}
 
@@ -188,6 +227,15 @@ public class SoldierEntity extends PathfinderMob {
 	private int revengeId = -1;
 	private long revengeUntil;
 	private Vec3 lastGoal = Vec3.ZERO;
+	/** Special forces: the spot of this soldier while holding a position (null: the post itself). */
+	private @Nullable BlockPos post;
+	/** Special forces on an assault: the objective has been reached, now the area is being cleared. */
+	private boolean onSite;
+	private int clearTimer;
+	/** Blinded by a flashbang: neither walks nor shoots. */
+	private int stunTicks;
+	private int hurtCooldown;
+	final SpecialOps.State special = new SpecialOps.State();
 
 	public SoldierEntity(EntityType<? extends SoldierEntity> type, Level level) {
 		super(type, level);
@@ -312,8 +360,13 @@ public class SoldierEntity extends PathfinderMob {
 		this.entityData.set(DATA_TEAM, team.ordinal());
 		this.entityData.set(DATA_ROLE, role.ordinal());
 		this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(role.health);
+		this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(role.speed);
+		// special forces jump from anywhere, and the armoured ones are hard to shove around
+		this.getAttribute(Attributes.FALL_DAMAGE_MULTIPLIER).setBaseValue(role.elite ? 0.0 : 1.0);
+		this.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(role == Role.HEAVY ? 0.8 : role == Role.BREACHER ? 0.5 : 0.0);
 		this.setHealth((float) role.health);
 		this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(role.weapon()));
+		this.setItemSlot(EquipmentSlot.OFFHAND, role == Role.BREACHER ? new ItemStack(ModItems.RIOT_SHIELD) : ItemStack.EMPTY);
 		this.setCustomName(Component.translatable("entity.militarymod.soldier." + role.getSerializedName()).withStyle(team.formatting()));
 	}
 
@@ -329,11 +382,13 @@ public class SoldierEntity extends PathfinderMob {
 
 	public void orderIdle() {
 		this.order = Order.IDLE;
+		this.post = null;
 		this.getNavigation().stop();
 	}
 
 	public void orderFollow() {
 		this.order = Order.FOLLOW;
+		this.post = null;
 		this.focus = null;
 	}
 
@@ -351,6 +406,8 @@ public class SoldierEntity extends PathfinderMob {
 		this.anchor = point;
 		this.radius = Mth.clamp(radius, 4, 32);
 		this.focus = null;
+		// special forces do not crowd the post: each one takes a spot of its own around it
+		this.post = role().elite ? SpecialOps.holdingSpot(this, point) : null;
 	}
 
 	/** Storm {@code objective}; with {@code focusTarget} the soldier goes after that creature first. */
@@ -359,6 +416,21 @@ public class SoldierEntity extends PathfinderMob {
 		this.anchor = objective;
 		this.radius = 14;
 		this.focus = focusTarget == null ? null : focusTarget.getUUID();
+		this.post = null;
+		this.onSite = false;
+		this.clearTimer = 0;
+	}
+
+	/** Blinded and deafened for a while (a flashbang). Special forces shake it off quickly. */
+	public void stun(int ticks) {
+		this.stunTicks = Math.max(this.stunTicks, role().elite ? ticks / 4 : ticks);
+		this.getNavigation().stop();
+		this.entityData.set(DATA_AIMING, false);
+		this.burstLeft = 0;
+	}
+
+	public boolean isStunned() {
+		return stunTicks > 0;
 	}
 
 	// ------------------------------------------------------------------ friend or foe
@@ -389,7 +461,7 @@ public class SoldierEntity extends PathfinderMob {
 		return isFriend(e);
 	}
 
-	private boolean validTarget(LivingEntity e) {
+	boolean validTarget(LivingEntity e) {
 		if (e == this || !e.isAlive() || e.isRemoved() || e.isSpectator() || e.isInvisible()) {
 			return false;
 		}
@@ -409,7 +481,8 @@ public class SoldierEntity extends PathfinderMob {
 	/** A guard stays near its post, a follower near its owner: foes further away are none of their business. */
 	private boolean withinLeash(LivingEntity e) {
 		return switch (order) {
-			case GUARD -> anchor == null || e.distanceToSqr(Vec3.atCenterOf(anchor)) <= Mth.square(radius + 12.0);
+			case GUARD -> anchor == null || e.distanceToSqr(Vec3.atCenterOf(anchor))
+				<= Mth.square(role().elite ? Math.max(role().range, radius + 12.0) : radius + 12.0);
 			case FOLLOW -> {
 				Player o = ownerPlayer();
 				yield o == null || e.distanceToSqr(o) <= Mth.square(32.0);
@@ -418,7 +491,7 @@ public class SoldierEntity extends PathfinderMob {
 		};
 	}
 
-	private boolean canSee(ServerLevel level, LivingEntity target) {
+	boolean canSee(ServerLevel level, LivingEntity target) {
 		return level.clip(new ClipContext(this.getEyePosition(), aimPoint(target), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this))
 			.getType() == HitResult.Type.MISS && !SmokeScreens.obscures(level, this.getEyePosition(), aimPoint(target));
 	}
@@ -433,7 +506,13 @@ public class SoldierEntity extends PathfinderMob {
 		if (attacker != null && attacker != this && isFriend(attacker)) {
 			return false; // no friendly fire
 		}
+		if (role().elite && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+			damage = SpecialOps.armored(this, level, source, damage);
+		}
 		boolean hurt = super.hurtServer(level, source, damage);
+		if (hurt) {
+			hurtCooldown = 100;
+		}
 		if (hurt && attacker instanceof LivingEntity living) {
 			provoke(level, living);
 		}
@@ -482,6 +561,15 @@ public class SoldierEntity extends PathfinderMob {
 			this.discard(); // nobody is around to see this patrol any more
 			return;
 		}
+		if (hurtCooldown > 0) {
+			hurtCooldown--;
+		} else if (role().elite && this.tickCount % 20 == 0 && this.getHealth() < this.getMaxHealth()) {
+			this.heal(2.0F); // out of the firing line they patch themselves up
+		}
+		if (stunTicks > 0) {
+			stunTicks--;
+			return;
+		}
 		if (--targetTimer <= 0) {
 			targetTimer = 8 + this.random.nextInt(5);
 			acquireTarget(level);
@@ -525,11 +613,21 @@ public class SoldierEntity extends PathfinderMob {
 			return;
 		}
 
+		if (role().elite) {
+			SpecialOps.abilities(this, level, target, seen);
+		}
+
 		boolean moving = false;
-		if (order == Order.ASSAULT && anchor != null && Vec3.atBottomCenterOf(anchor).distanceTo(this.position()) > ASSAULT_ARRIVED) {
+		if (order == Order.ASSAULT && anchor != null && !onSite && Vec3.atBottomCenterOf(anchor).distanceTo(this.position()) > ASSAULT_ARRIVED) {
 			// storm ahead, shooting on the move
-			goTo(Vec3.atBottomCenterOf(anchor), 1.25);
+			goTo(Vec3.atBottomCenterOf(anchor), role().elite ? 1.35 : 1.25);
+			if (role().elite) {
+				SpecialOps.pushThrough(this, level, anchor);
+			}
 			moving = true;
+		} else if (order == Order.ASSAULT && anchor != null && role().elite && (target == null || !seen)) {
+			onSite = true;
+			moving = clearSite(level);
 		} else if (target != null) {
 			moving = combatMove(target, seen);
 		} else {
@@ -539,6 +637,26 @@ public class SoldierEntity extends PathfinderMob {
 		if (target != null && seen) {
 			tryShoot(level, target, moving);
 		}
+	}
+
+	/**
+	 * Special forces on the objective: hunt down whoever is still hiding around it; once nothing is left, dig in and hold
+	 * it. Returns whether the soldier is walking.
+	 */
+	private boolean clearSite(ServerLevel level) {
+		BlockPos objective = anchor;
+		LivingEntity hidden = SpecialOps.nearestHidden(this, level, objective);
+		if (hidden != null) {
+			clearTimer = 0;
+			goTo(hidden.position(), 1.2);
+			SpecialOps.pushThrough(this, level, hidden.blockPosition());
+			return true;
+		}
+		if (++clearTimer > 100) {
+			orderGuard(objective, DEFAULT_GUARD_RADIUS);
+			SpecialOps.reportSecured(this, level, objective);
+		}
+		return orderMove(level);
 	}
 
 	/** Moves according to the order when there is nothing to shoot at. Returns whether the soldier is walking. */
@@ -601,10 +719,11 @@ public class SoldierEntity extends PathfinderMob {
 				if (anchor == null) {
 					return false;
 				}
-				Vec3 c = Vec3.atBottomCenterOf(anchor);
+				boolean spot = post != null && order == Order.GUARD;
+				Vec3 c = Vec3.atBottomCenterOf(spot ? post : anchor);
 				double dx = c.x - this.getX();
 				double dz = c.z - this.getZ();
-				if (dx * dx + dz * dz > Mth.square(radius * 0.6)) {
+				if (dx * dx + dz * dz > Mth.square(spot ? 1.5 : radius * 0.6)) {
 					goTo(c, 1.0);
 					return true;
 				}
@@ -626,6 +745,11 @@ public class SoldierEntity extends PathfinderMob {
 			this.getNavigation().stop();
 			return false;
 		}
+		// special forces that hold a position do not let themselves be lured away from it
+		if (order == Order.GUARD && role().elite && anchor != null
+				&& target.distanceToSqr(Vec3.atCenterOf(anchor)) > Mth.square(radius + 4.0)) {
+			return orderMove((ServerLevel) this.level());
+		}
 		if (order == Order.IDLE) {
 			return false;
 		}
@@ -641,7 +765,7 @@ public class SoldierEntity extends PathfinderMob {
 		}
 	}
 
-	private void goTo(Vec3 p, double speed) {
+	void goTo(Vec3 p, double speed) {
 		if (repathTimer <= 0 || this.getNavigation().isDone() || lastGoal.distanceToSqr(p) > 4.0) {
 			this.getNavigation().moveTo(p.x, p.y, p.z, speed);
 			lastGoal = p;
@@ -664,11 +788,15 @@ public class SoldierEntity extends PathfinderMob {
 		if (current != null && validTarget(current) && this.distanceTo(current) <= Math.max(role().range, 28.0) * 1.3) {
 			return;
 		}
-		double detect = Math.max(role().range, 28.0);
+		double detect = Math.max(role().range, role().elite ? 40.0 : 28.0);
 		AABB box = this.getBoundingBox().inflate(detect, 14.0, detect);
 		List<LivingEntity> foes = level.getEntitiesOfClass(LivingEntity.class, box,
 			e -> this.distanceToSqr(e) <= detect * detect && validTarget(e));
 		foes.sort(Comparator.comparingDouble(this::distanceToSqr));
+		if (role() == Role.RAILGUNNER) {
+			// the railgun is the answer to armour: vehicles first (the sort keeps the nearest first within each kind)
+			foes.sort(Comparator.comparingInt(e -> SpecialOps.isVehicle(e) ? 0 : 1));
+		}
 		for (int i = 0; i < Math.min(foes.size(), 6); i++) {
 			if (canSee(level, foes.get(i))) {
 				setTarget(foes.get(i));
@@ -726,18 +854,38 @@ public class SoldierEntity extends PathfinderMob {
 		burstLeft--;
 		shootCooldown = burstLeft > 0 ? role.interval : role.pause + this.random.nextInt(7);
 
+		if (role == Role.RAILGUNNER) {
+			SpecialOps.fireRailgun(this, level, aim.normalize(), role.damage);
+			return;
+		}
 		double spread = Math.toRadians(role.spread * (moving ? 1.6 : 1.0));
-		Vec3 dir = aim.normalize().add(
-			this.random.nextGaussian() * spread * 0.5, this.random.nextGaussian() * spread * 0.5, this.random.nextGaussian() * spread * 0.5).normalize();
+		Vec3 dir = aim.normalize();
 		Vec3 from = eye.add(dir.scale(0.7)).add(0, -0.25, 0);
-		Vec3 end = from.add(dir.scale(aim.length() + 1.0));
-		boolean hit = target.getBoundingBox().inflate(0.15).clip(from, end).isPresent();
-		if (hit) {
+		float hits = 0;
+		for (int pellet = 0; pellet < role.pellets; pellet++) {
+			dir = aim.normalize().add(
+				this.random.nextGaussian() * spread * 0.5, this.random.nextGaussian() * spread * 0.5, this.random.nextGaussian() * spread * 0.5).normalize();
+			from = eye.add(dir.scale(0.7)).add(0, -0.25, 0);
+			Vec3 end = from.add(dir.scale(aim.length() + 1.0));
+			if (target.getBoundingBox().inflate(0.15).clip(from, end).isPresent()) {
+				hits += role.damage;
+			}
+		}
+		if (hits > 0) {
 			target.setInvulnerableTime(0);
-			target.hurtServer(level, ModDamageTypes.bullet(level, this), role.damage);
+			target.hurtServer(level, ModDamageTypes.bullet(level, this), hits);
 			level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, target.getX(), target.getY(0.6), target.getZ(), 1, 0.1, 0.1, 0.1, 0.1);
+			if (role == Role.HEAVY) {
+				target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 30, 1), this); // pinned down
+			}
 		}
 		this.swingForAttack(InteractionHand.MAIN_HAND);
+		if (role == Role.COMMANDO) {
+			// the suppressor: a dull cough and hardly any flash
+			level.sendParticles(ParticleTypes.SMOKE, from.x, from.y, from.z, 1, 0.02, 0.02, 0.02, 0.01);
+			level.playSound(null, from.x, from.y, from.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.NEUTRAL, 0.7F, role.pitch + this.random.nextFloat() * 0.2F);
+			return;
+		}
 		level.sendParticles(ParticleTypes.SMOKE, from.x, from.y, from.z, 1, 0.02, 0.02, 0.02, 0.01);
 		level.sendParticles(ParticleTypes.FLAME, from.x, from.y, from.z, 1, 0, 0, 0, 0);
 		int steps = (int) Math.min(aim.length() / 3.0, 14);
@@ -828,6 +976,10 @@ public class SoldierEntity extends PathfinderMob {
 		output.putLong("Squad", squad);
 		output.store("Route", BlockPos.CODEC.listOf(), List.copyOf(route));
 		output.putInt("RouteIndex", routeIndex);
+		if (post != null) {
+			output.store("Post", BlockPos.CODEC, post);
+		}
+		output.putBoolean("OnSite", onSite);
 	}
 
 	@Override
@@ -848,5 +1000,7 @@ public class SoldierEntity extends PathfinderMob {
 		route.clear();
 		input.read("Route", BlockPos.CODEC.listOf()).ifPresent(route::addAll);
 		routeIndex = input.getIntOr("RouteIndex", 0);
+		post = input.read("Post", BlockPos.CODEC).orElse(null);
+		onSite = input.getBooleanOr("OnSite", false);
 	}
 }

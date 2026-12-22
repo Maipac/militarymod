@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "militarymod:soldier_gunner",
+    "militarymod:minigun",
+    "minecraft:iron_block"
+  ],
+  "result": {
+    "id": "militarymod:soldier_heavy",
+    "count": 1
+  }
+}

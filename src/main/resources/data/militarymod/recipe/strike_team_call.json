@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "militarymod:soldier_commando",
+    "militarymod:soldier_breacher",
+    "militarymod:soldier_heavy",
+    "militarymod:soldier_railgunner",
+    "militarymod:parachute_pack",
+    "militarymod:electronics"
+  ],
+  "result": {
+    "id": "militarymod:strike_team_call",
+    "count": 1
+  }
+}

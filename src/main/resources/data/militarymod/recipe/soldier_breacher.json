@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "militarymod:soldier_rifleman",
+    "militarymod:shotgun",
+    "militarymod:riot_shield",
+    "militarymod:flashbang"
+  ],
+  "result": {
+    "id": "militarymod:soldier_breacher",
+    "count": 1
+  }
+}

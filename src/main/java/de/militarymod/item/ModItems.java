@@ -7,9 +7,13 @@ import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.component.BlocksAttacks;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -99,6 +103,34 @@ public final class ModItems {
 	public static final Item SOLDIER_GUNNER = register("soldier_gunner", p -> new SoldierItem(de.militarymod.entity.SoldierEntity.Role.GUNNER, p), new Item.Properties().rarity(Rarity.UNCOMMON));
 	public static final Item SOLDIER_SNIPER = register("soldier_sniper", p -> new SoldierItem(de.militarymod.entity.SoldierEntity.Role.SNIPER, p), new Item.Properties().rarity(Rarity.RARE));
 	public static final Item SOLDIER_MEDIC = register("soldier_medic", p -> new SoldierItem(de.militarymod.entity.SoldierEntity.Role.MEDIC, p), new Item.Properties().rarity(Rarity.UNCOMMON));
+
+	// --- special forces: units, the radio call and their weapons
+	public static final Item SOLDIER_COMMANDO = register("soldier_commando", p -> new SoldierItem(de.militarymod.entity.SoldierEntity.Role.COMMANDO, p), new Item.Properties().rarity(Rarity.RARE));
+	public static final Item SOLDIER_BREACHER = register("soldier_breacher", p -> new SoldierItem(de.militarymod.entity.SoldierEntity.Role.BREACHER, p), new Item.Properties().rarity(Rarity.RARE));
+	public static final Item SOLDIER_HEAVY = register("soldier_heavy", p -> new SoldierItem(de.militarymod.entity.SoldierEntity.Role.HEAVY, p), new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item SOLDIER_RAILGUNNER = register("soldier_railgunner", p -> new SoldierItem(de.militarymod.entity.SoldierEntity.Role.RAILGUNNER, p), new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item STRIKE_TEAM_CALL = register("strike_team_call", StrikeTeamItem::new, new Item.Properties().rarity(Rarity.EPIC));
+
+	public static final Item MINIGUN_BELT = register("minigun_belt", p -> new MagazineItem(150, () -> ModItems.BULLET_556, p), new Item.Properties());
+	public static final Item RAILGUN_SLUG = register("railgun_slug", Item::new, new Item.Properties().stacksTo(32).rarity(Rarity.UNCOMMON));
+	public static final Item SPECIAL_CARBINE = gun("special_carbine", new GunItem.Stats(8.0F, 1, 3, true, 30, 0.9F, 128, 64, 35, 0.9F,
+		GunItem.Sound.SUPPRESSED, () -> ModItems.RIFLE_MAGAZINE, () -> ModItems.BULLET_556), Rarity.RARE);
+	public static final Item MINIGUN = register("minigun", p -> new MinigunItem(new GunItem.Stats(4.0F, 1, 1, true, 150, 4.0F, 80, 40, 80, 0.35F,
+		GunItem.Sound.MINIGUN, () -> ModItems.MINIGUN_BELT, () -> ModItems.BULLET_556), p), new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item RAILGUN = register("railgun", p -> new RailgunItem(new GunItem.Stats(40.0F, 1, 30, false, 4, 0.0F, 160, 160, 50, 6.0F,
+		GunItem.Sound.RAILGUN, null, () -> ModItems.RAILGUN_SLUG), p), new Item.Properties().rarity(Rarity.EPIC));
+	public static final Item GRENADE_LAUNCHER = register("grenade_launcher", p -> new GrenadeLauncherItem(new GunItem.Stats(0.0F, 1, 12, false, 6, 0.6F, 64, 64, 30, 4.0F,
+		GunItem.Sound.THUMP, null, () -> ModItems.GRENADE), p), new Item.Properties().rarity(Rarity.RARE));
+	public static final Item FLASHBANG = register("flashbang",
+		p -> new GrenadeItem(p, de.militarymod.entity.FlashbangEntity::new), new Item.Properties().rarity(Rarity.UNCOMMON));
+	/** Ballistic shield: the breachers carry it, players can block with it too. */
+	public static final Item RIOT_SHIELD = register("riot_shield", p -> new TooltipItem(p, "riot_shield", 1),
+		new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)
+			.component(DataComponents.BLOCKS_ATTACKS, new BlocksAttacks(0.15F, 0.5F,
+				java.util.List.of(new BlocksAttacks.DamageReduction(100.0F, java.util.Optional.empty(), 0.0F, 1.0F)),
+				new BlocksAttacks.ItemDamageFunction(0.0F, 0.0F, 0.0F), java.util.Optional.empty(),
+				java.util.Optional.of(SoundEvents.SHIELD_BLOCK), java.util.Optional.empty()))
+			.equippableUnswappable(EquipmentSlot.OFFHAND));
 
 	public static final Item SPY_PLANE = register("spy_plane", p -> new JetItem(() -> de.militarymod.entity.ModEntities.SPY_PLANE, "spy_plane", 5, p),
 		new Item.Properties().rarity(Rarity.EPIC));
