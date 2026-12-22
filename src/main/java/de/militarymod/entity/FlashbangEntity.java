@@ -72,6 +72,7 @@ public class FlashbangEntity extends GrenadeEntity {
 				mob.setTarget(null);
 			}
 		}
+		Alarm.noise(level, at, 32.0); // civilians run from the bang
 		level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 60, 0.3, 0.3, 0.3, 0.6);
 		level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 2, 0.2, 0.2, 0.2, 0.0);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 2.0F);

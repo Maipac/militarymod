@@ -3,6 +3,7 @@ package de.militarymod.world;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import de.militarymod.block.SamSiteBlockEntity;
 import de.militarymod.block.SentryTurretBlockEntity;
+import de.militarymod.entity.CivilianEntity;
 import de.militarymod.entity.SoldierEntity;
 import de.militarymod.entity.SpecialOps;
 import de.militarymod.entity.TankEntity;
@@ -193,6 +194,10 @@ public final class CityWatcher {
 		BlockPos post = garrison.post();
 		for (BlockPos cloth : CityBuilder.flagCloth(post)) {
 			level.setBlockAndUpdate(cloth, CityBuilder.flag(team));
+		}
+		// people come out to cheer
+		for (CivilianEntity civilian : level.getEntitiesOfClass(CivilianEntity.class, new AABB(post).inflate(80.0, 30.0, 80.0))) {
+			civilian.cheer();
 		}
 		player.giveExperiencePoints(city.kind == WorldLayout.Kind.METROPOLIS ? 300 : city.kind == WorldLayout.Kind.CITY ? 180 : 100);
 		level.playSound(null, post, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 1.0F, 1.0F);

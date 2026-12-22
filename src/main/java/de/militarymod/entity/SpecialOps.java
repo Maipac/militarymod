@@ -64,10 +64,10 @@ public final class SpecialOps {
 		return e instanceof Mob && !(e instanceof SoldierEntity) && !(e instanceof Enemy) && Teams.of(e) != null;
 	}
 
-	/** Is somebody of the team (or the soldier itself) within {@code radius} of the point? Then no explosives there. */
+	/** Is somebody of the team (or the soldier itself) or a civilian within {@code radius} of the point? Then no explosives there. */
 	private static boolean friendNear(SoldierEntity soldier, ServerLevel level, Vec3 at, double radius) {
 		return !level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, radius * 2, radius * 2, radius * 2),
-			e -> e.isAlive() && (e == soldier || Teams.isFriend(soldier.team(), e)) && e.position().distanceToSqr(at) < radius * radius).isEmpty();
+			e -> e.isAlive() && (e == soldier || e instanceof CivilianEntity || Teams.isFriend(soldier.team(), e)) && e.position().distanceToSqr(at) < radius * radius).isEmpty();
 	}
 
 	private static int foesNear(SoldierEntity soldier, ServerLevel level, Vec3 at, double radius) {
@@ -303,7 +303,7 @@ public final class SpecialOps {
 		Team team = soldier.team();
 		Vec3 end = rayEnd(level, soldier, from, dir, range);
 		for (Entity e : onLine(level, soldier, from, end)) {
-			if (Teams.isFriend(team, e)) {
+			if (Teams.isFriend(team, e) || e instanceof CivilianEntity) {
 				return;
 			}
 		}

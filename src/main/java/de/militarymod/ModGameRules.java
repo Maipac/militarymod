@@ -11,6 +11,11 @@ public final class ModGameRules {
 		.category(GameRuleCategory.SPAWNING)
 		.buildAndRegister(MilitaryMod.id("enemy_patrols"));
 
+	/** Whether civilians walk the cities of the Militärwelt. */
+	public static final GameRule<Boolean> CIVILIANS = GameRuleBuilder.forBoolean(true)
+		.category(GameRuleCategory.SPAWNING)
+		.buildAndRegister(MilitaryMod.id("civilians"));
+
 	/**
 	 * Whether a nuclear detonation (ICBM, guided nuclear bomb of the stealth bomber) tears a crater into the ground and
 	 * scorches the land around it. When off, the blast still hurts everybody nearby but the world stays as it is.
