@@ -51,8 +51,19 @@ final class AswBoatHud {
 
 		SonarLine.draw(g, mc, boat.sonarDistance(), boat.sonarYaw(), boat.sonarMine(), boat.sonarTorpedo(), boat.sonarFriendly(), (int) AswBoatEntity.SONAR_RANGE, w, h - 144);
 
+		if (boat.lockDistance() >= 0) {
+			int number = boat.lockNumber();
+			Object direction = Component.translatable("compass." + Sonar.octant(boat.lockYaw()));
+			Component lock = number == 0
+				? Component.translatable("hud.militarymod.asw.lock_lost", boat.lockDistance(), direction)
+				: Component.translatable(number % 100 > 1 ? "hud.militarymod.asw.lock_of" : "hud.militarymod.asw.lock",
+					boat.lockDistance(), direction, Sonar.compass(boat.lockYaw()), number / 100, number % 100);
+			box(g, mc, lock, (w - mc.font.width(lock)) / 2, h - 160, number == 0 ? 0xFFB09070 : 0xFFFF7050);
+		}
+
 		Component keys = Component.translatable(captain ? "hud.militarymod.asw.keys" : "hud.militarymod.asw.keys_crew",
-			MilitaryModClient.jetWeaponKey.getTranslatedKeyMessage(), MilitaryModClient.gunshipAutopilotKey.getTranslatedKeyMessage());
+			MilitaryModClient.jetWeaponKey.getTranslatedKeyMessage(), MilitaryModClient.gunshipAutopilotKey.getTranslatedKeyMessage(),
+			MilitaryModClient.sonarTargetKey.getTranslatedKeyMessage());
 		box(g, mc, keys, 6, 6, 0xFF90A0B0);
 		if (!captain && boat.mode() != 0) {
 			Component mode = Component.translatable("hud.militarymod.asw.mode." + boat.mode());
