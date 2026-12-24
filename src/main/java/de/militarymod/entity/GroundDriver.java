@@ -29,6 +29,9 @@ final class GroundDriver {
 	private static final double CONVOY_SPEED = 0.34;
 	private static final double CATCH_UP_RANGE = 40.0;
 	private static final int STUCK_CHECK = 20;
+	/** How close a tank without a shot closes in on the foe, and how far from the objective it goes for that. */
+	private static final double SHOT_DISTANCE = 10.0;
+	private static final double SEEK_RANGE = 48.0;
 
 	private final Deque<Vec3> trail = new ArrayDeque<>();
 	private @Nullable UUID followed;
@@ -62,14 +65,19 @@ final class GroundDriver {
 			case GUARD, ASSAULT -> {
 				BlockPos anchor = driver.anchor();
 				boolean assault = driver.order() == SoldierEntity.Order.ASSAULT;
-				if (anchor == null || assault && inContact(vehicle)) {
+				boolean blind = assault && gunBlind(vehicle);
+				if (anchor == null || assault && !blind && inContact(vehicle)) {
 					halt(vehicle, turnRate);
 					return;
 				}
 				double stop = assault ? crewed.standoff() : 3.0 + crewed.halfLength();
 				Vec3 to = Vec3.atBottomCenterOf(anchor);
 				if (horizontal(vehicle.position(), to) <= stop) {
-					halt(vehicle, turnRate);
+					if (blind) {
+						seekShot(level, vehicle, to, turnRate);
+					} else {
+						halt(vehicle, turnRate);
+					}
 				} else {
 					double left = horizontal(vehicle.position(), to) - stop;
 					driveTo(level, vehicle, to, modifier(vehicle, Mth.clamp(left / 16.0, 0.3, 1.0)));
@@ -77,7 +85,7 @@ final class GroundDriver {
 			}
 			case PATROL -> {
 				BlockPos waypoint = driver.currentWaypoint();
-				if (waypoint == null || inContact(vehicle)) {
+				if (waypoint == null || inContact(vehicle) && !gunBlind(vehicle)) {
 					halt(vehicle, turnRate);
 					return;
 				}
@@ -98,13 +106,15 @@ final class GroundDriver {
 	private void defend(ServerLevel level, Mob vehicle, Crewed crewed, SoldierEntity driver, float turnRate) {
 		BlockPos anchor = driver.anchor();
 		BlockPos center = driver.defendCenter();
-		if (anchor == null || center == null || inContact(vehicle)) {
+		boolean blind = gunBlind(vehicle);
+		if (anchor == null || center == null || !blind && inContact(vehicle)) {
 			halt(vehicle, turnRate);
 			return;
 		}
 		LivingEntity intruder = Defence.intruder(level, driver, false);
 		if (intruder != null) {
-			if (horizontal(vehicle.position(), intruder.position()) > Math.max(6.0, crewed.standoff())) {
+			double far = blind ? SHOT_DISTANCE : Math.max(6.0, crewed.standoff());
+			if (horizontal(vehicle.position(), intruder.position()) > far) {
 				driveTo(level, vehicle, intruder.position(), modifier(vehicle, 1.0));
 			} else {
 				halt(vehicle, turnRate);
@@ -124,6 +134,20 @@ final class GroundDriver {
 		float diff = Mth.wrapDegrees(want - vehicle.getYRot());
 		vehicle.setYRot(vehicle.getYRot() + Mth.clamp(diff, -turnRate / 2.0F, turnRate / 2.0F));
 		vehicle.yBodyRot = vehicle.yHeadRot = vehicle.getYRot();
+	}
+
+	/** The cannon has no shot at whom the crew fights: closer to them, as long as that does not lead far off the objective. */
+	private void seekShot(ServerLevel level, Mob vehicle, Vec3 objective, float turnRate) {
+		LivingEntity foe = foe(vehicle);
+		if (foe != null && horizontal(vehicle.position(), foe.position()) > SHOT_DISTANCE && horizontal(objective, foe.position()) < SEEK_RANGE) {
+			driveTo(level, vehicle, foe.position(), modifier(vehicle, 0.6));
+		} else {
+			halt(vehicle, turnRate);
+		}
+	}
+
+	private static boolean gunBlind(Mob vehicle) {
+		return vehicle instanceof TankEntity tank && tank.gunBlind();
 	}
 
 	/** Troops riding along (everybody but the driver and the gunner) get out and take up posts around the vehicle. */

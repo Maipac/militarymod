@@ -2,6 +2,7 @@ package de.militarymod.entity;
 
 import de.militarymod.Hits;
 import de.militarymod.item.ModItems;
+import de.militarymod.team.Teams;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -161,6 +162,15 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 			}
 			detonate();
 		}
+	}
+
+	/** A soldier gunner's shell flies past the soldiers of his own side: they cannot be hurt by it anyway. */
+	@Override
+	protected boolean canHitEntity(Entity entity) {
+		if (entity instanceof SoldierEntity soldier && this.getOwner() instanceof TankEntity tank && Teams.isFriend(Teams.of(tank), soldier)) {
+			return false;
+		}
+		return super.canHitEntity(entity);
 	}
 
 	@Override
