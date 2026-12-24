@@ -869,6 +869,58 @@ public final class Units {
 		return claims;
 	}
 
+	// ------------------------------------------------------------------ the map
+
+	/**
+	 * A unit as the map shows it, in one level: where its first living soldier was last seen, its base and where its order
+	 * leads (each null when there is none there).
+	 */
+	public record Marker(UUID id, String name, Component order, int alive, @Nullable BlockPos at, @Nullable BlockPos home,
+			@Nullable BlockPos target) {}
+
+	public static List<Marker> markers(ServerPlayer player, ServerLevel level) {
+		List<Marker> markers = new ArrayList<>();
+		for (MilitaryUnit unit : of(player)) {
+			BlockPos at = null;
+			for (MilitaryUnit.Member m : unit.members) {
+				if (!m.fallen && m.pos.dimension() == level.dimension()) {
+					Entity seen = level.getEntity(m.id);
+					at = seen != null ? seen.blockPosition() : m.pos.pos();
+					if (m.driver) {
+						break;
+					}
+				}
+			}
+			markers.add(new Marker(unit.id, unit.name, describe(unit), unit.alive(), at, here(unit.home, level),
+				unit.mission.active() ? here(unit.target, level) : null));
+		}
+		return markers;
+	}
+
+	private static @Nullable BlockPos here(@Nullable GlobalPos pos, ServerLevel level) {
+		return pos != null && pos.dimension() == level.dimension() ? pos.pos() : null;
+	}
+
+	/** Sends a unit to a place from the map: to take it, or to defend it if the player holds it already. */
+	public static void sendTo(ServerPlayer player, UUID id, BlockPos post, boolean take) {
+		MilitaryUnit unit = get(player, id);
+		if (unit != null) {
+			order(player, unit, take ? MilitaryUnit.Mission.CONQUER : MilitaryUnit.Mission.DEFEND,
+				GlobalPos.of(player.level().dimension(), post), null, null);
+		}
+	}
+
+	/** Makes a place the base of a unit and sends it there. */
+	public static void station(ServerPlayer player, UUID id, BlockPos post) {
+		MilitaryUnit unit = get(player, id);
+		if (unit != null) {
+			unit.home = GlobalPos.of(player.level().dimension(), post);
+			changed(server(player));
+			tell(player, ChatFormatting.GREEN, "message.militarymod.unit_home_set", unit.name);
+			order(player, unit, MilitaryUnit.Mission.HOME, unit.home, null, null);
+		}
+	}
+
 	// ------------------------------------------------------------------ helpers
 
 	static MinecraftServer server(ServerPlayer player) {

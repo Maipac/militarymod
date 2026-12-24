@@ -702,6 +702,7 @@ public final class ModNetworking {
 
 	public static void init() {
 		UnitPayloads.register();
+		MapPayloads.register();
 		PayloadTypeRegistry.serverboundPlay().register(ReloadPayload.TYPE, ReloadPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(TankFirePayload.TYPE, TankFirePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ConsoleActionPayload.TYPE, ConsoleActionPayload.CODEC);

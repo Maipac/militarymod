@@ -317,13 +317,18 @@ final class CityPlan {
 
 	// ------------------------------------------------------------------ the enemy
 
+	/** Where the command post of an occupied city stands, without planning the whole city. */
+	static BlockPos garrisonPost(WorldLayout.City city) {
+		return new BlockPos(city.x + city.period / 2, WorldLayout.SURFACE_Y + 1, city.z + city.period / 2);
+	}
+
 	private Garrison planGarrison() {
 		SplittableRandom random = new SplittableRandom(city.seed ^ 0x5EEDL);
 		int p = city.period;
 		int g = WorldLayout.SURFACE_Y + 1;
-		int cx = city.x + p / 2;
-		int cz = city.z + p / 2;
-		BlockPos post = new BlockPos(cx, g, cz);
+		BlockPos post = garrisonPost(city);
+		int cx = post.getX();
+		int cz = post.getZ();
 		List<Guard> guards = new ArrayList<>();
 		List<Gun> guns = new ArrayList<>();
 		List<BlockPos> tanks = new ArrayList<>();
