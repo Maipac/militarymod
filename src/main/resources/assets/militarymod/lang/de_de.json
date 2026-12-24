@@ -435,7 +435,7 @@
   "message.militarymod.unit_empty": "%s hat noch keine Soldaten",
   "message.militarymod.unit_order": "%s: %s (%s Soldaten)",
   "message.militarymod.unit_order_later": "%s: %s (%s von %s Soldaten, der Rest folgt gleich)",
-  "message.militarymod.unit_holds_city": "%s hat %s eingenommen und hält die Stadt",
+  "message.militarymod.unit_holds_city": "%s hat %s eingenommen und hält die Stellung",
   "message.militarymod.unit_home_set": "%s hat hier jetzt den Stützpunkt",
   "message.militarymod.unit_no_home": "Diese Einheit hat noch keinen Stützpunkt",
   "message.militarymod.unit_none_fallen": "Niemand ist gefallen",
@@ -1590,5 +1590,7 @@
   "message.militarymod.place_pays_terminal": "%s zahlt dir jetzt %s Credits pro Tag. Am Kommandoposten steht ein Nachschub-Terminal.",
   "message.militarymod.spoils": "+%s Credits (Guthaben: %s)",
   "message.militarymod.money": "Guthaben: %s Credits. Steuern: +%s pro Tag (Orte: %s), nächste in %s Min.",
-  "screen.militarymod.map.tax": "Bringt %s Cr pro Tag"
+  "screen.militarymod.map.tax": "Bringt %s Cr pro Tag",
+  "gamerule.militarymod.units_fell_trees": "Fahrzeuge der Einheiten fahren Bäume um",
+  "gamerule.militarymod.units_fell_trees.description": "Ob Fahrzeuge mit einem Soldaten am Steuer Bäume umfahren, die im Weg stehen (nur natürlich gewachsene, braucht auch Mob-Griefing). Aus: Sie versuchen, außen herum zu fahren."
 }

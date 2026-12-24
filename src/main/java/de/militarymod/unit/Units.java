@@ -6,8 +6,9 @@ import de.militarymod.entity.FighterJetEntity;
 import de.militarymod.entity.SoldierEntity;
 import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
-import de.militarymod.world.CityState;
+import de.militarymod.world.CityWatcher;
 import de.militarymod.world.MilitaryWorld;
+import de.militarymod.world.Territory;
 import de.militarymod.world.WorldLayout;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -51,6 +52,10 @@ public final class Units {
 	private static final int PENDING = 200;
 	/** The unit counts as at its base this close to it. */
 	private static final double HOME_RANGE = 64.0;
+	/** A unit counts as at a command post this close to it (tank destroyers keep 30 blocks). */
+	private static final double AT_POST = 32.0;
+	/** A unit this close to a command post goes after its defenders (who stand at most 40 blocks to each side of it). */
+	private static final double HUNT_RANGE = 64.0;
 	/** Places kept running for units at most (each a few chunks). */
 	private static final int MAX_KEPT = 64;
 
@@ -540,6 +545,17 @@ public final class Units {
 			tell(player, ChatFormatting.RED, "message.militarymod.unit_empty", unit.name);
 			return;
 		}
+		Territory.Place place = null;
+		if (target != null && server.getLevel(target.dimension()) instanceof ServerLevel level) {
+			place = Territory.at(level, target.pos());
+			// storming a base or an outpost that is not ours means taking it: on to its command post
+			if (place != null && !place.kind().city() && creature == null
+					&& (mission == MilitaryUnit.Mission.ASSAULT || mission == MilitaryUnit.Mission.CONQUER)
+					&& !Territory.holder(server, place).heldBy(Teams.of(player))) {
+				mission = MilitaryUnit.Mission.CONQUER;
+				target = GlobalPos.of(target.dimension(), place.post());
+			}
+		}
 		if (mission == MilitaryUnit.Mission.CONQUER) {
 			board(player, unit); // ride there as far as there is room
 		}
@@ -549,7 +565,7 @@ public final class Units {
 		unit.place = "";
 		if (target != null && server.getLevel(target.dimension()) instanceof ServerLevel level) {
 			WorldLayout.City city = MilitaryWorld.cityAt(level, target.pos().getX(), target.pos().getZ());
-			unit.place = city == null ? "" : city.name;
+			unit.place = city != null ? city.name : place != null && !place.kind().city() ? place.name() : "";
 		}
 		apply(server, unit, creature);
 		int loaded = loaded(server, unit).size();
@@ -819,14 +835,22 @@ public final class Units {
 		}
 		BlockPos post = target.pos();
 		WorldLayout.City city = MilitaryWorld.cityAt(level, post.getX(), post.getZ());
-		if (city == null || !city.occupied || CityState.isLiberated(city.id())) {
+		if (city == null && !level.isLoaded(post)) {
+			return false; // what stands there is only known once its surroundings are there
+		}
+		Territory.Place place = city != null ? Territory.of(city) : Territory.at(level, post);
+		Territory.Holder holder = place == null ? null : Territory.holder(server, place);
+		if (holder == null || holder.heldBy(Teams.of(owner))) {
 			unit.mission = MilitaryUnit.Mission.DEFEND;
 			apply(server, unit, null);
-			if (city != null) {
-				owner.sendSystemMessage(Component.translatable("message.militarymod.unit_holds_city", unit.name, city.name)
+			if (place != null) {
+				owner.sendSystemMessage(Component.translatable("message.militarymod.unit_holds_city", unit.name, place.name())
 					.withStyle(ChatFormatting.GREEN));
 			}
 			return true;
+		}
+		if (holder.team() != null) {
+			hunt(level, post, holder.team(), soldiers);
 		}
 		for (SoldierEntity s : soldiers) {
 			if (s.level() == level && s.getVehicle() instanceof Crewed c && !c.afloat() && c.crewSeats() >= 3
@@ -836,6 +860,30 @@ public final class Units {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Once some of the unit are near the command post, those on foot go after the defenders who are left around it (they
+	 * often do not see each other from there), and return to the post when nobody is left.
+	 */
+	private static void hunt(ServerLevel level, BlockPos post, Team foe, List<SoldierEntity> soldiers) {
+		// wider than the post itself: the hunt takes them away from it, and they must not turn back halfway
+		boolean there = soldiers.stream().anyMatch(s -> s.level() == level && horizontal(s.position(), post) <= HUNT_RANGE);
+		List<LivingEntity> left = CityWatcher.defenders(level, post, foe);
+		for (SoldierEntity s : soldiers) {
+			BlockPos anchor = s.anchor();
+			if (s.level() != level || s.getVehicle() != null || anchor == null || s.getTarget() != null) {
+				continue;
+			}
+			LivingEntity next = there ? left.stream().min(Comparator.comparingDouble(s::distanceToSqr)).orElse(null) : null;
+			BlockPos to = next == null ? post : next.blockPosition();
+			boolean sent = next == null ? anchor.distSqr(post) <= 16.0 * 16.0 : anchor.distSqr(to) <= 9.0;
+			if (!sent) {
+				s.orderAssault(to, null);
+			} else if (next != null && horizontal(s.position(), to) <= 8.0 && s.tickCount % 100 < 20 && !s.hasLineOfSight(next)) {
+				s.stormTo(to); // right below or behind them: up the tower, through the wall
+			}
+		}
 	}
 
 	private static double horizontal(Vec3 from, BlockPos to) {
@@ -862,7 +910,7 @@ public final class Units {
 			BlockPos post = unit.target.pos();
 			boolean there = false;
 			for (SoldierEntity s : loaded(level.getServer(), unit)) {
-				there |= s.level() == level && horizontal(s.position(), post) <= 28.0 && Math.abs(s.getY() - post.getY()) <= 16.0;
+				there |= s.level() == level && horizontal(s.position(), post) <= AT_POST && Math.abs(s.getY() - post.getY()) <= 16.0;
 			}
 			claims.add(new Claim(owner, post, attacking, there));
 		}

@@ -35,6 +35,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
@@ -157,10 +158,12 @@ public final class CityWatcher {
 	}
 
 	/** Soldiers and tanks of the holding side that still stand near the command post. */
-	private static int defenders(ServerLevel level, BlockPos post, Team foe) {
+	public static List<LivingEntity> defenders(ServerLevel level, BlockPos post, Team foe) {
 		AABB box = new AABB(post).inflate(40.0, 30.0, 40.0);
-		return level.getEntitiesOfClass(SoldierEntity.class, box, s -> s.isAlive() && s.isGarrison() && s.team() == foe).size()
-			+ level.getEntitiesOfClass(TankEntity.class, box, t -> t.isAlive() && t.garrison() == foe).size();
+		List<LivingEntity> left = new ArrayList<>(level.getEntitiesOfClass(SoldierEntity.class, box,
+			s -> s.isAlive() && s.isGarrison() && s.team() == foe));
+		left.addAll(level.getEntitiesOfClass(TankEntity.class, box, t -> t.isAlive() && t.garrison() == foe));
+		return left;
 	}
 
 	private static void assault(ServerLevel level, WorldLayout.City city, ServerPlayer player) {
@@ -307,7 +310,7 @@ public final class CityWatcher {
 			return; // counted already, for another unit or player
 		}
 		siege.attacked = true;
-		int defenders = foe == null ? 0 : defenders(level, post, foe);
+		int defenders = foe == null ? 0 : defenders(level, post, foe).size();
 		if (defenders > 0) {
 			siege.bar.setName(Component.translatable(freeing ? "message.militarymod.siege_defenders" : "message.militarymod.place_defenders",
 				name, defenders));

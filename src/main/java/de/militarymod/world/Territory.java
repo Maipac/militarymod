@@ -122,7 +122,7 @@ public final class Territory {
 
 	// ------------------------------------------------------------------ the places of the map
 
-	static Place of(WorldLayout.City city) {
+	public static Place of(WorldLayout.City city) {
 		Kind kind = city.kind == WorldLayout.Kind.METROPOLIS ? Kind.METROPOLIS : city.kind == WorldLayout.Kind.CITY ? Kind.CITY : Kind.TOWN;
 		BlockPos post = city.occupied ? CityPlan.garrisonPost(city) : new BlockPos(city.x, WorldLayout.SURFACE_Y + 1, city.z);
 		return new Place(city.id(), kind, city.name, city.x, city.z,

@@ -14,6 +14,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -24,6 +25,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
@@ -48,6 +50,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -200,6 +203,10 @@ public class SoldierEntity extends PathfinderMob {
 	private static final double ASSAULT_ARRIVED = 6.0;
 	/** How far ahead a soldier on a long march plans his way. */
 	private static final double MARCH_STRETCH = 24.0;
+	/** A march plans its way again after this many ticks: finding a path is expensive. */
+	private static final int MARCH_PLAN = 30;
+	/** So many plans without getting any nearer and the soldier climbs over what is in the way. */
+	private static final int CLIMB_AFTER = 4;
 	private static final int HEAL_COOLDOWN = 50;
 	private static final int PATROL_STUCK_TICKS = 60;
 
@@ -248,6 +255,11 @@ public class SoldierEntity extends PathfinderMob {
 	/** Special forces on an assault: the objective has been reached, now the area is being cleared. */
 	private boolean onSite;
 	private int clearTimer;
+	/** A march on foot: where to, how near it has been, and how often it planned without getting nearer. */
+	private Vec3 marchGoal = Vec3.ZERO;
+	private double marchBest;
+	private int marchBlocked;
+	private int marchTimer;
 	/** Blinded by a flashbang: neither walks nor shoots. */
 	private int stunTicks;
 	private int hurtCooldown;
@@ -524,6 +536,19 @@ public class SoldierEntity extends PathfinderMob {
 		this.post = null;
 		this.onSite = false;
 		this.clearTimer = 0;
+	}
+
+	/** Straight to a spot next to {@code foe} that is standable: up a tower or into a building on an assault. */
+	public void stormTo(BlockPos foe) {
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			BlockPos spot = standableNear(foe.relative(side, 2), 1);
+			if (spot != null) {
+				this.teleportTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+				this.getNavigation().stop();
+				this.level().playSound(null, spot, SoundEvents.LADDER_STEP, SoundSource.NEUTRAL, 1.0F, 1.0F);
+				return;
+			}
+		}
 	}
 
 	/** Blinded and deafened for a while (a flashbang). Special forces shake it off quickly. */
@@ -905,18 +930,88 @@ public class SoldierEntity extends PathfinderMob {
 
 	/**
 	 * Walks towards a point that may lie much further away than a path can be planned to (vanilla finds none at all
-	 * into a chunk that is not loaded): one stretch after the other.
+	 * into a chunk that is not loaded): one stretch after the other. The player's soldiers climb over walls and fences
+	 * that keep them from getting any nearer.
 	 */
 	private void march(Vec3 p, double speed) {
+		if (p.distanceToSqr(marchGoal) > 4.0) {
+			marchGoal = p;
+			marchBest = Double.MAX_VALUE;
+			marchBlocked = 0;
+			marchTimer = 0;
+		}
+		if (--marchTimer > 0) {
+			return;
+		}
+		marchTimer = MARCH_PLAN + this.random.nextInt(10);
 		double dx = p.x - this.getX();
 		double dz = p.z - this.getZ();
 		double distance = Math.sqrt(dx * dx + dz * dz);
+		if (distance < marchBest - 1.5) {
+			marchBest = distance;
+			marchBlocked = 0;
+		} else if (distance > 2.0 && !garrison && !patrol && ++marchBlocked >= CLIMB_AFTER) {
+			marchBlocked = 0;
+			if (climb(dx / distance, dz / distance)) {
+				marchTimer = 5;
+				return;
+			}
+		}
 		if (distance > MARCH_STRETCH * 1.5) {
 			double x = this.getX() + dx / distance * MARCH_STRETCH;
 			double z = this.getZ() + dz / distance * MARCH_STRETCH;
-			p = new Vec3(x, this.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z)), z);
+			p = new Vec3(x, ground(Mth.floor(x), Mth.floor(z)), z);
 		}
-		goTo(p, speed);
+		this.getNavigation().moveTo(p.x, p.y, p.z, speed);
+	}
+
+	/** The height to walk to in a column: under the trees, not on top of them. */
+	private int ground(int x, int z) {
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x,
+			this.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+		for (int i = 0; i < 24; i++) {
+			BlockState below = this.level().getBlockState(pos.below());
+			if (!below.isAir() && !below.is(BlockTags.LOGS) && !below.is(BlockTags.LEAVES)) {
+				break;
+			}
+			pos.move(Direction.DOWN);
+		}
+		return pos.getY();
+	}
+
+	/** Gets over an obstacle: onto the first free spot behind it on the way. False if there is nothing to get over. */
+	private boolean climb(double ux, double uz) {
+		boolean obstacle = false;
+		for (int d = 1; d <= 10; d++) {
+			BlockPos column = BlockPos.containing(this.getX() + ux * d, this.getY(), this.getZ() + uz * d);
+			BlockPos spot = standableNear(column, obstacle ? 2 : 1);
+			if (spot == null) {
+				obstacle = true;
+			} else if (obstacle) {
+				this.teleportTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+				this.getNavigation().stop();
+				this.level().playSound(null, spot, SoundEvents.LADDER_STEP, SoundSource.NEUTRAL, 1.0F, 1.0F);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** A spot to stand on at this column, at most {@code reach} blocks above or below, or null. */
+	@Nullable BlockPos standableNear(BlockPos column, int reach) {
+		Level level = this.level();
+		if (!level.isLoaded(column)) {
+			return null;
+		}
+		for (int i = 0; i <= reach * 2; i++) {
+			BlockPos feet = column.above((i + 1) / 2 * (i % 2 == 1 ? 1 : -1));
+			Vec3 at = Vec3.atBottomCenterOf(feet);
+			if (!level.getBlockState(feet.below()).getCollisionShape(level, feet.below()).isEmpty() && level.getFluidState(feet).isEmpty()
+					&& level.noCollision(this, this.getBoundingBox().move(at.subtract(this.position())))) {
+				return feet;
+			}
+		}
+		return null;
 	}
 
 	void goTo(Vec3 p, double speed) {
