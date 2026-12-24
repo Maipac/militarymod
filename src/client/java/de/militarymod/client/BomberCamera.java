@@ -4,8 +4,6 @@ import de.militarymod.entity.HeavyBomberEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -14,24 +12,19 @@ import org.jspecify.annotations.Nullable;
  * Camera aids for the heavy bomber. The bombs fall far below and ahead of the aircraft, so the impact marker of the
  * bomb sight is usually outside the picture of the normal chase camera. Two remedies:
  * <ul>
- *   <li>the mouse wheel pulls the chase camera further away (or closer),</li>
+ *   <li>the mouse wheel pulls the chase camera further away (or closer), see {@link ChaseZoom},</li>
  *   <li>the bomb-sight camera hovers behind and above the bomber and looks down at the impact point; the mouse wheel
  *       changes how far it hovers. Steering still works as usual, the camera only follows.</li>
  * </ul>
  */
 public final class BomberCamera {
-	private static final double CHASE_MIN = 14.0;
-	private static final double CHASE_MAX = 160.0;
 	private static final double BACK_MIN = 20.0;
 	private static final double BACK_MAX = 220.0;
 	private static final double STEP = 1.15;
-	/** Vanilla clamps the camera_distance attribute to this value, everything beyond is added by the camera mixin. */
-	private static final double ATTRIBUTE_MAX = 32.0;
 	/** Degrees the sight camera looks below the impact point, which lifts the impact point above the middle of the picture. */
 	private static final double IMPACT_RAISE = 9.0;
 
 	private static boolean sight;
-	private static double chase = 34.0;
 	private static double back = 70.0;
 
 	/** Where the sight camera hangs and where it looks. */
@@ -54,38 +47,16 @@ public final class BomberCamera {
 
 	/** Current camera distance in blocks for the active mode (for the HUD). */
 	public static int distance() {
-		return (int) Math.round(sight ? back : chase);
-	}
-
-	/** Mouse wheel: up brings the camera closer, down pushes it away. */
-	public static void scroll(double amount) {
-		double factor = amount > 0 ? 1.0 / STEP : STEP;
-		if (sight) {
-			back = Mth.clamp(back * factor, BACK_MIN, BACK_MAX);
-		} else {
-			chase = Mth.clamp(chase * factor, CHASE_MIN, CHASE_MAX);
-		}
-	}
-
-	/** Applies the chosen chase distance to the bomber the player is flying (this client's copy of the entity only). */
-	static void tick(Minecraft mc) {
-		LocalPlayer player = mc.player;
-		if (!piloting(player)) {
-			return;
-		}
-		AttributeInstance camera = ((HeavyBomberEntity) player.getVehicle()).getAttribute(Attributes.CAMERA_DISTANCE);
-		double wanted = Math.min(chase, ATTRIBUTE_MAX);
-		if (camera != null && Math.abs(camera.getBaseValue() - wanted) > 1.0E-3) {
-			camera.setBaseValue(wanted);
-		}
-	}
-
-	/** Blocks the chase camera has to be pushed back on top of what the vanilla attribute can express. */
-	public static float extraChase(@Nullable Player player) {
+		Player player = Minecraft.getInstance().player;
 		if (sight || !piloting(player)) {
-			return 0.0F;
+			return (int) Math.round(back);
 		}
-		return (float) Math.max(0.0, chase - ATTRIBUTE_MAX);
+		return (int) Math.round(ChaseZoom.distance((HeavyBomberEntity) player.getVehicle()));
+	}
+
+	/** Mouse wheel while the sight camera is on: up brings it closer, down pushes it away. */
+	public static void scroll(double amount) {
+		back = Mth.clamp(back * (amount > 0 ? 1.0 / STEP : STEP), BACK_MIN, BACK_MAX);
 	}
 
 	/** The bomb-sight camera pose, or null while the normal camera is to be used. */

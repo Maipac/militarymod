@@ -367,14 +367,14 @@ public class MilitaryModClient implements ClientModInitializer {
 			client.options.keyUse.setDown(false);
 		});
 
-		// Heavy bomber: the bomb-sight camera (key) and the chase camera distance.
+		// Heavy bomber: the bomb-sight camera (key). All aircraft: the chase camera distance.
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
 			while (bombSightKey.consumeClick()) {
 				if (client.gui.screen() == null && BomberCamera.piloting(client.player)) {
 					BomberCamera.toggle();
 				}
 			}
-			BomberCamera.tick(client);
+			ChaseZoom.tick(client);
 		});
 
 		// Flares (jets, gunship pilot and fire control) and the radar warning receiver.
