@@ -13,8 +13,10 @@ import de.militarymod.unit.Units;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -35,10 +37,11 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import org.jspecify.annotations.Nullable;
 
 /**
- * The server side of the cities while the game runs: greets players at the city limits, lets them free occupied cities by
- * holding the command post, and tells them where cities are ({@code /arsenal city}).
+ * The server side of the places while the game runs: greets players at their limits, lets them take places by holding the
+ * command post (see {@link Territory}), and tells them where cities are ({@code /arsenal city}).
  */
 public final class CityWatcher {
 	private static final int INTERVAL = 10;
@@ -46,6 +49,9 @@ public final class CityWatcher {
 	private static final int HOLD = 20;
 
 	private static final Map<UUID, String> LAST_CITY = new HashMap<>();
+	private static final Map<UUID, String> LAST_PLACE = new HashMap<>();
+	/** Who has already been told that an unclaimed place needs a soldier of their own. */
+	private static final Set<String> HINTED = new HashSet<>();
 	private static final Map<String, Siege> SIEGES = new HashMap<>();
 	private static int timer;
 
@@ -55,9 +61,8 @@ public final class CityWatcher {
 		int progress;
 		boolean attacked;
 
-		Siege(WorldLayout.City city) {
-			this.bar = new ServerBossEvent(UUID.randomUUID(), Component.literal(city.name), BossEvent.BossBarColor.RED,
-				BossEvent.BossBarOverlay.NOTCHED_10);
+		Siege(Component name) {
+			this.bar = new ServerBossEvent(UUID.randomUUID(), name, BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
 		}
 	}
 
@@ -77,17 +82,18 @@ public final class CityWatcher {
 		if (level == null) {
 			return;
 		}
+		// null outside the Militärwelt: only the structure places are there then
 		WorldLayout layout = layout(level);
-		if (layout == null) {
-			return;
-		}
 		SIEGES.values().forEach(siege -> siege.attacked = false);
 		// units first: a commander who is elsewhere in the city must not lose sight of their fight
 		for (Units.Claim claim : Units.claims(level)) {
 			unit(level, layout, claim);
 		}
 		for (ServerPlayer player : level.players()) {
-			visit(level, layout, player);
+			if (layout != null) {
+				visit(level, layout, player);
+			}
+			visitPlace(level, player);
 		}
 		// a post that nobody holds is slowly retaken
 		SIEGES.values().removeIf(siege -> {
@@ -113,16 +119,15 @@ public final class CityWatcher {
 		CityState state = CityState.get(level.getServer());
 		boolean freed = CityState.isLiberated(city.id());
 		if (!city.id().equals(LAST_CITY.put(player.getUUID(), city.id()))) {
-			greet(player, city, freed);
-		}
-		if (!city.occupied) {
-			return;
+			greet(player, city, freed, Territory.holder(level.getServer(), Territory.of(city)));
 		}
 		if (freed) {
-			if (level.getGameTime() % 100 < INTERVAL) {
+			if (city.occupied && level.getGameTime() % 100 < INTERVAL) {
 				clearUp(level, city, Team.byName(state.teamOf(city.id())), player);
 			}
-			return;
+			if (Territory.holder(level.getServer(), Territory.of(city)).heldBy(Teams.of(player))) {
+				return;
+			}
 		}
 		if (!player.isSpectator() && player.isAlive()) {
 			assault(level, city, player);
@@ -139,103 +144,211 @@ public final class CityWatcher {
 		player.connection.send(new ClientboundSetTitleTextPacket(title));
 	}
 
-	private static void greet(ServerPlayer player, WorldLayout.City city, boolean freed) {
+	private static void greet(ServerPlayer player, WorldLayout.City city, boolean freed, Territory.Holder holder) {
 		boolean enemy = city.occupied && !freed && Teams.of(player) != CityBuilder.ENEMY;
 		MutableComponent name = Component.literal(city.name).withStyle(enemy ? ChatFormatting.RED : ChatFormatting.WHITE);
 		Component subtitle = enemy
 			? Component.translatable("message.militarymod.city_occupied", kind(city)).withStyle(ChatFormatting.RED)
 			: city.occupied && freed ? Component.translatable("message.militarymod.city_freed", kind(city)).withStyle(ChatFormatting.GREEN)
+			: holder.taken() && holder.heldBy(Teams.of(player))
+				? Component.translatable("message.militarymod.place_yours").withStyle(ChatFormatting.GREEN)
 			: kind(city).copy().withStyle(ChatFormatting.GRAY);
 		title(player, name, subtitle);
 	}
 
-	/** Soldiers and tanks of the occupation that still stand near the command post. */
-	private static int defenders(ServerLevel level, BlockPos post) {
+	/** Soldiers and tanks of the holding side that still stand near the command post. */
+	private static int defenders(ServerLevel level, BlockPos post, Team foe) {
 		AABB box = new AABB(post).inflate(40.0, 30.0, 40.0);
-		return level.getEntitiesOfClass(SoldierEntity.class, box, s -> s.isAlive() && s.isGarrison() && s.team() == CityBuilder.ENEMY).size()
-			+ level.getEntitiesOfClass(TankEntity.class, box, t -> t.isAlive() && t.garrison() == CityBuilder.ENEMY).size();
+		return level.getEntitiesOfClass(SoldierEntity.class, box, s -> s.isAlive() && s.isGarrison() && s.team() == foe).size()
+			+ level.getEntitiesOfClass(TankEntity.class, box, t -> t.isAlive() && t.garrison() == foe).size();
 	}
 
 	private static void assault(ServerLevel level, WorldLayout.City city, ServerPlayer player) {
-		if (Teams.of(player) == CityBuilder.ENEMY) {
+		Territory.Place place = Territory.of(city);
+		Territory.Holder holder = Territory.holder(level.getServer(), place);
+		if (holder.heldBy(Teams.of(player))) {
 			return;
 		}
-		BlockPos post = CityPlan.of(city).garrison.post();
-		double dx = player.getX() - post.getX() - 0.5;
-		double dz = player.getZ() - post.getZ() - 0.5;
-		boolean there = dx * dx + dz * dz <= 14.0 * 14.0 && Math.abs(player.getY() - post.getY()) <= 8.0;
-		// the player's special forces can take and hold the post on their own, as long as the commander is in the city
-		if (!there && level.isLoaded(post) && SpecialOps.eliteAround(level, player.getUUID(), post, 14.0) < 2) {
-			Siege siege = SIEGES.get(city.id());
+		if (!atPost(level, place.post(), player, 14.0)) {
+			Siege siege = SIEGES.get(place.id());
 			if (siege != null && !siege.attacked) {
 				siege.bar.removePlayer(player);
 			}
 			return;
 		}
-		press(level, city, post, player);
-	}
-
-	/** A unit taking a city on its own, or holding one it has: the commander need not be there. */
-	private static void unit(ServerLevel level, WorldLayout layout, Units.Claim claim) {
-		ServerPlayer owner = claim.owner();
-		WorldLayout.City city = layout.cityAt(claim.post().getX(), claim.post().getZ(), 0);
-		if (city == null || !city.occupied || Teams.of(owner) == CityBuilder.ENEMY) {
+		// nobody's place: there is no one to beat, but somebody of yours has to stay there
+		if (holder.team() == null && !ownSoldiers(level, place, player)) {
 			return;
 		}
-		if (CityState.isLiberated(city.id())) {
-			if (level.getGameTime() % 100 < INTERVAL) {
+		press(level, place.id(), Component.literal(city.name), place.post(), holder.team(), player, city.occupied && !holder.taken(),
+			() -> liberate(level, city, player));
+	}
+
+	/** The player stands at the command post, or their special forces hold it for them while they are near. */
+	private static boolean atPost(ServerLevel level, BlockPos post, ServerPlayer player, double radius) {
+		double dx = player.getX() - post.getX() - 0.5;
+		double dz = player.getZ() - post.getZ() - 0.5;
+		if (dx * dx + dz * dz <= radius * radius && Math.abs(player.getY() - post.getY()) <= 8.0) {
+			return true;
+		}
+		// the player's special forces can take and hold the post on their own, as long as the commander is near
+		return level.isLoaded(post) && SpecialOps.eliteAround(level, player.getUUID(), post, radius) >= 2;
+	}
+
+	/** A soldier of the player (or of their team) at the post; without one they are told so, once per place. */
+	private static boolean ownSoldiers(ServerLevel level, Territory.Place place, ServerPlayer player) {
+		Team team = Teams.of(player);
+		boolean any = !level.getEntitiesOfClass(SoldierEntity.class, new AABB(place.post()).inflate(16.0, 8.0, 16.0),
+			s -> s.isAlive() && !s.isGarrison() && !s.isPatrol()
+				&& (player.getUUID().equals(s.owner()) || team != null && s.team() == team)).isEmpty();
+		if (!any && HINTED.add(player.getUUID() + " " + place.id())) {
+			player.sendSystemMessage(Component.translatable("message.militarymod.place_needs_soldier", title(place))
+				.withStyle(ChatFormatting.YELLOW));
+		}
+		return any;
+	}
+
+	/** A unit taking a place on its own, or holding one it has: the commander need not be there. */
+	private static void unit(ServerLevel level, WorldLayout layout, Units.Claim claim) {
+		ServerPlayer owner = claim.owner();
+		WorldLayout.City city = layout == null ? null : layout.cityAt(claim.post().getX(), claim.post().getZ(), 0);
+		Territory.Place place = city != null ? Territory.of(city) : Territory.at(level, claim.post());
+		if (place == null) {
+			return;
+		}
+		Territory.Holder holder = Territory.holder(level.getServer(), place);
+		if (holder.heldBy(Teams.of(owner))) {
+			if (city != null && city.occupied && holder.taken() && level.getGameTime() % 100 < INTERVAL) {
 				clearUp(level, city, Team.byName(CityState.get(level.getServer()).teamOf(city.id())), owner);
 			}
-		} else if (claim.attacking() && claim.atPost()) {
-			press(level, city, CityPlan.of(city).garrison.post(), owner);
+			return;
+		}
+		// a unit sent somewhere else inside the place does not take it
+		boolean aimed = city != null || claim.post().distSqr(place.post()) <= 40.0 * 40.0;
+		if (!aimed || !claim.atPost() || holder.team() != null && !claim.attacking()) {
+			return;
+		}
+		if (city != null) {
+			press(level, place.id(), Component.literal(city.name), place.post(), holder.team(), owner, city.occupied && !holder.taken(),
+				() -> liberate(level, city, owner));
+		} else {
+			press(level, place.id(), title(place), place.post(), holder.team(), owner, false, () -> takeOver(level, place, holder, owner));
 		}
 	}
 
-	/** One step of the fight for a command post: once the defenders are gone, holding it wins the city. */
-	private static void press(ServerLevel level, WorldLayout.City city, BlockPos post, ServerPlayer player) {
-		Siege siege = SIEGES.computeIfAbsent(city.id(), k -> new Siege(city));
+	/** Bases, special places and outposts: greet, keep taken ones clear, and let the player take the others. */
+	private static void visitPlace(ServerLevel level, ServerPlayer player) {
+		Territory.Place place = Territory.at(level, player.blockPosition());
+		if (place == null || place.kind().city()) {
+			LAST_PLACE.remove(player.getUUID());
+			return;
+		}
+		Territory.Holder holder = Territory.holder(level.getServer(), place);
+		boolean mine = holder.heldBy(Teams.of(player));
+		if (!place.id().equals(LAST_PLACE.put(player.getUUID(), place.id()))) {
+			Component subtitle = mine ? Component.translatable("message.militarymod.place_yours").withStyle(ChatFormatting.GREEN)
+				: holder.team() != null ? Component.translatable("message.militarymod.place_enemy", holder.team().displayName())
+					.withStyle(ChatFormatting.RED)
+				: Component.translatable("message.militarymod.place_neutral").withStyle(ChatFormatting.GRAY);
+			title(player, title(place).copy().withStyle(mine || holder.team() == null ? ChatFormatting.WHITE : ChatFormatting.RED), subtitle);
+		}
+		if (mine) {
+			if (holder.taken() && place.side() != null && level.getGameTime() % 100 < INTERVAL) {
+				Territory.handOver(level, place, place.side(), holder.team(), player);
+			}
+			return;
+		}
+		if (player.isSpectator() || !player.isAlive()) {
+			return;
+		}
+		if (!atPost(level, place.post(), player, place.kind() == Territory.Kind.OUTPOST ? 10.0 : 14.0)) {
+			Siege siege = SIEGES.get(place.id());
+			if (siege != null && !siege.attacked) {
+				siege.bar.removePlayer(player);
+			}
+			return;
+		}
+		if (holder.team() == null && !ownSoldiers(level, place, player)) {
+			return;
+		}
+		press(level, place.id(), title(place), place.post(), holder.team(), player, false, () -> takeOver(level, place, holder, player));
+	}
+
+	/** "Militärbasis Adler"; special places of the coast and the airfields already carry their kind in the name. */
+	private static Component title(Territory.Place place) {
+		return Component.translatable("message.militarymod.place_title",
+			Component.translatable("place.militarymod." + place.kind().key()), place.name());
+	}
+
+	private static void takeOver(ServerLevel level, Territory.Place place, Territory.Holder before, ServerPlayer player) {
+		Team team = Teams.of(player);
+		Territory.claim(level.getServer(), place, team);
+		if (before.team() != null) {
+			Territory.handOver(level, place, before.team(), team, player);
+			Territory.mines(level, place, before.team(), team);
+			Territory.repaint(level, place, before.team(), team);
+		}
+		player.giveExperiencePoints(before.team() == null ? 50 : place.kind() == Territory.Kind.OUTPOST ? 100 : 200);
+		level.playSound(null, place.post(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 1.0F, 1.0F);
+		for (ServerPlayer other : level.getServer().getPlayerList().getPlayers()) {
+			other.sendSystemMessage(Component.translatable("message.militarymod.place_taken", title(place), player.getDisplayName())
+				.withStyle(ChatFormatting.GREEN));
+		}
+		title(player, title(place).copy().withStyle(ChatFormatting.GREEN),
+			Component.translatable("message.militarymod.place_won").withStyle(ChatFormatting.GREEN));
+	}
+
+	/** One step of the fight for a command post: once the defenders are gone, holding it wins the place. */
+	private static void press(ServerLevel level, String id, Component name, BlockPos post, @Nullable Team foe, ServerPlayer player,
+		boolean freeing, Runnable won) {
+		Siege siege = SIEGES.computeIfAbsent(id, k -> new Siege(name));
 		siege.bar.addPlayer(player);
 		if (siege.attacked) {
 			return; // counted already, for another unit or player
 		}
 		siege.attacked = true;
-		int defenders = defenders(level, post);
+		int defenders = foe == null ? 0 : defenders(level, post, foe);
 		if (defenders > 0) {
-			siege.bar.setName(Component.translatable("message.militarymod.siege_defenders", city.name, defenders));
+			siege.bar.setName(Component.translatable(freeing ? "message.militarymod.siege_defenders" : "message.militarymod.place_defenders",
+				name, defenders));
 		} else {
 			siege.progress++;
-			siege.bar.setName(Component.translatable("message.militarymod.siege_hold", city.name));
+			siege.bar.setName(Component.translatable(freeing ? "message.militarymod.siege_hold" : "message.militarymod.place_hold", name));
 		}
 		siege.bar.setProgress(Math.min(1.0F, siege.progress / (float) HOLD));
 		if (siege.progress >= HOLD) {
 			siege.bar.removeAllPlayers();
-			SIEGES.remove(city.id());
-			liberate(level, city, player);
+			SIEGES.remove(id);
+			won.run();
 		}
 	}
 
 	/** The city changes hands: the garrison gives up, guns and flag go over to the liberator. */
 	static void liberate(ServerLevel level, WorldLayout.City city, ServerPlayer player) {
 		Team team = Teams.of(player);
-		CityState.get(level.getServer()).liberate(city.id(), team == null ? "" : team.getSerializedName());
-		CityPlan.Garrison garrison = CityPlan.of(city).garrison;
-		clearUp(level, city, team, player);
-		BlockPos post = garrison.post();
-		for (BlockPos cloth : CityBuilder.flagCloth(post)) {
-			level.setBlockAndUpdate(cloth, CityBuilder.flag(team));
+		Territory.Place place = Territory.of(city);
+		Territory.claim(level.getServer(), place, team);
+		BlockPos post = place.post();
+		if (city.occupied) {
+			clearUp(level, city, team, player);
+			for (BlockPos cloth : CityBuilder.flagCloth(post)) {
+				level.setBlockAndUpdate(cloth, CityBuilder.flag(team));
+			}
 		}
 		// people come out to cheer
 		for (CivilianEntity civilian : level.getEntitiesOfClass(CivilianEntity.class, new AABB(post).inflate(80.0, 30.0, 80.0))) {
 			civilian.cheer();
 		}
-		player.giveExperiencePoints(city.kind == WorldLayout.Kind.METROPOLIS ? 300 : city.kind == WorldLayout.Kind.CITY ? 180 : 100);
+		int reward = city.kind == WorldLayout.Kind.METROPOLIS ? 300 : city.kind == WorldLayout.Kind.CITY ? 180 : 100;
+		player.giveExperiencePoints(city.occupied ? reward : 50);
 		level.playSound(null, post, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 1.0F, 1.0F);
 		for (ServerPlayer other : level.getServer().getPlayerList().getPlayers()) {
-			other.sendSystemMessage(Component.translatable("message.militarymod.city_liberated", city.name, player.getDisplayName())
-				.withStyle(ChatFormatting.GREEN));
+			other.sendSystemMessage(Component.translatable(city.occupied ? "message.militarymod.city_liberated" : "message.militarymod.place_taken",
+				city.name, player.getDisplayName()).withStyle(ChatFormatting.GREEN));
 		}
 		title(player, Component.literal(city.name).withStyle(ChatFormatting.GREEN),
-			Component.translatable("message.militarymod.siege_won").withStyle(ChatFormatting.GREEN));
+			Component.translatable(city.occupied ? "message.militarymod.siege_won" : "message.militarymod.place_won")
+				.withStyle(ChatFormatting.GREEN));
 	}
 
 	/** Deals with whatever of the occupation is loaded: soldiers, tanks, sentry guns and missile sites. */
@@ -275,6 +388,8 @@ public final class CityWatcher {
 		SIEGES.values().forEach(siege -> siege.bar.removeAllPlayers());
 		SIEGES.clear();
 		LAST_CITY.clear();
+		LAST_PLACE.clear();
+		HINTED.clear();
 	}
 
 	// ------------------------------------------------------------------ /arsenal city

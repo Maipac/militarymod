@@ -41,6 +41,20 @@ public class BasePiece extends StructurePiece {
 		this.team = saved == null ? Team.RED : saved;
 	}
 
+	/** The middle of the place, as it was planned. */
+	public BlockPos origin() {
+		return origin;
+	}
+
+	public Direction facing() {
+		return facing;
+	}
+
+	/** The side the world gave it. */
+	public Team team() {
+		return team;
+	}
+
 	@Override
 	protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
 		tag.putLong("Origin", origin.asLong());

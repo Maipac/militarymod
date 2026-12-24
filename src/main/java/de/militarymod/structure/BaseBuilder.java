@@ -107,6 +107,11 @@ public final class BaseBuilder {
 		return list;
 	}
 
+	/** Whoever stands here (the middle of the parade ground, between the flags) and holds it, takes the base. */
+	public static BlockPos commandPost(BlockPos origin, Direction facing) {
+		return CarrierBuilder.local(origin, facing, 0, 0, 44);
+	}
+
 	/** Builds the part of the base that lies in {@code chunkBB}. */
 	public static void build(WorldGenLevel level, BoundingBox chunkBB, BlockPos origin, Direction facing, Team team) {
 		new Site(level, chunkBB, origin, facing, team).build();

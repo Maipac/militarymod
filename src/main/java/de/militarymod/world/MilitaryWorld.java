@@ -66,6 +66,7 @@ public final class MilitaryWorld {
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, MilitaryMod.id("military"), MilitaryChunkGenerator.CODEC);
 		CityWatcher.register();
 		SiteCommand.register();
+		TerritoryMap.init();
 		ServerTickEvents.END_SERVER_TICK.register(CityWatcher::tick);
 		ServerTickEvents.END_SERVER_TICK.register(CivilianSpawner::tick);
 		ServerLifecycleEvents.SERVER_STARTING.register(ExploredArea::starting);
@@ -74,6 +75,7 @@ public final class MilitaryWorld {
 			CityWatcher.clear();
 			CityState.forget();
 			CityPlan.clear();
+			StructurePlaces.clear();
 			de.militarymod.entity.Alarm.clear();
 			de.militarymod.entity.Defence.clear();
 			ExploredArea.stopped();

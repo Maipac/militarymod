@@ -48,6 +48,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -197,6 +198,8 @@ public class SoldierEntity extends PathfinderMob {
 	private static final double FOLLOW_NEAR = 6.0;
 	private static final double FOLLOW_TELEPORT = 48.0;
 	private static final double ASSAULT_ARRIVED = 6.0;
+	/** How far ahead a soldier on a long march plans his way. */
+	private static final double MARCH_STRETCH = 24.0;
 	private static final int HEAL_COOLDOWN = 50;
 	private static final int PATROL_STUCK_TICKS = 60;
 
@@ -726,7 +729,7 @@ public class SoldierEntity extends PathfinderMob {
 		boolean moving = false;
 		if (order == Order.ASSAULT && anchor != null && !onSite && !arrived(anchor)) {
 			// storm ahead, shooting on the move
-			goTo(Vec3.atBottomCenterOf(anchor), role().elite ? 1.35 : 1.25);
+			march(Vec3.atBottomCenterOf(anchor), role().elite ? 1.35 : 1.25);
 			if (role().elite) {
 				SpecialOps.pushThrough(this, level, anchor);
 			}
@@ -841,7 +844,7 @@ public class SoldierEntity extends PathfinderMob {
 				double dx = c.x - this.getX();
 				double dz = c.z - this.getZ();
 				if (dx * dx + dz * dz > Mth.square(spot ? 1.5 : radius * 0.6)) {
-					goTo(c, 1.0);
+					march(c, 1.0);
 					return true;
 				}
 				this.getNavigation().stop();
@@ -859,7 +862,7 @@ public class SoldierEntity extends PathfinderMob {
 				}
 				Vec3 c = Vec3.atBottomCenterOf(anchor);
 				if (Mth.square(c.x - this.getX()) + Mth.square(c.z - this.getZ()) > 6.0) {
-					goTo(c, 1.0);
+					march(c, 1.0);
 					return true;
 				}
 				this.getNavigation().stop();
@@ -898,6 +901,22 @@ public class SoldierEntity extends PathfinderMob {
 			double a = this.random.nextDouble() * Math.PI * 2.0;
 			this.getLookControl().setLookAt(this.getX() + Math.cos(a) * 8, this.getEyeY(), this.getZ() + Math.sin(a) * 8);
 		}
+	}
+
+	/**
+	 * Walks towards a point that may lie much further away than a path can be planned to (vanilla finds none at all
+	 * into a chunk that is not loaded): one stretch after the other.
+	 */
+	private void march(Vec3 p, double speed) {
+		double dx = p.x - this.getX();
+		double dz = p.z - this.getZ();
+		double distance = Math.sqrt(dx * dx + dz * dz);
+		if (distance > MARCH_STRETCH * 1.5) {
+			double x = this.getX() + dx / distance * MARCH_STRETCH;
+			double z = this.getZ() + dz / distance * MARCH_STRETCH;
+			p = new Vec3(x, this.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z)), z);
+		}
+		goTo(p, speed);
 	}
 
 	void goTo(Vec3 p, double speed) {
