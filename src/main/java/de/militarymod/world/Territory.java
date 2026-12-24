@@ -117,6 +117,7 @@ public final class Territory {
 	static void claim(MinecraftServer server, Place place, @Nullable Team team) {
 		CityState.get(server).take(place.id(), team == null ? "" : team.getSerializedName(),
 			new CityState.Entry(place.kind().key(), place.name(), place.x(), place.z()));
+		de.militarymod.economy.Economy.claimed(server, place, team);
 	}
 
 	// ------------------------------------------------------------------ the places of the map

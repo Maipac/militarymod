@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:glass_pane",
+    "R": "minecraft:redstone",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "IGI",
+    "IRI",
+    "PPP"
+  ],
+  "result": {
+    "id": "militarymod:supply_terminal",
+    "count": 1
+  }
+}

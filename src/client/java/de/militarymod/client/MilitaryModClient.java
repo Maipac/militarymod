@@ -220,6 +220,13 @@ public class MilitaryModClient implements ClientModInitializer {
 				context.client().gui.setScreen(new UnitScreen(payload));
 			}
 		});
+		ClientPlayNetworking.registerGlobalReceiver(de.militarymod.network.ShopPayloads.State.TYPE, (payload, context) -> {
+			if (context.client().gui.screen() instanceof ShopScreen screen) {
+				screen.update(payload);
+			} else if (payload.open()) {
+				context.client().gui.setScreen(new ShopScreen(payload));
+			}
+		});
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.OpenConsolePayload.TYPE, (payload, context) ->
 			context.client().gui.setScreen(new CommandCenterScreen(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.RadarDataPayload.TYPE, (payload, context) -> {

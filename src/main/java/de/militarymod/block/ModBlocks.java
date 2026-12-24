@@ -45,6 +45,8 @@ public final class ModBlocks {
 		(block, p) -> new de.militarymod.item.TooltipBlockItem(block, p, "long_radar", 3));
 	public static final Block SATELLITE_TERMINAL = register("satellite_terminal", SatelliteTerminalBlock::new,
 		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(5.0F, 12.0F).sound(SoundType.METAL).lightLevel(s -> 7), Rarity.EPIC);
+	public static final Block SUPPLY_TERMINAL = register("supply_terminal", SupplyTerminalBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(3.0F, 8.0F).sound(SoundType.METAL).lightLevel(s -> 7), Rarity.UNCOMMON);
 	public static final Block CATAPULT = register("catapult", CatapultBlock::new,
 		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5.0F, 12.0F).sound(SoundType.METAL), Rarity.UNCOMMON);
 

@@ -15,6 +15,7 @@
     "militarymod:catapult",
     "militarymod:sam_site",
     "militarymod:cram",
-    "militarymod:landmine"
+    "militarymod:landmine",
+    "militarymod:supply_terminal"
   ]
 }
