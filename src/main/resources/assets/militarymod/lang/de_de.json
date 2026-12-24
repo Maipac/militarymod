@@ -1526,8 +1526,8 @@
   "screen.militarymod.map.yours": "Deins",
   "screen.militarymod.map.enemy": "Feindlich (%s)",
   "screen.militarymod.map.neutral": "Neutral",
-  "screen.militarymod.map.held": "Dir gehören im Kartengebiet:",
-  "screen.militarymod.map.held_count": "%1$s Städte, %2$s Militär, %3$s sonstige",
+  "screen.militarymod.map.held": "Dein Team hält hier:",
+  "screen.militarymod.map.held_count": "Städte %1$s, Militär %2$s, Rest %3$s",
   "screen.militarymod.map.units": "Deine Einheiten",
   "screen.militarymod.map.no_units": "Keine Einheiten (Taste J)",
   "screen.militarymod.map.take": "%s: einnehmen",
@@ -1562,5 +1562,8 @@
   "message.militarymod.place_neutral": "Neutral",
   "message.militarymod.place_needs_soldier": "Um %s zu übernehmen, muss ein eigener Soldat mit dir in der Mitte stehen.",
   "message.militarymod.place_taken": "%2$s hat %1$s eingenommen!",
-  "message.militarymod.place_won": "Eingenommen!"
+  "message.militarymod.place_won": "Eingenommen!",
+  "screen.militarymod.map.taken_count": "davon selbst erobert: %s",
+  "message.militarymod.place_hold": "%s wird eingenommen - halte die Stellung!",
+  "message.militarymod.place_defenders": "%1$s: noch %2$s Feinde am Kommandoposten"
 }

@@ -1526,7 +1526,7 @@
   "screen.militarymod.map.yours": "Yours",
   "screen.militarymod.map.enemy": "Enemy (%s)",
   "screen.militarymod.map.neutral": "Neutral",
-  "screen.militarymod.map.held": "You hold in the map area:",
+  "screen.militarymod.map.held": "Your team holds here:",
   "screen.militarymod.map.held_count": "%1$s cities, %2$s military, %3$s other",
   "screen.militarymod.map.units": "Your units",
   "screen.militarymod.map.no_units": "No units (key J)",
@@ -1562,5 +1562,8 @@
   "message.militarymod.place_neutral": "Neutral",
   "message.militarymod.place_needs_soldier": "To claim %s, one of your own soldiers has to stand with you in the middle.",
   "message.militarymod.place_taken": "%2$s has taken %1$s!",
-  "message.militarymod.place_won": "Taken!"
+  "message.militarymod.place_won": "Taken!",
+  "screen.militarymod.map.taken_count": "taken by you: %s",
+  "message.militarymod.place_hold": "Taking %s - hold your ground!",
+  "message.militarymod.place_defenders": "%1$s: %2$s enemies left at the command post"
 }

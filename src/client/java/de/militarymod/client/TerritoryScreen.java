@@ -505,8 +505,14 @@ public class TerritoryScreen extends Screen {
 			if (chosen) {
 				g.fill(x - 7, y - 7, x + 8, y + 8, 0xFFFFFF40);
 			}
-			symbol(g, kind(p), x, y, color, p.mine());
 			Territory.Kind kind = kind(p);
+			// seen from far away, the many outposts are only dots
+			if (kind == Territory.Kind.OUTPOST && scale < NAMES / 2 && !chosen) {
+				g.fill(x - 2, y - 2, x + 3, y + 3, 0xFF000000);
+				g.fill(x - 1, y - 1, x + 2, y + 2, color);
+				continue;
+			}
+			symbol(g, kind, x, y, color, p.mine());
 			boolean big = kind == Territory.Kind.METROPOLIS || kind == Territory.Kind.CITY || kind == Territory.Kind.BASE;
 			if (chosen || scale >= NAMES || big && scale >= NAMES / 2) {
 				Component name = Component.literal(p.name());
@@ -592,7 +598,9 @@ public class TerritoryScreen extends Screen {
 		long other = state.places().stream().filter(p -> p.mine() && !kind(p).city() && !military(kind(p))).count();
 		line(g, Component.translatable("screen.militarymod.map.held"), y + 14, 0xFF8090A0);
 		line(g, Component.translatable("screen.militarymod.map.held_count", cities, military, other), y + 24, 0xFF90E090);
-		int top = y + 40;
+		long taken = state.places().stream().filter(p -> p.mine() && p.taken()).count();
+		line(g, Component.translatable("screen.militarymod.map.taken_count", taken), y + 34, 0xFF90E090);
+		int top = y + 50;
 		int listTop = unitListTop();
 		MapPayloads.Place place = place();
 		if (place == null) {
