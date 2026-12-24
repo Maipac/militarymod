@@ -130,7 +130,7 @@ public final class TerritoryMap {
 			Territory.Holder holder = Territory.holder(level.getServer(), p);
 			int owner = holder.team() != null ? holder.team().ordinal() : holder.taken() ? MapPayloads.YOU : MapPayloads.NOBODY;
 			places.add(new MapPayloads.Place(p.id(), p.kind().ordinal(), p.name(), p.x(), p.z(), p.area()[0], p.area()[1], p.area()[2],
-				p.area()[3], owner, holder.heldBy(Teams.of(player))));
+				p.area()[3], owner, holder.heldBy(Teams.of(player)), holder.taken()));
 		}
 		List<MapPayloads.Unit> units = Units.markers(player, level).stream()
 			.map(m -> new MapPayloads.Unit(m.id(), m.name(), m.order(), m.alive(), Optional.ofNullable(m.at()),

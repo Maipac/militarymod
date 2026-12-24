@@ -84,6 +84,28 @@ Die Waffen werden über Magazine nachgeladen (Pistole, MP, STANAG, Scharfschütz
 - `/arsenal places` zeigt den nächsten Ort jeder Art, `/arsenal places airport|airbase|harbor|navy|island` die vier nächsten einer Art. Klick auf die Zeile trägt den Teleport-Befehl in den Chat ein.
 - **Schon gespielte Welten:** Die neuen Orte entstehen nur dort, wo noch nie jemand war. Beim ersten Öffnen merkt sich die Mod die erkundeten Gegenden (`militarymod_explored.json` im Weltordner), dort bleibt alles wie bisher: nichts wird abgeschnitten, und Städte bleiben besetzt oder frei wie vorher. Erst in neuen Gegenden ist von jeder Stadtgröße etwa ein Drittel besetzt (früher: alle Kleinstädte, keine Großstadt).
 
+**Herrschaftskarte (Taste M)**
+
+Die Taste **M** (änderbar unter Steuerung) öffnet in der Oberwelt eine Karte der weiten Umgebung (rund 4 600 Blöcke in jede Richtung).
+
+- Sie zeigt Städte, Militärbasen, Luftwaffen- und Marinestützpunkte, Flughäfen, Häfen, Inseln und Außenposten **in der Farbe des Teams, dem sie gehören**. Was deinem Team gehört, hat einen weißen Rahmen, neutrale Orte sind grau. Links zählt die Liste, was dein Team in diesem Gebiet hält und wie viel davon selbst erobert ist.
+- Deine **Einheiten** (Taste J) stehen mit Standort, Stützpunkt (Fähnchen) und Ziel (gepunktete Linie) auf der Karte. Ort anklicken und Einheit wählen: *einnehmen* bzw. *verteidigen* schickt sie hin, *Hier stationieren* macht einen eigenen Ort zu ihrem Stützpunkt.
+- Ziehen verschiebt die Karte, das Mausrad zoomt, ein Klick zeigt Art, Besitzer, Entfernung und Koordinaten.
+- Außerhalb der Militärwelt gibt es kein Geländebild und keine Städte, nur Außenposten und Militärbasen.
+
+**Orte einnehmen**
+- **Basen, Stützpunkte und Außenposten** (fremde): Die Besatzung (Soldaten und Panzer) rund um den Kommandoposten ausschalten und dort etwa 10 Sekunden bleiben. Bei Militärbasen ist das der Exerzierplatz. Danach gehören Ort, Fußsoldaten, Fahrzeuge, Geschütze, Minen und Fahnen deinem Team.
+- **Neutrale Orte** (freie Städte, Flughäfen, Häfen, Inseln): Es muss zusätzlich ein eigener Soldat am Kommandoposten stehen.
+- **Besetzte Städte** befreist du wie bisher.
+- Deine Einheiten können einen Ort auch allein einnehmen (Auftrag *einnehmen*). Fußsoldaten marschieren dafür auch weite Strecken, mit Fahrzeugen geht es viel schneller.
+- Was du hältst, holt sich die Gegenseite (noch) nicht zurück.
+
+**Steuern, Nachschub-Terminal und Beute**
+- Jeder **selbst eingenommene** Ort zahlt deinem Team einmal pro Minecraft-Tag (20 Minuten) Credits: Großstadt 400, Stadt 200, Kleinstadt 100, Militärbasis, Luftwaffen- und Marinestützpunkt 300, Festung, Flughafen und Hafen 250, Insel 150, Außenposten 100. Spieler ohne Team nutzen das Standardteam der Militärwelt.
+- Bei jeder neuen Einnahme stellt sich am Kommandoposten ein **Nachschub-Terminal** auf. Du kannst es auch selbst bauen (4 Eisenbarren, 1 Glasscheibe, 1 Redstone, 3 Bretter). Rechtsklick öffnet den Laden: Munition, Bomben, Material, Waffen, Soldaten, Fahrzeuge, Luftwaffe, Marine, Stellungen und Strategisches, einzeln oder fünffach. Im Kreativmodus ist alles gratis.
+- **Beute:** Besiegte feindliche Soldaten, Panzer und Fahrzeuge lassen Munition fallen und bringen Credits (Soldaten 10 bis 30, Fahrzeuge 75, Panzer 150).
+- `/arsenal money` zeigt Guthaben und Einnahmen, `/arsenal money add <Credits>` (nur mit Spielleiter-Rechten) ändert das Guthaben.
+
 **Feindliche Außenposten**
 - Liegen als Struktur an Land (Ebenen, Wälder, Taiga, Savanne, Wüste, Hügel), nur auf trockenem, ziemlich ebenem Gelände, selten und nie in der Nähe von Dörfern.
 - Jeder Außenposten gehört einem zufälligen Team, dessen Farbe an Fahne und Torpfeilern zu sehen ist: Mauerring mit Zinnen und Tor, Wachturm, Geschützturm-Nest, Hütte mit Vorratskiste, Lagerfeuer, Munitionslager und rundherum ein Minenfeld. Die Gasse vor dem Tor ist frei von Minen.

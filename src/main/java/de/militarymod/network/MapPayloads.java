@@ -33,7 +33,8 @@ public final class MapPayloads {
 	public static final byte LAND = 4;
 
 	/** A place: {@code kind} is the ordinal of the territory kind, x0..z1 its ground. */
-	public record Place(String id, int kind, String name, int x, int z, int x0, int z0, int x1, int z1, int owner, boolean mine) {
+	public record Place(String id, int kind, String name, int x, int z, int x0, int z0, int x1, int z1, int owner, boolean mine,
+			boolean taken) {
 		static final StreamCodec<RegistryFriendlyByteBuf, Place> CODEC = StreamCodec.of((buf, p) -> {
 			buf.writeUtf(p.id);
 			buf.writeVarInt(p.kind);
@@ -46,8 +47,9 @@ public final class MapPayloads {
 			buf.writeInt(p.z1);
 			buf.writeVarInt(p.owner + 1);
 			buf.writeBoolean(p.mine);
+			buf.writeBoolean(p.taken);
 		}, buf -> new Place(buf.readUtf(), buf.readVarInt(), buf.readUtf(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(),
-			buf.readInt(), buf.readInt(), buf.readVarInt() - 1, buf.readBoolean()));
+			buf.readInt(), buf.readInt(), buf.readVarInt() - 1, buf.readBoolean(), buf.readBoolean()));
 	}
 
 	/** A stretch of highway. */

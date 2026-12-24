@@ -197,7 +197,8 @@ public final class Territory {
 		int[] area = {box.minX(), box.minZ(), box.maxX(), box.maxZ()};
 		if (piece instanceof OutpostPiece outpost) {
 			BlockPos origin = outpost.origin();
-			String name = POST_NAMES[(int) Math.floorMod(mixed, (long) POST_NAMES.length)];
+			// a number too, since there are far more outposts than names
+			String name = POST_NAMES[(int) Math.floorMod(mixed, (long) POST_NAMES.length)] + "-" + (1 + Math.floorMod(mixed >>> 8, 99L));
 			return new Place(id, Kind.OUTPOST, name, origin.getX(), origin.getZ(), area, outpost.team(), origin);
 		}
 		if (piece instanceof BasePiece base) {

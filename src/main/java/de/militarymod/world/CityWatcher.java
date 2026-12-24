@@ -119,7 +119,7 @@ public final class CityWatcher {
 		CityState state = CityState.get(level.getServer());
 		boolean freed = CityState.isLiberated(city.id());
 		if (!city.id().equals(LAST_CITY.put(player.getUUID(), city.id()))) {
-			greet(player, city, freed);
+			greet(player, city, freed, Territory.holder(level.getServer(), Territory.of(city)));
 		}
 		if (freed) {
 			if (city.occupied && level.getGameTime() % 100 < INTERVAL) {
@@ -144,12 +144,14 @@ public final class CityWatcher {
 		player.connection.send(new ClientboundSetTitleTextPacket(title));
 	}
 
-	private static void greet(ServerPlayer player, WorldLayout.City city, boolean freed) {
+	private static void greet(ServerPlayer player, WorldLayout.City city, boolean freed, Territory.Holder holder) {
 		boolean enemy = city.occupied && !freed && Teams.of(player) != CityBuilder.ENEMY;
 		MutableComponent name = Component.literal(city.name).withStyle(enemy ? ChatFormatting.RED : ChatFormatting.WHITE);
 		Component subtitle = enemy
 			? Component.translatable("message.militarymod.city_occupied", kind(city)).withStyle(ChatFormatting.RED)
 			: city.occupied && freed ? Component.translatable("message.militarymod.city_freed", kind(city)).withStyle(ChatFormatting.GREEN)
+			: holder.taken() && holder.heldBy(Teams.of(player))
+				? Component.translatable("message.militarymod.place_yours").withStyle(ChatFormatting.GREEN)
 			: kind(city).copy().withStyle(ChatFormatting.GRAY);
 		title(player, name, subtitle);
 	}
@@ -178,7 +180,8 @@ public final class CityWatcher {
 		if (holder.team() == null && !ownSoldiers(level, place, player)) {
 			return;
 		}
-		press(level, place.id(), Component.literal(city.name), place.post(), holder.team(), player, () -> liberate(level, city, player));
+		press(level, place.id(), Component.literal(city.name), place.post(), holder.team(), player, city.occupied && !holder.taken(),
+			() -> liberate(level, city, player));
 	}
 
 	/** The player stands at the command post, or their special forces hold it for them while they are near. */
@@ -226,9 +229,10 @@ public final class CityWatcher {
 			return;
 		}
 		if (city != null) {
-			press(level, place.id(), Component.literal(city.name), place.post(), holder.team(), owner, () -> liberate(level, city, owner));
+			press(level, place.id(), Component.literal(city.name), place.post(), holder.team(), owner, city.occupied && !holder.taken(),
+				() -> liberate(level, city, owner));
 		} else {
-			press(level, place.id(), title(place), place.post(), holder.team(), owner, () -> takeOver(level, place, holder, owner));
+			press(level, place.id(), title(place), place.post(), holder.team(), owner, false, () -> takeOver(level, place, holder, owner));
 		}
 	}
 
@@ -267,7 +271,7 @@ public final class CityWatcher {
 		if (holder.team() == null && !ownSoldiers(level, place, player)) {
 			return;
 		}
-		press(level, place.id(), title(place), place.post(), holder.team(), player, () -> takeOver(level, place, holder, player));
+		press(level, place.id(), title(place), place.post(), holder.team(), player, false, () -> takeOver(level, place, holder, player));
 	}
 
 	/** "Militärbasis Adler"; special places of the coast and the airfields already carry their kind in the name. */
@@ -296,7 +300,7 @@ public final class CityWatcher {
 
 	/** One step of the fight for a command post: once the defenders are gone, holding it wins the place. */
 	private static void press(ServerLevel level, String id, Component name, BlockPos post, @Nullable Team foe, ServerPlayer player,
-		Runnable won) {
+		boolean freeing, Runnable won) {
 		Siege siege = SIEGES.computeIfAbsent(id, k -> new Siege(name));
 		siege.bar.addPlayer(player);
 		if (siege.attacked) {
@@ -305,10 +309,11 @@ public final class CityWatcher {
 		siege.attacked = true;
 		int defenders = foe == null ? 0 : defenders(level, post, foe);
 		if (defenders > 0) {
-			siege.bar.setName(Component.translatable("message.militarymod.siege_defenders", name, defenders));
+			siege.bar.setName(Component.translatable(freeing ? "message.militarymod.siege_defenders" : "message.militarymod.place_defenders",
+				name, defenders));
 		} else {
 			siege.progress++;
-			siege.bar.setName(Component.translatable("message.militarymod.siege_hold", name));
+			siege.bar.setName(Component.translatable(freeing ? "message.militarymod.siege_hold" : "message.militarymod.place_hold", name));
 		}
 		siege.bar.setProgress(Math.min(1.0F, siege.progress / (float) HOLD));
 		if (siege.progress >= HOLD) {
