@@ -100,6 +100,12 @@ Die Taste **M** (änderbar unter Steuerung) öffnet in der Oberwelt eine Karte d
 - Deine Einheiten können einen Ort auch allein einnehmen (Auftrag *einnehmen*). Fußsoldaten marschieren dafür auch weite Strecken, mit Fahrzeugen geht es viel schneller.
 - Was du hältst, holt sich die Gegenseite (noch) nicht zurück.
 
+**Steuern, Nachschub-Terminal und Beute**
+- Jeder **selbst eingenommene** Ort zahlt deinem Team einmal pro Minecraft-Tag (20 Minuten) Credits: Großstadt 400, Stadt 200, Kleinstadt 100, Militärbasis, Luftwaffen- und Marinestützpunkt 300, Festung, Flughafen und Hafen 250, Insel 150, Außenposten 100. Spieler ohne Team nutzen das Standardteam der Militärwelt.
+- Bei jeder neuen Einnahme stellt sich am Kommandoposten ein **Nachschub-Terminal** auf. Du kannst es auch selbst bauen (4 Eisenbarren, 1 Glasscheibe, 1 Redstone, 3 Bretter). Rechtsklick öffnet den Laden: Munition, Bomben, Material, Waffen, Soldaten, Fahrzeuge, Luftwaffe, Marine, Stellungen und Strategisches, einzeln oder fünffach. Im Kreativmodus ist alles gratis.
+- **Beute:** Besiegte feindliche Soldaten, Panzer und Fahrzeuge lassen Munition fallen und bringen Credits (Soldaten 10 bis 30, Fahrzeuge 75, Panzer 150).
+- `/arsenal money` zeigt Guthaben und Einnahmen, `/arsenal money add <Credits>` (nur mit Spielleiter-Rechten) ändert das Guthaben.
+
 **Feindliche Außenposten**
 - Liegen als Struktur an Land (Ebenen, Wälder, Taiga, Savanne, Wüste, Hügel), nur auf trockenem, ziemlich ebenem Gelände, selten und nie in der Nähe von Dörfern.
 - Jeder Außenposten gehört einem zufälligen Team, dessen Farbe an Fahne und Torpfeilern zu sehen ist: Mauerring mit Zinnen und Tor, Wachturm, Geschützturm-Nest, Hütte mit Vorratskiste, Lagerfeuer, Munitionslager und rundherum ein Minenfeld. Die Gasse vor dem Tor ist frei von Minen.

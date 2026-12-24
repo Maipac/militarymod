@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "militarymod:block/supply_terminal_top",
+    "side": "militarymod:block/supply_terminal_side",
+    "bottom": "militarymod:block/supply_terminal_bottom"
+  }
+}

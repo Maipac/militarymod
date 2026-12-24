@@ -365,7 +365,7 @@ public class SoldierEntity extends PathfinderMob {
 		return patrol;
 	}
 
-	/** Makes the soldier a member of a roaming patrol: it vanishes when no player is near, and drops ammunition when a player kills it. */
+	/** Makes the soldier a member of a roaming patrol: it vanishes when no player is near. */
 	public void setPatrol(long squad) {
 		this.patrol = true;
 		this.squad = squad;
@@ -1090,15 +1090,6 @@ public class SoldierEntity extends PathfinderMob {
 	@Override
 	protected void dropEquipment(ServerLevel level) {
 		// soldiers keep their rifles
-	}
-
-	@Override
-	protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer) {
-		super.dropCustomDeathLoot(level, source, killedByPlayer);
-		if (patrol && killedByPlayer) {
-			// the spoils of a patrol: a few rifle rounds
-			this.spawnAtLocation(level, new ItemStack(ModItems.BULLET_556, 3 + this.random.nextInt(6)));
-		}
 	}
 
 	@Override

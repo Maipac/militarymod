@@ -637,6 +637,9 @@ public class TerritoryScreen extends Screen {
 		lines.add(Component.literal(p.name()).withStyle(ChatFormatting.BOLD));
 		lines.add(kindName(kind(p)));
 		lines.add(ownerName(p));
+		if (!p.mine()) {
+			lines.add(Component.translatable("screen.militarymod.map.tax", de.militarymod.economy.Economy.tax(kind(p))).withStyle(ChatFormatting.GOLD));
+		}
 		Player player = Minecraft.getInstance().player;
 		if (player != null) {
 			int dx = p.x() - player.getBlockX();
