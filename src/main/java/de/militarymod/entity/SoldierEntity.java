@@ -3,6 +3,7 @@ package de.militarymod.entity;
 import de.militarymod.Hits;
 import de.militarymod.ModDamageTypes;
 import de.militarymod.item.ModItems;
+import de.militarymod.repair.Repairs;
 import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
 import de.militarymod.unit.Units;
@@ -1128,6 +1129,7 @@ public class SoldierEntity extends PathfinderMob {
 				target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 30, 1), this); // pinned down
 			}
 		}
+		Repairs.fighting(level, from.x, from.z);
 		this.swingForAttack(InteractionHand.MAIN_HAND);
 		if (role == Role.COMMANDO) {
 			// the suppressor: a dull cough and hardly any flash

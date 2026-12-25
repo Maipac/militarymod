@@ -107,6 +107,13 @@ Die Taste **M** (änderbar unter Steuerung) öffnet in der Oberwelt eine Karte d
 - **Beute:** Besiegte feindliche Soldaten, Panzer und Fahrzeuge lassen Munition fallen und bringen Credits (Soldaten 10 bis 30, Fahrzeuge 75, Panzer 150).
 - `/arsenal money` zeigt Guthaben und Einnahmen, `/arsenal money add <Credits>` (nur mit Spielleiter-Rechten) ändert das Guthaben.
 
+**Wiederaufbau**
+- Städte, Basen, Außenposten, Häfen, Flughäfen, Inseln, die Träger der Weltgenerierung und die Autobahnen der Militärwelt **bauen sich wieder auf**. Wurde dort zwei Minuten lang nicht gekämpft (in etwa 40 Blöcken Umkreis), wachsen die zerstörten Blöcke von unten nach oben nach, auch nach einem Atombombenkrater. Brände aus dem Kampf werden dabei gelöscht.
+- Zurück kommt nur, was **im Kampf** kaputtging (Explosionen, Feuer, Waffen der Mod). Was du selbst abbaust, bleibt weg, und wo du selbst etwas hinbaust, gehört der Platz dir. Freies Land außerhalb der Orte bleibt, wie es ist.
+- Geschütze und Minen eines eingenommenen Orts gehören nach dem Wiederaufbau dem neuen Besitzer. Kisten kommen leer zurück (ihr Inhalt fällt beim Zerstören heraus), und was wiederaufgebaut wird, lässt keine Blöcke als Items fallen. Soldaten und Fahrzeuge kommen nicht zurück.
+- Schäden, die schon vor diesem Update da waren, bleiben.
+- Spielregeln: `militarymod:repair_places` (aus: nichts wird repariert), `militarymod:repair_delay_seconds` (Ruhezeit, Standard 120). `/arsenal repair` (Spielleiter) baut sofort alles Geladene wieder auf.
+
 **Feindliche Außenposten**
 - Liegen als Struktur an Land (Ebenen, Wälder, Taiga, Savanne, Wüste, Hügel), nur auf trockenem, ziemlich ebenem Gelände, selten und nie in der Nähe von Dörfern.
 - Jeder Außenposten gehört einem zufälligen Team, dessen Farbe an Fahne und Torpfeilern zu sehen ist: Mauerring mit Zinnen und Tor, Wachturm, Geschützturm-Nest, Hütte mit Vorratskiste, Lagerfeuer, Munitionslager und rundherum ein Minenfeld. Die Gasse vor dem Tor ist frei von Minen.

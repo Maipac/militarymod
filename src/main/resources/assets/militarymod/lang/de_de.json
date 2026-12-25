@@ -1592,5 +1592,10 @@
   "message.militarymod.money": "Guthaben: %s Credits. Steuern: +%s pro Tag (Orte: %s), nächste in %s Min.",
   "screen.militarymod.map.tax": "Bringt %s Cr pro Tag",
   "gamerule.militarymod.units_fell_trees": "Fahrzeuge der Einheiten fahren Bäume um",
-  "gamerule.militarymod.units_fell_trees.description": "Ob Fahrzeuge mit einem Soldaten am Steuer Bäume umfahren, die im Weg stehen (nur natürlich gewachsene, braucht auch Mob-Griefing). Aus: Sie versuchen, außen herum zu fahren."
+  "gamerule.militarymod.units_fell_trees.description": "Ob Fahrzeuge mit einem Soldaten am Steuer Bäume umfahren, die im Weg stehen (nur natürlich gewachsene, braucht auch Mob-Griefing). Aus: Sie versuchen, außen herum zu fahren.",
+  "gamerule.militarymod.repair_places": "Städte und Basen bauen sich wieder auf",
+  "gamerule.militarymod.repair_places.description": "Ob Städte, Basen, Außenposten und die anderen Orte der Mod Kampfschäden wieder reparieren. Was du selbst abbaust oder dort hinbaust, bleibt unangetastet.",
+  "gamerule.militarymod.repair_delay_seconds": "Ruhezeit vor dem Wiederaufbau (Sekunden)",
+  "gamerule.militarymod.repair_delay_seconds.description": "So lange darf in der Nähe nicht gekämpft werden, bevor der Wiederaufbau beginnt.",
+  "message.militarymod.repaired": "%s Blöcke wieder aufgebaut, %s warten noch (nicht geladen oder jemand steht im Weg)."
 }

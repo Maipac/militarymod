@@ -15,6 +15,7 @@ import de.militarymod.structure.ModStructures;
 import de.militarymod.structure.OutpostPiece;
 import de.militarymod.team.Team;
 import de.militarymod.team.TeamTower;
+import de.militarymod.team.Teams;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -347,6 +348,67 @@ public final class Territory {
 				level.setBlock(pos, Blocks.CONCRETE.pick(dye(to)).defaultBlockState(), Block.UPDATE_CLIENTS);
 			} else if (state.is(banner)) {
 				level.setBlock(pos, Blocks.BANNER.pick(dye(to)).withPropertiesOf(state), Block.UPDATE_CLIENTS);
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------ rebuilding after a fight
+
+	/**
+	 * What to put back where {@code original} was destroyed: as the place looks today, for whoever holds it now. Mines and
+	 * colours of a place that has changed hands since are the new owner's. Null: leave the spot empty.
+	 */
+	public static @Nullable BlockState rebuilt(ServerLevel level, BlockPos pos, BlockState original) {
+		Place place = at(level, pos);
+		if (place == null || place.side() == null) {
+			return original;
+		}
+		Holder holder = holder(level.getServer(), place);
+		Team from = place.side();
+		Team to = holder.team();
+		if (!holder.taken() || to == from) {
+			return original;
+		}
+		if (original.is(ModBlocks.LANDMINE) && original.getValue(LandmineBlock.TEAM).team() == from) {
+			return to == null ? null : original.setValue(LandmineBlock.TEAM, LandmineBlock.Marking.of(to));
+		}
+		BlockPos post = place.post();
+		if (place.kind().city()) {
+			for (BlockPos cloth : CityBuilder.flagCloth(post)) {
+				if (cloth.equals(pos) && original == CityBuilder.flag(from)) {
+					return CityBuilder.flag(to);
+				}
+			}
+		} else if (Math.abs(pos.getX() - post.getX()) <= 30 && Math.abs(pos.getZ() - post.getZ()) <= 30
+			&& pos.getY() - post.getY() >= -2 && pos.getY() - post.getY() <= 14) {
+			if (original.is(Blocks.CONCRETE.pick(dye(from)))) {
+				return Blocks.CONCRETE.pick(dye(to)).defaultBlockState();
+			}
+			if (original.is(Blocks.BANNER.pick(dye(from)))) {
+				return Blocks.BANNER.pick(dye(to)).withPropertiesOf(original);
+			}
+		}
+		return original;
+	}
+
+	/** A rebuilt gun or radar of a place that has changed hands goes to the new owner, like the ones left standing. */
+	public static void handBack(ServerLevel level, BlockEntity be) {
+		if (!(be instanceof TeamTower tower) || tower.owner() != null) {
+			return;
+		}
+		Place place = at(level, be.getBlockPos());
+		if (place == null || place.side() == null || tower.team() != place.side()) {
+			return;
+		}
+		Holder holder = holder(level.getServer(), place);
+		if (!holder.taken() || holder.team() == place.side()) {
+			return;
+		}
+		for (ServerPlayer player : level.players()) {
+			if (Teams.of(player) == holder.team()) {
+				tower.setTeam(holder.team());
+				own(be, player);
+				return;
 			}
 		}
 	}

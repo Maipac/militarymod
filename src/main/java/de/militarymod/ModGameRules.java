@@ -39,6 +39,17 @@ public final class ModGameRules {
 		.category(GameRuleCategory.MOBS)
 		.buildAndRegister(MilitaryMod.id("units_fell_trees"));
 
+	/** Whether cities, bases and the other places rebuild what battle destroys there. */
+	public static final GameRule<Boolean> REPAIR_PLACES = GameRuleBuilder.forBoolean(true)
+		.category(GameRuleCategory.MISC)
+		.buildAndRegister(MilitaryMod.id("repair_places"));
+
+	/** How long it has to be quiet before the rebuilding starts, in seconds. */
+	public static final GameRule<Integer> REPAIR_DELAY = GameRuleBuilder.forInteger(120)
+		.range(0, 3600)
+		.category(GameRuleCategory.MISC)
+		.buildAndRegister(MilitaryMod.id("repair_delay_seconds"));
+
 	private ModGameRules() {}
 
 	public static void init() {}

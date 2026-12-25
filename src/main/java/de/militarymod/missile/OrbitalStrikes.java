@@ -4,6 +4,7 @@ import de.militarymod.ModDamageTypes;
 import de.militarymod.ModGameRules;
 import de.militarymod.entity.OrbitalBeamEntity;
 import de.militarymod.item.TargetMemoryItem;
+import de.militarymod.repair.Damage;
 import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
 import java.util.ArrayList;
@@ -309,7 +310,7 @@ public final class OrbitalStrikes {
 			burnEntities(server, level, st, ground, cx, cz);
 		}
 		if (st.breakBlocks) {
-			bore(level, st, ground, k);
+			Damage.run(() -> bore(level, st, ground, k));
 		}
 	}
 

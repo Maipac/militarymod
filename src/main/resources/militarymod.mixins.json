@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "de.militarymod.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"mixins": ["PlayerScopingMixin", "PlayerRidingMixin"],
+	"mixins": ["PlayerScopingMixin", "PlayerRidingMixin", "LevelChunkMixin", "ServerExplosionMixin", "DamagingBlockTickMixin", "BlockItemMixin", "BlockMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

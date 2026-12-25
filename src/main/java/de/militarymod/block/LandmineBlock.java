@@ -1,6 +1,7 @@
 package de.militarymod.block;
 
 import de.militarymod.Hits;
+import de.militarymod.repair.Damage;
 import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
 import java.util.List;
@@ -203,7 +204,7 @@ public class LandmineBlock extends Block {
 		if (!level.getBlockState(pos).is(ModBlocks.LANDMINE)) {
 			return;
 		}
-		level.removeBlock(pos, false);
+		Damage.run(() -> level.removeBlock(pos, false));
 		Vec3 c = Vec3.atBottomCenterOf(pos).add(0, 0.2, 0);
 		DamageSource source = level.damageSources().explosion(null, null);
 		if (victim != null && victim.isAlive()) {

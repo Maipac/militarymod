@@ -1,6 +1,7 @@
 package de.militarymod.entity;
 
 import de.militarymod.ModGameRules;
+import de.militarymod.repair.Damage;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -405,20 +406,23 @@ final class GroundDriver {
 		}
 		Vec3 forward = Vec3.directionFromRotation(0.0F, vehicle.getYRot());
 		AABB box = vehicle.getBoundingBox().expandTowards(forward.scale(1.5)).inflate(0.4, 0.0, 0.4);
-		for (BlockPos pos : BlockPos.betweenClosed(Mth.floor(box.minX), Mth.floor(vehicle.getY() + 0.01), Mth.floor(box.minZ),
-				Mth.floor(box.maxX), Mth.floor(box.maxY + 1.0), Mth.floor(box.maxZ))) {
-			BlockState state = level.getBlockState(pos);
-			if (wildLeaves(state)) {
-				level.destroyBlock(pos, false, vehicle);
-			} else if (trunk(level, pos, state)) {
-				BlockPos.MutableBlockPos log = pos.mutable();
-				while (level.getBlockState(log.move(Direction.DOWN)).is(BlockTags.LOGS)) {
-				}
-				for (int i = 0; i < 32 && level.getBlockState(log.move(Direction.UP)).is(BlockTags.LOGS); i++) {
-					level.destroyBlock(log, false, vehicle);
+		// trees that stood in a place grow back like the rest of it
+		Damage.run(() -> {
+			for (BlockPos pos : BlockPos.betweenClosed(Mth.floor(box.minX), Mth.floor(vehicle.getY() + 0.01), Mth.floor(box.minZ),
+					Mth.floor(box.maxX), Mth.floor(box.maxY + 1.0), Mth.floor(box.maxZ))) {
+				BlockState state = level.getBlockState(pos);
+				if (wildLeaves(state)) {
+					level.destroyBlock(pos, false, vehicle);
+				} else if (trunk(level, pos, state)) {
+					BlockPos.MutableBlockPos log = pos.mutable();
+					while (level.getBlockState(log.move(Direction.DOWN)).is(BlockTags.LOGS)) {
+					}
+					for (int i = 0; i < 32 && level.getBlockState(log.move(Direction.UP)).is(BlockTags.LOGS); i++) {
+						level.destroyBlock(log, false, vehicle);
+					}
 				}
 			}
-		}
+		});
 	}
 
 	// ------------------------------------------------------------------ finding a way
