@@ -27,27 +27,25 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** Drivable main battle tank. W/S drive, A/D turn the hull, the turret follows the driver's view. */
-public class TankEntity extends Mob implements Crewed {
+public class TankEntity extends Mob implements Crewed, CrewCannon {
 	public static final int FIRE_COOLDOWN = 60;
 	private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_COOLDOWN =
 		net.minecraft.network.syncher.SynchedEntityData.defineId(TankEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
 	/** Tanks of world-generated bases fight for a team while nobody sits in them: range, reload and shell speed. */
 	public static final double GARRISON_RANGE = 56.0;
 	private static final double GARRISON_MIN_RANGE = 10.0;
-	/** A soldier gunner also takes closer shots: just outside the blast of his own shell. */
-	private static final double CREW_MIN_RANGE = 7.0;
 	/** Ticks without a shot at the foe the crew fights, after which the driver moves to get one. */
 	private static final int BLIND_AFTER = 30;
+	/** A soldier gunner fires nowhere nearer than this to own players and vehicles. */
+	private static final double BLAST = 6.0;
 	private static final int GARRISON_RELOAD = 100;
 	private static final double SHELL_SPEED = 4.0;
 	private static final EntityDataAccessor<Boolean> DATA_AI = SynchedEntityData.defineId(TankEntity.class, EntityDataSerializers.BOOLEAN);
@@ -280,8 +278,8 @@ public class TankEntity extends Mob implements Crewed {
 		}
 	}
 
-	/** Whether a soldier crew has been fighting a foe for a while that the cannon cannot get at from here. */
-	boolean gunBlind() {
+	@Override
+	public boolean gunBlind() {
 		return blindTicks > BLIND_AFTER;
 	}
 
@@ -290,7 +288,10 @@ public class TankEntity extends Mob implements Crewed {
 		Vec3 pivot = this.position().add(0, 1.55, 0);
 		if (--aiTimer <= 0) {
 			aiTimer = 8 + this.random.nextInt(5);
-			LivingEntity found = findFoe(level, pivot, team, crewed);
+			SoldierEntity gunner = npcDriver();
+			LivingEntity found = crewed && gunner != null
+				? CrewGunnery.target(level, this, gunner, pivot, GARRISON_RANGE, BLAST, aim -> true)
+				: findFoe(level, pivot, team);
 			aiTargetId = found == null ? -1 : found.getId();
 		}
 		Entity t = aiTargetId >= 0 ? level.getEntity(aiTargetId) : null;
@@ -298,7 +299,7 @@ public class TankEntity extends Mob implements Crewed {
 			aiTargetId = -1;
 			return;
 		}
-		Vec3 point = crewed ? visiblePoint(level, pivot, target) : aimPoint(target);
+		Vec3 point = crewed ? CrewGunnery.visiblePoint(level, this, pivot, target) : CrewGunnery.bodyPoint(target);
 		if (point == null) {
 			aiTargetId = -1;
 			return;
@@ -319,48 +320,14 @@ public class TankEntity extends Mob implements Crewed {
 		}
 	}
 
-	private static Vec3 aimPoint(LivingEntity e) {
-		return e.position().add(0, e.getBbHeight() * 0.6, 0);
-	}
-
-	private boolean clearShot(ServerLevel level, Vec3 pivot, Vec3 point) {
-		return level.clip(new ClipContext(pivot, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS
-			&& !SmokeScreens.obscures(level, pivot, point);
-	}
-
-	/** Where a soldier gunner can hit {@code e}: the body, or else the head that shows over a wall; null if neither. */
-	private @Nullable Vec3 visiblePoint(ServerLevel level, Vec3 pivot, LivingEntity e) {
-		Vec3 body = aimPoint(e);
-		if (clearShot(level, pivot, body)) {
-			return body;
-		}
-		Vec3 head = e.position().add(0, e.getBbHeight() * 0.95, 0);
-		return clearShot(level, pivot, head) ? head : null;
-	}
-
-	private @Nullable LivingEntity findFoe(ServerLevel level, Vec3 pivot, Team team, boolean crewed) {
+	/** Whom a tank that nobody sits in shells: any foe of its team, monsters too. */
+	private @Nullable LivingEntity findFoe(ServerLevel level, Vec3 pivot, Team team) {
 		AABB box = this.getBoundingBox().inflate(GARRISON_RANGE, 16.0, GARRISON_RANGE);
-		return level.getEntitiesOfClass(LivingEntity.class, box,
-				e -> e != this && isFoe(level, pivot, team, e, crewed) && (!crewed || safeToShell(level, team, e))).stream()
+		return level.getEntitiesOfClass(LivingEntity.class, box, e -> e != this && isFoe(level, pivot, team, e)).stream()
 			.min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
 	}
 
-	/**
-	 * A soldier gunner leaves monsters to the rifles and does not shell anything next to players or vehicles of his own
-	 * side. Own soldiers do not count: nothing of their own side hurts them.
-	 */
-	private boolean safeToShell(ServerLevel level, Team team, LivingEntity target) {
-		if (Teams.of(target) == null) {
-			return false;
-		}
-		SoldierEntity driver = npcDriver();
-		return level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(6.0),
-			e -> e != target && e != this && e.getVehicle() != this && !(e instanceof SoldierEntity)
-				&& !(e instanceof Player c && (c.isCreative() || c.isSpectator()))
-				&& (Teams.isFriend(team, e) || driver != null && e instanceof Player p && p.getUUID().equals(driver.owner()))).isEmpty();
-	}
-
-	private boolean isFoe(ServerLevel level, Vec3 pivot, Team team, LivingEntity e, boolean crewed) {
+	private boolean isFoe(ServerLevel level, Vec3 pivot, Team team, LivingEntity e) {
 		if (!e.isAlive() || e.isInvisible() || e.isSpectator() || e.getVehicle() == this) {
 			return false;
 		}
@@ -369,10 +336,10 @@ public class TankEntity extends Mob implements Crewed {
 			return false;
 		}
 		double d = e.distanceToSqr(pivot);
-		if (d > Mth.square(GARRISON_RANGE) || d < Mth.square(crewed ? CREW_MIN_RANGE : GARRISON_MIN_RANGE)) {
+		if (d > Mth.square(GARRISON_RANGE) || d < Mth.square(GARRISON_MIN_RANGE)) {
 			return false;
 		}
-		return crewed ? visiblePoint(level, pivot, e) != null : clearShot(level, pivot, aimPoint(e));
+		return CrewGunnery.clearShot(level, this, pivot, CrewGunnery.bodyPoint(e));
 	}
 
 	@Override
@@ -428,7 +395,8 @@ public class TankEntity extends Mob implements Crewed {
 			if (gun != null) {
 				gunTick(server, gun, driver != null);
 			}
-			boolean blind = driver != null && aiTargetId < 0 && driver.aiming() && driver.getTarget() != null;
+			// monsters do not count: the cannon leaves them to the rifles anyway
+			boolean blind = driver != null && aiTargetId < 0 && driver.aiming() && Teams.of(driver.getTarget()) != null;
 			blindTicks = blind ? blindTicks + 1 : 0;
 		}
 		if (!this.level().isClientSide()) {

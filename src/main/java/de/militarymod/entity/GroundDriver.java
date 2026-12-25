@@ -171,7 +171,7 @@ final class GroundDriver {
 	}
 
 	private static boolean gunBlind(Mob vehicle) {
-		return vehicle instanceof TankEntity tank && tank.gunBlind();
+		return vehicle instanceof CrewCannon cannon && cannon.gunBlind();
 	}
 
 	/** Troops riding along (everybody but the driver and the gunner) get out and take up posts around the vehicle. */
@@ -456,7 +456,7 @@ final class GroundDriver {
 		return new Vec3(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 	}
 
-	/** Stands still and turns towards the foe a rider has in his sights. */
+	/** Stands still and turns towards the foe. */
 	private void halt(Mob vehicle, float turnRate) {
 		if (driving) {
 			driving = false;
@@ -473,7 +473,11 @@ final class GroundDriver {
 		}
 	}
 
+	/** Whom the vehicle stops and turns for: the target of a gun fixed in the hull, else the foe a rider has in his sights. */
 	private static @Nullable LivingEntity foe(Mob vehicle) {
+		if (vehicle instanceof CrewCannon cannon && cannon.hullTarget() != null) {
+			return cannon.hullTarget();
+		}
 		for (Entity rider : vehicle.getPassengers()) {
 			if (rider instanceof SoldierEntity soldier && soldier.aiming() && soldier.getTarget() != null && soldier.getTarget().isAlive()) {
 				return soldier.getTarget();

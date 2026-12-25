@@ -29,7 +29,7 @@ import org.jspecify.annotations.Nullable;
  * very hard-hitting, hardly any crater) and has strong front armour, but its flanks and rear are weak. The second seat
  * is the loader: with a loader on board the gun reloads almost twice as fast. Right click throws a smoke screen.
  */
-public class TankDestroyerEntity extends ConvoyVehicleEntity {
+public class TankDestroyerEntity extends ConvoyVehicleEntity implements CrewCannon {
 	public static final int CAPACITY = 10;
 	public static final int RELOAD = 46;
 	public static final int RELOAD_WITH_LOADER = 26;
@@ -46,7 +46,16 @@ public class TankDestroyerEntity extends ConvoyVehicleEntity {
 	private static final Vec3 PIVOT = new Vec3(0.0, 1.5, 1.5);
 	private static final double BARREL = 3.4;
 
+	/** A soldier gunner fires nowhere nearer than this to own players and vehicles: the small blast of an AP shell. */
+	private static final double BLAST = 3.0;
+	/** Ticks without a shot at the foe the crew fights, after which the driver moves to get one. */
+	private static final int BLIND_AFTER = 30;
+
 	private int cooldown;
+	/** What a soldier gunner has picked, when he looks again, and how long he has had nothing to shoot at in a fight. */
+	private int aiTargetId = -1;
+	private int aiTimer;
+	private int blindTicks;
 
 	public TankDestroyerEntity(EntityType<? extends TankDestroyerEntity> type, Level level) {
 		super(type, level);
@@ -159,22 +168,41 @@ public class TankDestroyerEntity extends ConvoyVehicleEntity {
 		return 30.0;
 	}
 
-	/** A soldier at the gun: lays it on the vehicle or soldier he sees, and fires what is in the racks. */
+	/**
+	 * A soldier at the gun: picks a foe he can see from the gun, lays it on them and fires. Like the crew of a battle
+	 * tank he needs no shells in the racks; those are for a player at the gun.
+	 */
 	private void soldierGunnery(ServerLevel level, SoldierEntity gunner) {
-		LivingEntity foe = gunner.getTarget();
-		if (foe == null || !gunner.aiming() || Teams.of(foe) == null) {
+		Vec3 pivot = pivot();
+		if (--aiTimer <= 0) {
+			aiTimer = 8 + this.random.nextInt(5);
+			LivingEntity found = CrewGunnery.target(level, this, gunner, pivot, TankEntity.GARRISON_RANGE, BLAST,
+				point -> inElevation(point.subtract(pivot)));
+			aiTargetId = found == null ? -1 : found.getId();
+		}
+		LivingEntity foe = hullTarget();
+		Vec3 point = foe == null ? null : CrewGunnery.visiblePoint(level, this, pivot, foe);
+		if (point == null) {
+			aiTargetId = -1;
 			setAim(this.getYRot(), 0.0F);
 			return;
 		}
-		Vec3 line = foe.getBoundingBox().getCenter().subtract(pivot());
-		float relative = Mth.wrapDegrees(Sonar.yawTo(pivot(), foe.getBoundingBox().getCenter()) - this.getYRot());
-		float elevation = (float) (Mth.atan2(line.y, line.horizontalDistance()) * Mth.RAD_TO_DEG);
-		boolean reachable = Math.abs(relative) <= TRAVERSE && elevation <= ELEVATION && elevation >= -DEPRESSION;
-		setAim(Mth.wrapDegrees(this.getYRot() + Mth.clamp(relative, -TRAVERSE, TRAVERSE)), Mth.clamp(elevation, -DEPRESSION, ELEVATION));
-		if (reachable && cooldown <= 0 && ammo() > 0) {
-			setAmmo(ammo() - 1);
+		Vec3 line = point.subtract(pivot);
+		float relative = Mth.wrapDegrees(Sonar.yawTo(pivot, point) - this.getYRot());
+		boolean reachable = Math.abs(relative) <= TRAVERSE && inElevation(line);
+		setAim(Mth.wrapDegrees(this.getYRot() + Mth.clamp(relative, -TRAVERSE, TRAVERSE)), Mth.clamp(elevation(line), -DEPRESSION, ELEVATION));
+		if (reachable && cooldown <= 0) {
 			shoot(level, gunner);
 		}
+	}
+
+	private static float elevation(Vec3 line) {
+		return (float) (Mth.atan2(line.y, line.horizontalDistance()) * Mth.RAD_TO_DEG);
+	}
+
+	private static boolean inElevation(Vec3 line) {
+		float elevation = elevation(line);
+		return elevation <= ELEVATION && elevation >= -DEPRESSION;
 	}
 
 	/** Left click: fire the gun along the barrel. */
@@ -238,6 +266,9 @@ public class TankDestroyerEntity extends ConvoyVehicleEntity {
 		// the gun follows the driver's view, but only as far as the front plate lets it
 		Player driver = occupant(0);
 		SoldierEntity chauffeur = npcDriver();
+		if (driver != null || chauffeur == null) {
+			aiTargetId = -1;
+		}
 		if (driver != null) {
 			float relative = Mth.clamp(Mth.wrapDegrees(driver.getYRot() - this.getYRot()), -TRAVERSE, TRAVERSE);
 			setAim(Mth.wrapDegrees(this.getYRot() + relative), Mth.clamp(-driver.getXRot(), -DEPRESSION, ELEVATION));
@@ -246,6 +277,19 @@ public class TankDestroyerEntity extends ConvoyVehicleEntity {
 		} else {
 			setAim(this.getYRot(), 0.0F);
 		}
+		// monsters do not count: the cannon leaves them to the rifles anyway
+		boolean blind = chauffeur != null && aiTargetId < 0 && chauffeur.aiming() && Teams.of(chauffeur.getTarget()) != null;
+		blindTicks = blind ? blindTicks + 1 : 0;
+	}
+
+	@Override
+	public boolean gunBlind() {
+		return blindTicks > BLIND_AFTER;
+	}
+
+	@Override
+	public @Nullable LivingEntity hullTarget() {
+		return aiTargetId >= 0 && this.level().getEntity(aiTargetId) instanceof LivingEntity target && target.isAlive() ? target : null;
 	}
 
 	// ------------------------------------------------------------------ armour
