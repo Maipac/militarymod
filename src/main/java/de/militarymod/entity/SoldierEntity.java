@@ -205,8 +205,6 @@ public class SoldierEntity extends PathfinderMob {
 	private static final double MARCH_STRETCH = 24.0;
 	/** A march plans its way again after this many ticks: finding a path is expensive. */
 	private static final int MARCH_PLAN = 30;
-	/** So many plans without getting any nearer and the soldier climbs over what is in the way. */
-	private static final int CLIMB_AFTER = 4;
 	private static final int HEAL_COOLDOWN = 50;
 	private static final int PATROL_STUCK_TICKS = 60;
 
@@ -255,11 +253,11 @@ public class SoldierEntity extends PathfinderMob {
 	/** Special forces on an assault: the objective has been reached, now the area is being cleared. */
 	private boolean onSite;
 	private int clearTimer;
-	/** A march on foot: where to, how near it has been, and how often it planned without getting nearer. */
+	/** A march on foot: where to, and when the next stretch is due. */
 	private Vec3 marchGoal = Vec3.ZERO;
-	private double marchBest;
-	private int marchBlocked;
 	private int marchTimer;
+	/** Finds the way around walls and buildings. */
+	private final Walker walker = new Walker(this);
 	/** Blinded by a flashbang: neither walks nor shoots. */
 	private int stunTicks;
 	private int hurtCooldown;
@@ -700,6 +698,9 @@ public class SoldierEntity extends PathfinderMob {
 		} else if (role().elite && this.tickCount % 20 == 0 && this.getHealth() < this.getMaxHealth()) {
 			this.heal(1.4F); // out of the firing line they patch themselves up
 		}
+		if (this.tickCount % 40 == 13) {
+			walker.forgetIfUnused();
+		}
 		if (stunTicks > 0) {
 			stunTicks--;
 			return;
@@ -930,39 +931,36 @@ public class SoldierEntity extends PathfinderMob {
 
 	/**
 	 * Walks towards a point that may lie much further away than a path can be planned to (vanilla finds none at all
-	 * into a chunk that is not loaded): one stretch after the other. The player's soldiers climb over walls and fences
-	 * that keep them from getting any nearer.
+	 * into a chunk that is not loaded): one stretch after the other, and around whatever is in the way. Where there is no
+	 * way around (a closed compound), the player's soldiers climb over.
 	 */
 	private void march(Vec3 p, double speed) {
+		if (walker.detour(p, speed)) {
+			return;
+		}
+		double dx = p.x - this.getX();
+		double dz = p.z - this.getZ();
+		double distance = Math.sqrt(dx * dx + dz * dz);
+		if (walker.noWay() && distance > 2.0 && !garrison && !patrol && climb(dx / distance, dz / distance)) {
+			walker.reset();
+			marchTimer = 5;
+			return;
+		}
 		if (p.distanceToSqr(marchGoal) > 4.0) {
 			marchGoal = p;
-			marchBest = Double.MAX_VALUE;
-			marchBlocked = 0;
 			marchTimer = 0;
 		}
 		if (--marchTimer > 0) {
 			return;
 		}
 		marchTimer = MARCH_PLAN + this.random.nextInt(10);
-		double dx = p.x - this.getX();
-		double dz = p.z - this.getZ();
-		double distance = Math.sqrt(dx * dx + dz * dz);
-		if (distance < marchBest - 1.5) {
-			marchBest = distance;
-			marchBlocked = 0;
-		} else if (distance > 2.0 && !garrison && !patrol && ++marchBlocked >= CLIMB_AFTER) {
-			marchBlocked = 0;
-			if (climb(dx / distance, dz / distance)) {
-				marchTimer = 5;
-				return;
-			}
-		}
 		if (distance > MARCH_STRETCH * 1.5) {
 			double x = this.getX() + dx / distance * MARCH_STRETCH;
 			double z = this.getZ() + dz / distance * MARCH_STRETCH;
 			p = new Vec3(x, ground(Mth.floor(x), Mth.floor(z)), z);
 		}
 		this.getNavigation().moveTo(p.x, p.y, p.z, speed);
+		walker.checkDirect(p, speed);
 	}
 
 	/** The height to walk to in a column: under the trees, not on top of them. */
@@ -1015,8 +1013,13 @@ public class SoldierEntity extends PathfinderMob {
 	}
 
 	void goTo(Vec3 p, double speed) {
-		if (repathTimer <= 0 || this.getNavigation().isDone() || lastGoal.distanceToSqr(p) > 4.0) {
+		if (walker.detour(p, speed)) {
+			return;
+		}
+		// (a path that has run out is not planned anew every tick: in front of a wall it always has)
+		if (repathTimer <= 0 || this.getNavigation().isDone() && repathTimer <= 5 || lastGoal.distanceToSqr(p) > 4.0) {
 			this.getNavigation().moveTo(p.x, p.y, p.z, speed);
+			walker.checkDirect(p, speed);
 			lastGoal = p;
 			repathTimer = 10 + this.random.nextInt(10);
 		}
