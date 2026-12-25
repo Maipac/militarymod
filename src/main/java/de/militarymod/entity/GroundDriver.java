@@ -1,24 +1,34 @@
 package de.militarymod.entity;
 
+import de.militarymod.ModGameRules;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
  * A soldier at the wheel of a land vehicle. Following, the vehicle drives along the trail of whoever is ahead of it
- * (the player, or the vehicle in front in the column); for every other order it finds its way to the place. It backs up
- * when it is stuck, and a follower that was left far behind catches up, as soldiers on foot do.
+ * (the player, or the vehicle in front in the column); for every other order it finds its way to the place, pushing
+ * over the trees that are in the way. It backs up when it is stuck and then tries to get round, a follower that was left
+ * far behind catches up, as soldiers on foot do, and on an assault the crew walks the rest if it cannot get through.
  */
 final class GroundDriver {
 	private static final double TRAIL_STEP = 2.0;
@@ -32,6 +42,12 @@ final class GroundDriver {
 	/** How close a tank without a shot closes in on the foe, and how far from the objective it goes for that. */
 	private static final double SHOT_DISTANCE = 10.0;
 	private static final double SEEK_RANGE = 48.0;
+	/** How far ahead a way is planned to a place further away. */
+	private static final double STRETCH = 24.0;
+	/** The headings tried one after the other, in degrees off the straight line, while nothing gets the vehicle nearer. */
+	private static final float[] DETOURS = {0.0F, 0.0F, 60.0F, -60.0F, 100.0F, -100.0F};
+	/** This close to the objective of an assault a crew that cannot drive on gets out. */
+	private static final double DISMOUNT_RANGE = 96.0;
 
 	private final Deque<Vec3> trail = new ArrayDeque<>();
 	private @Nullable UUID followed;
@@ -44,6 +60,11 @@ final class GroundDriver {
 	private int stuck;
 	private int failures;
 	private boolean driving;
+	/** Where the vehicle is heading, the nearest it has been to that, and how often it got stuck without getting nearer. */
+	private Vec3 goal = Vec3.ZERO;
+	private Vec3 aim = Vec3.ZERO;
+	private double best;
+	private int hopeless;
 
 	void tick(ServerLevel level, Mob vehicle, Crewed crewed, SoldierEntity driver, float turnRate) {
 		careful(vehicle, true);
@@ -98,6 +119,9 @@ final class GroundDriver {
 			}
 			case DEFEND -> defend(level, vehicle, crewed, driver, turnRate);
 			default -> halt(vehicle, turnRate);
+		}
+		if (driving) {
+			fellTrees(level, vehicle);
 		}
 		watchProgress(level, vehicle, crewed, driver);
 	}
@@ -183,6 +207,8 @@ final class GroundDriver {
 		detour = 0;
 		stuck = 0;
 		failures = 0;
+		hopeless = 0;
+		goal = Vec3.ZERO;
 	}
 
 	private static void careful(Mob vehicle, boolean careful) {
@@ -252,7 +278,7 @@ final class GroundDriver {
 		double wanted = Math.max(own, CONVOY_SPEED) * (distance > gap + 12.0 ? 1.4 : Mth.clamp((distance - gap) / 12.0, 0.35, 1.0));
 		double modifier = Math.sqrt(wanted) / own;
 		if (detour > 0) {
-			findWay(vehicle, at, modifier);
+			driveTo(level, vehicle, at, modifier);
 		} else {
 			vehicle.getNavigation().stop();
 			vehicle.getMoveControl().setWantedPosition(aim.x, aim.y, aim.z, modifier);
@@ -272,16 +298,24 @@ final class GroundDriver {
 
 	/** Straight ahead while the ground allows it (smoother than following path nodes), round obstacles otherwise. */
 	private void driveTo(ServerLevel level, Mob vehicle, Vec3 to, double modifier) {
-		if (detour <= 0 && straightAhead(level, vehicle, to)) {
+		if (goal.distanceToSqr(to) > 36.0) {
+			goal = to;
+			best = Double.MAX_VALUE;
+			hopeless = 0;
+		}
+		if (detour <= 0 && hopeless < 2 && straightAhead(level, vehicle, to)) {
 			vehicle.getNavigation().stop();
 			vehicle.getMoveControl().setWantedPosition(to.x, to.y, to.z, modifier);
 			driving = true;
 		} else {
-			findWay(vehicle, to, modifier);
+			findWay(level, vehicle, to, modifier);
 		}
 	}
 
-	/** Is the ground towards {@code to} drivable for the next blocks: steps of one, no water, nothing in the way? */
+	/**
+	 * Is the ground towards {@code to} drivable for the next blocks: steps of one, no water, nothing in the way that the
+	 * vehicle cannot push over?
+	 */
 	private static boolean straightAhead(ServerLevel level, Mob vehicle, Vec3 to) {
 		Vec3 line = to.subtract(vehicle.position()).multiply(1.0, 0.0, 1.0);
 		double length = Math.min(line.length(), 14.0);
@@ -292,6 +326,7 @@ final class GroundDriver {
 		double half = vehicle.getBbWidth() / 2.0;
 		Vec3 side = new Vec3(-forward.z, 0.0, forward.x).scale(half);
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		boolean felling = fells(level);
 		for (int lane = -1; lane <= 1; lane++) {
 			int y = Mth.floor(vehicle.getY() + 0.01);
 			for (double d = half; d <= half + length; d += 1.0) {
@@ -300,12 +335,13 @@ final class GroundDriver {
 				if (!level.isLoaded(pos)) {
 					return false;
 				}
-				if (solid(level, pos)) {
+				if (obstacle(level, pos, felling)) {
 					y++; // a step up
 				} else if (!solid(level, pos.setY(y - 1))) {
 					y--; // a step down
 				}
-				if (solid(level, pos.setY(y)) || solid(level, pos.setY(y + 1)) || !solid(level, pos.setY(y - 1)) || !level.getFluidState(pos.setY(y)).isEmpty()) {
+				if (obstacle(level, pos.setY(y), felling) || obstacle(level, pos.setY(y + 1), felling) || !solid(level, pos.setY(y - 1))
+						|| !level.getFluidState(pos.setY(y)).isEmpty()) {
 					return false;
 				}
 			}
@@ -317,19 +353,107 @@ final class GroundDriver {
 		return !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
 	}
 
-	private void findWay(Mob vehicle, Vec3 to, double modifier) {
-		var navigation = vehicle.getNavigation();
-		if (repath <= 0 || navigation.isDone()) {
-			repath = 30;
-			if (!navigation.moveTo(to.x, to.y, to.z, modifier)) {
-				// no way found (too far, or in the air for a moment): head straight for it
-				vehicle.getMoveControl().setWantedPosition(to.x, to.y, to.z, modifier);
-				repath = 0;
+	private static boolean obstacle(ServerLevel level, BlockPos pos, boolean felling) {
+		if (!solid(level, pos)) {
+			return false;
+		}
+		BlockState state = level.getBlockState(pos);
+		return !felling || !wildLeaves(state) && !trunk(level, pos, state);
+	}
+
+	// ------------------------------------------------------------------ trees
+
+	private static boolean fells(ServerLevel level) {
+		return level.getGameRules().get(ModGameRules.UNITS_FELL_TREES) && level.getGameRules().get(GameRules.MOB_GRIEFING);
+	}
+
+	/** Leaves that grew: placed ones (hedges, decoration) are left alone. */
+	private static boolean wildLeaves(BlockState state) {
+		return state.getBlock() instanceof LeavesBlock && !state.getValue(LeavesBlock.PERSISTENT);
+	}
+
+	/** A log of a tree: upright, growing out of the earth and with a crown that grew there. Never a wall of a house. */
+	private static boolean trunk(ServerLevel level, BlockPos pos, BlockState state) {
+		if (!state.is(BlockTags.LOGS)
+				|| state.hasProperty(RotatedPillarBlock.AXIS) && state.getValue(RotatedPillarBlock.AXIS) != Direction.Axis.Y) {
+			return false;
+		}
+		BlockPos.MutableBlockPos at = pos.mutable();
+		int length = 0;
+		while (length++ < 32 && level.getBlockState(at.move(Direction.DOWN)).is(BlockTags.LOGS)) {
+		}
+		if (!level.getBlockState(at).is(BlockTags.DIRT)) {
+			return false;
+		}
+		at.set(pos);
+		while (length++ < 64 && level.getBlockState(at.move(Direction.UP)).is(BlockTags.LOGS)) {
+		}
+		int leaves = 0;
+		for (BlockPos near : BlockPos.betweenClosed(at.getX() - 1, at.getY() - 2, at.getZ() - 1,
+				at.getX() + 1, at.getY() + 1, at.getZ() + 1)) {
+			if (wildLeaves(level.getBlockState(near))) {
+				leaves++;
 			}
+		}
+		return leaves >= 3;
+	}
+
+	/** Pushes over what grows right in front of the vehicle. */
+	private static void fellTrees(ServerLevel level, Mob vehicle) {
+		if (!fells(level)) {
+			return;
+		}
+		Vec3 forward = Vec3.directionFromRotation(0.0F, vehicle.getYRot());
+		AABB box = vehicle.getBoundingBox().expandTowards(forward.scale(1.5)).inflate(0.4, 0.0, 0.4);
+		for (BlockPos pos : BlockPos.betweenClosed(Mth.floor(box.minX), Mth.floor(vehicle.getY() + 0.01), Mth.floor(box.minZ),
+				Mth.floor(box.maxX), Mth.floor(box.maxY + 1.0), Mth.floor(box.maxZ))) {
+			BlockState state = level.getBlockState(pos);
+			if (wildLeaves(state)) {
+				level.destroyBlock(pos, false, vehicle);
+			} else if (trunk(level, pos, state)) {
+				BlockPos.MutableBlockPos log = pos.mutable();
+				while (level.getBlockState(log.move(Direction.DOWN)).is(BlockTags.LOGS)) {
+				}
+				for (int i = 0; i < 32 && level.getBlockState(log.move(Direction.UP)).is(BlockTags.LOGS); i++) {
+					level.destroyBlock(log, false, vehicle);
+				}
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------ finding a way
+
+	private void findWay(ServerLevel level, Mob vehicle, Vec3 to, double modifier) {
+		var navigation = vehicle.getNavigation();
+		if (repath <= 0 || navigation.isDone() && repath <= 20) {
+			repath = 30;
+			aim = stretch(level, vehicle, to);
+			navigation.moveTo(aim.x, aim.y, aim.z, modifier);
+		}
+		if (navigation.isDone()) {
+			// no way found (or in the air for a moment): head straight for it
+			vehicle.getMoveControl().setWantedPosition(aim.x, aim.y, aim.z, modifier);
 		} else {
 			navigation.setSpeedModifier(modifier);
 		}
 		driving = true;
+	}
+
+	/** The next point to plan a way to: not too far ahead, and off to a side while going straight leads nowhere. */
+	private Vec3 stretch(ServerLevel level, Mob vehicle, Vec3 to) {
+		float off = DETOURS[hopeless % DETOURS.length];
+		double distance = horizontal(vehicle.position(), to);
+		if (off == 0.0F && distance <= STRETCH * 1.5) {
+			return to;
+		}
+		Vec3 step = to.subtract(vehicle.position()).multiply(1.0, 0.0, 1.0).normalize()
+			.yRot(off * Mth.DEG_TO_RAD).scale(Math.min(STRETCH, distance));
+		BlockPos.MutableBlockPos pos = BlockPos.containing(vehicle.position().add(step)).mutable();
+		pos.setY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ()));
+		for (int i = 0; i < 24 && level.getBlockState(pos.below()).is(BlockTags.LOGS); i++) {
+			pos.move(Direction.DOWN);
+		}
+		return new Vec3(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 	}
 
 	/** Stands still and turns towards the foe a rider has in his sights. */
@@ -387,11 +511,33 @@ final class GroundDriver {
 		failures++;
 		repath = 0;
 		detour = 100;
+		double left = horizontal(vehicle.position(), goal);
+		if (left < best - 6.0) {
+			best = left;
+			hopeless = 0;
+		} else if (++hopeless >= 3 && dismount(vehicle, driver)) {
+			return;
+		}
 		if (failures % 2 == 1) {
 			backing = 25;
 		} else if (driver.order() == SoldierEntity.Order.FOLLOW && failures >= 4) {
 			catchUp(level, vehicle, crewed, driver);
 		}
+	}
+
+	/** Near the objective of an assault and no way through (a wall, a gate too narrow): the crew goes on foot. */
+	private static boolean dismount(Mob vehicle, SoldierEntity driver) {
+		BlockPos anchor = driver.anchor();
+		if (driver.order() != SoldierEntity.Order.ASSAULT || driver.unit() == null || anchor == null
+				|| horizontal(vehicle.position(), Vec3.atBottomCenterOf(anchor)) > DISMOUNT_RANGE) {
+			return false;
+		}
+		List.copyOf(vehicle.getPassengers()).forEach(rider -> {
+			if (rider instanceof SoldierEntity soldier) {
+				soldier.stopRiding();
+			}
+		});
+		return true;
 	}
 
 	/** Far behind and stuck: turn up again on the leader's trail, a bit behind it. */

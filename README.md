@@ -97,7 +97,8 @@ Die Taste **M** (änderbar unter Steuerung) öffnet in der Oberwelt eine Karte d
 - **Basen, Stützpunkte und Außenposten** (fremde): Die Besatzung (Soldaten und Panzer) rund um den Kommandoposten ausschalten und dort etwa 10 Sekunden bleiben. Bei Militärbasen ist das der Exerzierplatz. Danach gehören Ort, Fußsoldaten, Fahrzeuge, Geschütze, Minen und Fahnen deinem Team.
 - **Neutrale Orte** (freie Städte, Flughäfen, Häfen, Inseln): Es muss zusätzlich ein eigener Soldat am Kommandoposten stehen.
 - **Besetzte Städte** befreist du wie bisher.
-- Deine Einheiten können einen Ort auch allein einnehmen (Auftrag *einnehmen*). Fußsoldaten marschieren dafür auch weite Strecken, mit Fahrzeugen geht es viel schneller.
+- Deine Einheiten können einen Ort auch allein einnehmen: auf der Karte *einnehmen*, oder *Ziel stürmen* auf eine fremde Basis oder einen Außenposten. Sie gehen zum Kommandoposten und spüren die restliche Besatzung auf. Gegen Panzer brauchst du eigene Panzer oder viele Soldaten.
+- **Unterwegs:** Fußsoldaten marschieren auch weite Strecken und klettern über Mauern, die sie aufhalten. Fahrzeuge mit Soldaten am Steuer **fahren Bäume um** (nur natürlich gewachsene). Abschalten: `/gamerule militarymod:units_fell_trees false`. Kommen sie beim Angriff nicht durch, steigt die Besatzung aus und geht zu Fuß weiter.
 - Was du hältst, holt sich die Gegenseite (noch) nicht zurück.
 
 **Steuern, Nachschub-Terminal und Beute**

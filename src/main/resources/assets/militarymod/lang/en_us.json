@@ -1590,5 +1590,7 @@
   "message.militarymod.place_pays_terminal": "%s now pays you %s credits a day. A supply terminal stands at its command post.",
   "message.militarymod.spoils": "+%s credits (balance: %s)",
   "message.militarymod.money": "Balance: %s credits. Taxes: +%s a day (places: %s), next in %s min.",
-  "screen.militarymod.map.tax": "Pays %s Cr a day"
+  "screen.militarymod.map.tax": "Pays %s Cr a day",
+  "gamerule.militarymod.units_fell_trees": "Unit vehicles fell trees",
+  "gamerule.militarymod.units_fell_trees.description": "Whether vehicles with a soldier at the wheel push over trees in their way (only naturally grown ones, also needs mob griefing). Off: they try to drive around."
 }

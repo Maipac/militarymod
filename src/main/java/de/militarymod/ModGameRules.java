@@ -32,6 +32,13 @@ public final class ModGameRules {
 		.category(GameRuleCategory.MISC)
 		.buildAndRegister(MilitaryMod.id("orbital_block_damage"));
 
+	/**
+	 * Whether vehicles with a soldier at the wheel push over the trees in their way. Also needs {@code mob_griefing}.
+	 */
+	public static final GameRule<Boolean> UNITS_FELL_TREES = GameRuleBuilder.forBoolean(true)
+		.category(GameRuleCategory.MOBS)
+		.buildAndRegister(MilitaryMod.id("units_fell_trees"));
+
 	private ModGameRules() {}
 
 	public static void init() {}
