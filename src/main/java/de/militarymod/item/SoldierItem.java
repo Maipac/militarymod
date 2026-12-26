@@ -1,5 +1,6 @@
 package de.militarymod.item;
 
+import de.militarymod.army.Army;
 import de.militarymod.entity.FighterJetEntity;
 import de.militarymod.entity.ModEntities;
 import de.militarymod.entity.SoldierEntity;
@@ -49,6 +50,9 @@ public class SoldierItem extends Item {
 			Teams.set(player, team);
 			TeamBadgeItem.announce(player, team);
 		}
+		if (!Army.makeRoom(player, 1)) {
+			return InteractionResult.FAIL;
+		}
 		BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
 		SoldierEntity soldier = ModEntities.SOLDIER.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
 		if (soldier == null) {
@@ -85,6 +89,9 @@ public class SoldierItem extends Item {
 		}
 		if (!jet.onGround()) {
 			sp.sendOverlayMessage(Component.translatable("message.militarymod.pilot_airborne").withStyle(ChatFormatting.RED));
+			return InteractionResult.SUCCESS;
+		}
+		if (!Army.makeRoom(sp, 1)) {
 			return InteractionResult.SUCCESS;
 		}
 		Team team = Teams.of(sp);

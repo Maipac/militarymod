@@ -1,5 +1,6 @@
 package de.militarymod.item;
 
+import de.militarymod.army.Army;
 import de.militarymod.entity.ModEntities;
 import de.militarymod.entity.ParachuteEntity;
 import de.militarymod.entity.SoldierEntity;
@@ -59,6 +60,9 @@ public class StrikeTeamItem extends Item {
 		}
 		if (!server.isPositionEntityTicking(target)) {
 			sp.sendOverlayMessage(Component.translatable("message.militarymod.team_drop_too_far").withStyle(ChatFormatting.RED));
+			return InteractionResult.FAIL;
+		}
+		if (!Army.makeRoom(sp, TEAM.size())) {
 			return InteractionResult.FAIL;
 		}
 		Team team = Teams.of(sp);

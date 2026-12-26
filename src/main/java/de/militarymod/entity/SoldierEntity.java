@@ -1,5 +1,6 @@
 package de.militarymod.entity;
 
+import de.militarymod.army.Army;
 import de.militarymod.Hits;
 import de.militarymod.ModDamageTypes;
 import de.militarymod.item.ModItems;
@@ -436,6 +437,9 @@ public class SoldierEntity extends PathfinderMob {
 	@Override
 	public void die(DamageSource source) {
 		Units.fallen(this);
+		if (!this.level().isClientSide()) {
+			Army.lost(this);
+		}
 		super.die(source);
 	}
 
@@ -443,6 +447,7 @@ public class SoldierEntity extends PathfinderMob {
 	public void remove(Entity.RemovalReason reason) {
 		if (reason == Entity.RemovalReason.DISCARDED && !this.level().isClientSide()) {
 			Units.gone(this);
+			Army.lost(this);
 		}
 		super.remove(reason);
 	}
