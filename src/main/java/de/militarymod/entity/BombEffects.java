@@ -1,5 +1,6 @@
 package de.militarymod.entity;
 
+import de.militarymod.repair.Damage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -72,7 +73,7 @@ public final class BombEffects {
 			if (level.getBlockState(pos).isAir() && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
 				BlockState fire = BaseFireBlock.getState(level, pos);
 				if (fire.canSurvive(level, pos)) {
-					level.setBlock(pos, fire, Block.UPDATE_ALL);
+					Damage.run(() -> level.setBlock(pos, fire, Block.UPDATE_ALL));
 				}
 				return;
 			}
@@ -116,7 +117,8 @@ public final class BombEffects {
 				float resistance = state.getBlock().getExplosionResistance();
 				cost += resistance >= 1000.0F ? 4 : resistance >= 100.0F ? 3 : resistance >= 20.0F ? 2 : 1;
 				if (griefing && resistance < 100.0F) {
-					level.destroyBlock(bp, false);
+					BlockPos broken = bp.immutable();
+					Damage.run(() -> level.destroyBlock(broken, false));
 				}
 			}
 			end = Vec3.atCenterOf(bp);

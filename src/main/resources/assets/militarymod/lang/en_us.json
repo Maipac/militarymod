@@ -1592,5 +1592,10 @@
   "message.militarymod.money": "Balance: %s credits. Taxes: +%s a day (places: %s), next in %s min.",
   "screen.militarymod.map.tax": "Pays %s Cr a day",
   "gamerule.militarymod.units_fell_trees": "Unit vehicles fell trees",
-  "gamerule.militarymod.units_fell_trees.description": "Whether vehicles with a soldier at the wheel push over trees in their way (only naturally grown ones, also needs mob griefing). Off: they try to drive around."
+  "gamerule.militarymod.units_fell_trees.description": "Whether vehicles with a soldier at the wheel push over trees in their way (only naturally grown ones, also needs mob griefing). Off: they try to drive around.",
+  "gamerule.militarymod.repair_places": "Cities and bases rebuild themselves",
+  "gamerule.militarymod.repair_places.description": "Whether cities, bases, outposts and the other places of the mod repair battle damage. What you break or build there yourself is left alone.",
+  "gamerule.militarymod.repair_delay_seconds": "Quiet time before rebuilding (seconds)",
+  "gamerule.militarymod.repair_delay_seconds.description": "How long there must be no fighting nearby before the rebuilding starts.",
+  "message.militarymod.repaired": "%s blocks rebuilt, %s still waiting (not loaded or somebody is in the way)."
 }

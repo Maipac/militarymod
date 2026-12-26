@@ -2,6 +2,7 @@ package de.militarymod.entity;
 
 import de.militarymod.Hits;
 import de.militarymod.ModDamageTypes;
+import de.militarymod.repair.Damage;
 import de.militarymod.team.Team;
 import de.militarymod.team.Teams;
 import java.util.Comparator;
@@ -183,7 +184,7 @@ public final class SpecialOps {
 			for (int up = 0; up <= 1; up++) {
 				BlockPos pos = feet.relative(direction, depth).above(up);
 				if (breachable(level, pos)) {
-					broke |= level.destroyBlock(pos, false, soldier);
+					broke |= Damage.call(() -> level.destroyBlock(pos, false, soldier));
 				}
 			}
 		}

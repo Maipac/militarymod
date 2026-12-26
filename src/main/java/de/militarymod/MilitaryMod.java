@@ -39,6 +39,7 @@ public class MilitaryMod implements ModInitializer {
 		de.militarymod.world.MilitaryWorld.init();
 		de.militarymod.unit.Units.init();
 		de.militarymod.economy.Economy.init();
+		de.militarymod.repair.Repairs.init();
 
 		ServerTickEvents.END_SERVER_TICK.register(ArtilleryStrikes::tick);
 		ServerTickEvents.END_SERVER_TICK.register(de.militarymod.missile.MissileStrikes::tick);

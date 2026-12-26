@@ -3,6 +3,7 @@ package de.militarymod.item;
 import de.militarymod.Hits;
 import de.militarymod.ModComponents;
 import de.militarymod.ModDamageTypes;
+import de.militarymod.repair.Damage;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -253,7 +254,7 @@ public class GunItem extends Item implements Reloadable {
 				level.sendParticles(ParticleTypes.SMOKE, impact.x, impact.y, impact.z, 1, 0.0, 0.0, 0.0, 0.01);
 				if (state.getSoundType() == SoundType.GLASS && state.getDestroySpeed(level, pos) >= 0
 					&& level.getGameRules().get(GameRules.MOB_GRIEFING)) {
-					level.destroyBlock(pos, false, shooter);
+					Damage.run(() -> level.destroyBlock(pos, false, shooter));
 				}
 			}
 		}

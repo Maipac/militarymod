@@ -1,6 +1,7 @@
 package de.militarymod.missile;
 
 import de.militarymod.ModGameRules;
+import de.militarymod.repair.Damage;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -90,13 +91,15 @@ public final class NuclearBlast {
 					job.slice = slices;
 					fallout(level, job.center);
 				}
-				for (int i = 0; i < SLICES_PER_TICK && job.slice < slices; i++, job.slice++) {
-					carveSlice(level, job, job.slice - reach, reach);
-				}
-				if (job.breakBlocks && job.slice >= slices) {
-					scorch(level, job);
-					fallout(level, job.center);
-				}
+				Damage.run(() -> {
+					for (int i = 0; i < SLICES_PER_TICK && job.slice < slices; i++, job.slice++) {
+						carveSlice(level, job, job.slice - reach, reach);
+					}
+					if (job.breakBlocks && job.slice >= slices) {
+						scorch(level, job);
+						fallout(level, job.center);
+					}
+				});
 			}
 			mushroomCloud(level, job.center, job.age);
 			if (++job.age > CLOUD_TICKS && job.slice >= slices) {

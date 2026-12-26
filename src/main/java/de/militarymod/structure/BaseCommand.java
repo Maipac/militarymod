@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import de.militarymod.entity.FighterJetEntity;
+import de.militarymod.repair.Repairs;
 import de.militarymod.team.Team;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
@@ -63,6 +64,7 @@ public final class BaseCommand {
 			}
 		}
 		BaseBuilder.build(level, box, origin, facing, team);
+		Repairs.protect(level, box);
 		for (BaseBuilder.ChestSpot spot : BaseBuilder.chests(origin, facing)) {
 			level.setBlock(spot.pos(), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, spot.facing()), 2);
 			if (level.getBlockEntity(spot.pos()) instanceof ChestBlockEntity chest) {

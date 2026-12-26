@@ -1,5 +1,6 @@
 package de.militarymod.entity;
 
+import de.militarymod.repair.Repairs;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.resources.ResourceKey;
@@ -20,6 +21,7 @@ public final class Alarm {
 	private Alarm() {}
 
 	public static void noise(ServerLevel level, Vec3 at, double radius) {
+		Repairs.fighting(level, at.x, at.z);
 		long now = level.getGameTime();
 		NOISES.removeIf(n -> n.until < now);
 		if (NOISES.size() >= MAX) {
