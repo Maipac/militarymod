@@ -167,8 +167,13 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 	/** A soldier gunner's shell flies past the soldiers of his own side: they cannot be hurt by it anyway. */
 	@Override
 	protected boolean canHitEntity(Entity entity) {
-		if (entity instanceof SoldierEntity soldier && this.getOwner() instanceof TankEntity tank && Teams.isFriend(Teams.of(tank), soldier)) {
-			return false;
+		if (entity instanceof SoldierEntity soldier) {
+			// the tank fires its shell itself, the tank destroyer's is fired by the soldier at the gun
+			Entity owner = this.getOwner();
+			Entity gun = owner instanceof SoldierEntity gunner ? gunner.getVehicle() : owner;
+			if (gun instanceof CrewCannon && Teams.isFriend(Teams.of(owner), soldier)) {
+				return false;
+			}
 		}
 		return super.canHitEntity(entity);
 	}
