@@ -55,6 +55,11 @@ public final class ModGameRules {
 		.category(GameRuleCategory.PLAYER)
 		.buildAndRegister(MilitaryMod.id("starter_kit"));
 
+	/** Whether the places taken limit how many soldiers a general may command in the Militärwelt. */
+	public static final GameRule<Boolean> TROOP_LIMIT = GameRuleBuilder.forBoolean(true)
+		.category(GameRuleCategory.PLAYER)
+		.buildAndRegister(MilitaryMod.id("troop_limit"));
+
 	private ModGameRules() {}
 
 	public static void init() {}

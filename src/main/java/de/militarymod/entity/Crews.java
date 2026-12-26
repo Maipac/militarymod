@@ -1,5 +1,6 @@
 package de.militarymod.entity;
 
+import de.militarymod.army.Army;
 import de.militarymod.item.CommandTabletItem;
 import de.militarymod.item.SoldierItem;
 import de.militarymod.item.TeamBadgeItem;
@@ -76,6 +77,9 @@ public final class Crews {
 		Entity vehicle = crewed.vehicle();
 		if (full(crewed)) {
 			tell(player, ChatFormatting.RED, "message.militarymod.convoy_full");
+			return;
+		}
+		if (!Army.makeRoom(player, 1)) {
 			return;
 		}
 		Team team = Teams.of(player);

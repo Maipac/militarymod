@@ -22,7 +22,12 @@ public final class MilitaryWorld {
 	 * newcomers fight for blue there; everywhere else they start in red.
 	 */
 	public static Team defaultTeam(MinecraftServer server) {
-		return server.overworld().getChunkSource().getGenerator() instanceof MilitaryChunkGenerator ? Team.BLUE : Team.RED;
+		return active(server) ? Team.BLUE : Team.RED;
+	}
+
+	/** True if this is a world of the type "Militärwelt". */
+	public static boolean active(MinecraftServer server) {
+		return server.overworld().getChunkSource().getGenerator() instanceof MilitaryChunkGenerator;
 	}
 
 	/** The city of the Militärwelt around this spot, or null (open country, or another kind of world). */

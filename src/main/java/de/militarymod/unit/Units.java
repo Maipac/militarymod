@@ -1,5 +1,6 @@
 package de.militarymod.unit;
 
+import de.militarymod.army.Army;
 import de.militarymod.MilitaryMod;
 import de.militarymod.entity.Crewed;
 import de.militarymod.entity.FighterJetEntity;
@@ -712,6 +713,12 @@ public final class Units {
 		int place = 0;
 		for (MilitaryUnit.Member m : fallen) {
 			SoldierEntity.Role role = SoldierEntity.Role.byName(m.role);
+			// the fallen have left the roll: the army may have been filled up since
+			if (Army.room(player) < 1) {
+				Army.makeRoom(player, 1);
+				missing++;
+				continue;
+			}
 			ItemStack paid = player.isCreative() ? ItemStack.EMPTY : findItem(player, role.spawnItem());
 			if (!player.isCreative() && paid.isEmpty()) {
 				missing++;

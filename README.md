@@ -105,6 +105,13 @@ Die Taste **M** (änderbar unter Steuerung) öffnet in der Oberwelt eine Karte d
 - Wer eine Welt zum ersten Mal im **Überlebens- oder Abenteuermodus** spielt, kommt in ein Team (Militärwelt: Blau, sonst Rot; ein schon gewähltes Team bleibt), die Teamkasse bekommt **500 Credits**, und im Inventar liegen: eine geladene Pistole mit 2 vollen Magazinen und 48 Schuss 9 mm, ein Eisenschwert, 2 Handgranaten, 16 Brote, ein Nachschub-Terminal zum Einkaufen und ein Team-Abzeichen.
 - Jeder Spieler bekommt das einmal pro Welt (auch in bestehenden Welten), nach dem Tod nicht erneut. Abschalten: `/gamerule militarymod:starter_kit false`.
 
+**Du bist der General**
+- Orte erobern, Armee vergrößern, größere Orte erobern. Oben links stehen Rang, Truppen und das **nächste Ziel** mit Entfernung, Richtung und Schwierigkeit (Taste **O** blendet die Anzeige aus und ein).
+- **Truppenstärke:** Im Überleben befehligst du am Anfang höchstens 8 Soldaten. Jeder eingenommene Ort gibt mehr Plätze: Großstadt 16, Militärbasis, Luftwaffen- und Marinestützpunkt 10, Stadt 8, Festung, Flughafen und Hafen 6, Kleinstadt, Insel und Außenposten 4. Freie Orte, die niemand verteidigt, zählen halb. Gezählt werden alle deine Soldaten, auch weit entfernte. Ein gefallener oder wieder eingepackter Soldat macht seinen Platz frei.
+- **Freiwillige:** Nach jeder Eroberung melden sich kostenlos Soldaten (2 bis 6, bei freien Orten die Hälfte), sie liegen in deinem Inventar.
+- **Rang:** Hauptmann, Major (1 Ort), Oberstleutnant (3), Oberst (5), Brigadegeneral (8), Generalmajor (12), Generalleutnant (17), General (23), Feldmarschall (30).
+- Im Kreativmodus und in anderen Welten gibt es keine Grenze. `/gamerule militarymod:troop_limit false` schaltet sie ab, `/arsenal army` zeigt den Stand, `/arsenal army reset` (Spielleiter) zählt die Soldaten neu.
+
 **Steuern, Nachschub-Terminal und Beute**
 - Jeder **selbst eingenommene** Ort zahlt deinem Team einmal pro Minecraft-Tag (20 Minuten) Credits: Großstadt 400, Stadt 200, Kleinstadt 100, Militärbasis, Luftwaffen- und Marinestützpunkt 300, Festung, Flughafen und Hafen 250, Insel 150, Außenposten 100. Spieler ohne Team nutzen das Standardteam der Militärwelt.
 - Bei jeder neuen Einnahme stellt sich am Kommandoposten ein **Nachschub-Terminal** auf. Du kannst es auch selbst bauen (4 Eisenbarren, 1 Glasscheibe, 1 Redstone, 3 Bretter). Rechtsklick öffnet den Laden: Munition, Bomben, Material, Waffen, Soldaten, Fahrzeuge, Luftwaffe, Marine, Stellungen und Strategisches, einzeln oder fünffach. Im Kreativmodus ist alles gratis.

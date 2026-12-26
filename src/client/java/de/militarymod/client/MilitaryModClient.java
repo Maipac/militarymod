@@ -20,6 +20,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
@@ -29,6 +30,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.sounds.SoundEngine;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 
@@ -46,6 +48,7 @@ public class MilitaryModClient implements ClientModInitializer {
 	public static KeyMapping sonarTargetKey;
 	public static KeyMapping unitsKey;
 	public static KeyMapping mapKey;
+	public static KeyMapping armyKey;
 
 	@Override
 	public void onInitializeClient() {
@@ -75,6 +78,8 @@ public class MilitaryModClient implements ClientModInitializer {
 			new KeyMapping("key.militarymod.units", InputConstants.Type.KEYBOARD, InputConstants.KEY_J, CATEGORY));
 		mapKey = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.militarymod.map", InputConstants.Type.KEYBOARD, InputConstants.KEY_M, CATEGORY));
+		armyKey = KeyMappingHelper.registerKeyMapping(
+			new KeyMapping("key.militarymod.army", InputConstants.Type.KEYBOARD, InputConstants.KEY_O, CATEGORY));
 		de.militarymod.item.TargetDesignatorItem.setTransferKeyName(() -> transferKey.getTranslatedKeyMessage());
 
 		EntityRendererRegistry.register(ModEntities.ROCKET, ctx -> new ThrownItemRenderer<>(ctx, 1.25F, true));
@@ -203,6 +208,18 @@ public class MilitaryModClient implements ClientModInitializer {
 			(payload, context) -> TerritoryScreen.onGround(payload));
 		ClientPlayNetworking.registerGlobalReceiver(de.militarymod.network.MapPayloads.State.TYPE,
 			(payload, context) -> TerritoryScreen.onState(context.client(), payload));
+
+		// the general's display
+		ClientTickEvents.START_CLIENT_TICK.register(client -> {
+			while (armyKey.consumeClick()) {
+				if (client.player != null && client.gui.screen() == null && !ArmyHud.toggle()) {
+					client.player.sendOverlayMessage(Component.translatable("message.militarymod.army_elsewhere"));
+				}
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(de.militarymod.network.ArmyPayloads.State.TYPE,
+			(payload, context) -> ArmyHud.update(payload));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ArmyHud.clear());
 
 		// the menu of the units
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
@@ -633,6 +650,7 @@ public class MilitaryModClient implements ClientModInitializer {
 				return;
 			}
 			ThreatWarning.draw(graphics, mc);
+			ArmyHud.draw(graphics, mc);
 			if (mc.player.getVehicle() instanceof FighterJetEntity lander && !(lander instanceof de.militarymod.entity.HeavyBomberEntity)
 				&& !(lander instanceof de.militarymod.entity.StealthBomberEntity) && !(lander instanceof de.militarymod.entity.TransportPlaneEntity)
 				|| mc.player.getVehicle() instanceof de.militarymod.entity.AttackHelicopterEntity) {

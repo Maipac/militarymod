@@ -119,6 +119,7 @@ public final class Territory {
 		CityState.get(server).take(place.id(), team == null ? "" : team.getSerializedName(),
 			new CityState.Entry(place.kind().key(), place.name(), place.x(), place.z()));
 		de.militarymod.economy.Economy.claimed(server, place, team);
+		de.militarymod.army.Army.claimed(server, place, team);
 	}
 
 	// ------------------------------------------------------------------ the places of the map
@@ -187,6 +188,22 @@ public final class Territory {
 			}
 		}
 		return places;
+	}
+
+	/** The places of the Militärwelt's map around this spot (none in other worlds); what is a structure is not among them. */
+	public static List<Place> around(ServerLevel level, int x, int z, int radius) {
+		return level.getChunkSource().getGenerator() instanceof MilitaryChunkGenerator generator && generator.layout() != null
+			? mapPlaces(generator.layout(), x, z, radius) : List.of();
+	}
+
+	/** True if the world had given the place to nobody: taking it needed no fight. */
+	public static boolean neutral(MinecraftServer server, Claim claim) {
+		for (Place place : around(server.overworld(), claim.x(), claim.z(), 0)) {
+			if (place.id().equals(claim.id())) {
+				return place.side() == null;
+			}
+		}
+		return false;
 	}
 
 	// ------------------------------------------------------------------ the places that are structures
