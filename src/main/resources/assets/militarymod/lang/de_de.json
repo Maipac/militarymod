@@ -1598,5 +1598,9 @@
   "gamerule.militarymod.repair_places.description": "Ob Städte, Basen, Außenposten und die anderen Orte der Mod Kampfschäden wieder reparieren. Was du selbst abbaust oder dort hinbaust, bleibt unangetastet.",
   "gamerule.militarymod.repair_delay_seconds": "Ruhezeit vor dem Wiederaufbau (Sekunden)",
   "gamerule.militarymod.repair_delay_seconds.description": "So lange darf in der Nähe nicht gekämpft werden, bevor der Wiederaufbau beginnt.",
-  "message.militarymod.repaired": "%s Blöcke wieder aufgebaut, %s warten noch (nicht geladen oder jemand steht im Weg)."
+  "message.militarymod.repaired": "%s Blöcke wieder aufgebaut, %s warten noch (nicht geladen oder jemand steht im Weg).",
+  "gamerule.militarymod.starter_kit": "Startausrüstung für neue Spieler",
+  "gamerule.militarymod.starter_kit.description": "Wer zum ersten Mal im Überlebensmodus spielt, bekommt ein Team, Credits, Essen und Waffen.",
+  "message.militarymod.starter_kit": "Willkommen! Du bist in Team %s, deine Teamkasse hat %s Credits dazubekommen, und deine Startausrüstung liegt im Inventar.",
+  "message.militarymod.starter_kit_hint": "Tipp: Stell das Nachschub-Terminal auf und rechtsklicke es zum Einkaufen. Mit R lädst du die Pistole nach, das Team-Abzeichen wechselt dein Team."
 }

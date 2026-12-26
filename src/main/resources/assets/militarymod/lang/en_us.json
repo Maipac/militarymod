@@ -1598,5 +1598,9 @@
   "gamerule.militarymod.repair_places.description": "Whether cities, bases, outposts and the other places of the mod repair battle damage. What you break or build there yourself is left alone.",
   "gamerule.militarymod.repair_delay_seconds": "Quiet time before rebuilding (seconds)",
   "gamerule.militarymod.repair_delay_seconds.description": "How long there must be no fighting nearby before the rebuilding starts.",
-  "message.militarymod.repaired": "%s blocks rebuilt, %s still waiting (not loaded or somebody is in the way)."
+  "message.militarymod.repaired": "%s blocks rebuilt, %s still waiting (not loaded or somebody is in the way).",
+  "gamerule.militarymod.starter_kit": "Starter kit for new players",
+  "gamerule.militarymod.starter_kit.description": "Players get a team, credits, food and weapons the first time they play in survival.",
+  "message.militarymod.starter_kit": "Welcome! You are in team %s, your war chest got %s credits, and your starter kit is in your inventory.",
+  "message.militarymod.starter_kit_hint": "Tip: place the supply terminal and right click it to shop. Press R to reload the pistol; the team badge changes your team."
 }

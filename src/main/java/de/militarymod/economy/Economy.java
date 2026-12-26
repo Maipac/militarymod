@@ -174,6 +174,7 @@ public final class Economy {
 	public static void init() {
 		ServerTickEvents.END_SERVER_TICK.register(Economy::tick);
 		Spoils.init();
+		StarterKit.init();
 		Shop.init();
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
 			dispatcher.register(Commands.literal("arsenal").then(Commands.literal("money")
