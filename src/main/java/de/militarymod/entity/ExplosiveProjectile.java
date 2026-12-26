@@ -1,8 +1,12 @@
 package de.militarymod.entity;
 
 import de.militarymod.Hits;
+import de.militarymod.block.ModBlocks;
 import de.militarymod.item.ModItems;
+import de.militarymod.repair.Damage;
+import de.militarymod.repair.Repairs;
 import de.militarymod.team.Teams;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -12,6 +16,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.EntityHitResult;
@@ -221,8 +226,27 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 				case SMOKE_MORTAR -> ArtilleryFire.smoke(server, this.position());
 				default -> server.explode(this, this.getX(), this.getY(), this.getZ(), kind().power, false, Level.ExplosionInteraction.MOB);
 			}
+			if (kind().power > 0.0F) {
+				wreckSentries(server, this.position());
+			}
 		}
 		this.discard();
+	}
+
+	/** A shell that lands this close to a sentry gun takes it out, even when its sandbags shield it from the blast. */
+	private static final double SENTRY_KILL_RADIUS = 2.0;
+
+	private static void wreckSentries(ServerLevel level, Vec3 impact) {
+		if (!level.getGameRules().get(GameRules.MOB_GRIEFING)) {
+			return;
+		}
+		BlockPos center = BlockPos.containing(impact);
+		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-2, -2, -2), center.offset(2, 2, 2))) {
+			if (level.getBlockState(pos).is(ModBlocks.SENTRY_TURRET) && Vec3.atCenterOf(pos).closerThan(impact, SENTRY_KILL_RADIUS)) {
+				// battle damage like any explosion: what gets rebuilt does not also drop
+				Damage.run(() -> level.destroyBlock(pos, !Repairs.willRebuild(level, pos)));
+			}
+		}
 	}
 
 	@Override

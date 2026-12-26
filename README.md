@@ -101,6 +101,10 @@ Die Taste **M** (änderbar unter Steuerung) öffnet in der Oberwelt eine Karte d
 - **Unterwegs:** Fußsoldaten marschieren auch weite Strecken. Vor Mauern und Gebäuden bleiben sie nicht stehen, sondern suchen den Weg außen herum (auch durch Holztüren). Nur wenn es gar keinen gibt, klettern sie beim Marschieren drüber. Fahrzeuge mit Soldaten am Steuer **fahren Bäume um** (nur natürlich gewachsene). Abschalten: `/gamerule militarymod:units_fell_trees false`. Kommen sie beim Angriff nicht durch, steigt die Besatzung aus und geht zu Fuß weiter.
 - Was du hältst, holt sich die Gegenseite (noch) nicht zurück.
 
+**Startausrüstung**
+- Wer eine Welt zum ersten Mal im **Überlebens- oder Abenteuermodus** spielt, kommt in ein Team (Militärwelt: Blau, sonst Rot; ein schon gewähltes Team bleibt), die Teamkasse bekommt **500 Credits**, und im Inventar liegen: eine geladene Pistole mit 2 vollen Magazinen und 48 Schuss 9 mm, ein Eisenschwert, 2 Handgranaten, 16 Brote, ein Nachschub-Terminal zum Einkaufen und ein Team-Abzeichen.
+- Jeder Spieler bekommt das einmal pro Welt (auch in bestehenden Welten), nach dem Tod nicht erneut. Abschalten: `/gamerule militarymod:starter_kit false`.
+
 **Du bist der General**
 - Orte erobern, Armee vergrößern, größere Orte erobern. Oben links stehen Rang, Truppen und das **nächste Ziel** mit Entfernung, Richtung und Schwierigkeit (Taste **O** blendet die Anzeige aus und ein).
 - **Truppenstärke:** Im Überleben befehligst du am Anfang höchstens 8 Soldaten. Jeder eingenommene Ort gibt mehr Plätze: Großstadt 16, Militärbasis, Luftwaffen- und Marinestützpunkt 10, Stadt 8, Festung, Flughafen und Hafen 6, Kleinstadt, Insel und Außenposten 4. Freie Orte, die niemand verteidigt, zählen halb. Gezählt werden alle deine Soldaten, auch weit entfernte. Ein gefallener oder wieder eingepackter Soldat macht seinen Platz frei.

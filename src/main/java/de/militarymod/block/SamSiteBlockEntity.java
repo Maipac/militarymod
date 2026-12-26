@@ -106,6 +106,7 @@ public class SamSiteBlockEntity extends BlockEntity implements TeamTower {
 		return ammo > 0 && mode != MODE_OFF;
 	}
 
+	@Override
 	public void setOwner(UUID owner) {
 		this.owner = owner;
 		this.setChanged();

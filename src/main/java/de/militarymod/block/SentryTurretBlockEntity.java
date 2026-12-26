@@ -47,8 +47,9 @@ public class SentryTurretBlockEntity extends BlockEntity implements TeamTower {
 	public static final int MODE_MONSTERS = 0;
 	public static final int MODE_ALL = 1;
 	public static final int MODE_OFF = 2;
-	private static final int FIRE_INTERVAL = 3;
-	private static final float DAMAGE = 5.0F;
+	private static final int FIRE_INTERVAL = 4;
+	/** Every round counts (see {@link Hits}), so this is 10 damage a second: an unarmoured player lasts two seconds. */
+	private static final float DAMAGE = 2.0F;
 
 	private int ammo;
 	private int mode = MODE_MONSTERS;
@@ -87,6 +88,7 @@ public class SentryTurretBlockEntity extends BlockEntity implements TeamTower {
 		return owner;
 	}
 
+	@Override
 	public void setOwner(UUID owner) {
 		this.owner = owner;
 		this.setChanged();
@@ -101,6 +103,11 @@ public class SentryTurretBlockEntity extends BlockEntity implements TeamTower {
 	public void setTeam(@Nullable Team team) {
 		this.team = team;
 		this.setChanged();
+	}
+
+	@Override
+	public boolean canBeTakenOver() {
+		return true;
 	}
 
 	/** Sets up the gun of a world-generated outpost: it fights for {@code team}, shoots at everyone foreign and comes loaded. */
