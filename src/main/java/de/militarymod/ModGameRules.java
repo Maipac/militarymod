@@ -50,6 +50,11 @@ public final class ModGameRules {
 		.category(GameRuleCategory.MISC)
 		.buildAndRegister(MilitaryMod.id("repair_delay_seconds"));
 
+	/** Whether a player gets a team, some credits and basic equipment the first time they play in survival. */
+	public static final GameRule<Boolean> STARTER_KIT = GameRuleBuilder.forBoolean(true)
+		.category(GameRuleCategory.PLAYER)
+		.buildAndRegister(MilitaryMod.id("starter_kit"));
+
 	private ModGameRules() {}
 
 	public static void init() {}

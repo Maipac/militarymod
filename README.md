@@ -101,6 +101,10 @@ Die Taste **M** (änderbar unter Steuerung) öffnet in der Oberwelt eine Karte d
 - **Unterwegs:** Fußsoldaten marschieren auch weite Strecken. Vor Mauern und Gebäuden bleiben sie nicht stehen, sondern suchen den Weg außen herum (auch durch Holztüren). Nur wenn es gar keinen gibt, klettern sie beim Marschieren drüber. Fahrzeuge mit Soldaten am Steuer **fahren Bäume um** (nur natürlich gewachsene). Abschalten: `/gamerule militarymod:units_fell_trees false`. Kommen sie beim Angriff nicht durch, steigt die Besatzung aus und geht zu Fuß weiter.
 - Was du hältst, holt sich die Gegenseite (noch) nicht zurück.
 
+**Startausrüstung**
+- Wer eine Welt zum ersten Mal im **Überlebens- oder Abenteuermodus** spielt, kommt in ein Team (Militärwelt: Blau, sonst Rot; ein schon gewähltes Team bleibt), die Teamkasse bekommt **500 Credits**, und im Inventar liegen: eine geladene Pistole mit 2 vollen Magazinen und 48 Schuss 9 mm, ein Eisenschwert, 2 Handgranaten, 16 Brote, ein Nachschub-Terminal zum Einkaufen und ein Team-Abzeichen.
+- Jeder Spieler bekommt das einmal pro Welt (auch in bestehenden Welten), nach dem Tod nicht erneut. Abschalten: `/gamerule militarymod:starter_kit false`.
+
 **Steuern, Nachschub-Terminal und Beute**
 - Jeder **selbst eingenommene** Ort zahlt deinem Team einmal pro Minecraft-Tag (20 Minuten) Credits: Großstadt 400, Stadt 200, Kleinstadt 100, Militärbasis, Luftwaffen- und Marinestützpunkt 300, Festung, Flughafen und Hafen 250, Insel 150, Außenposten 100. Spieler ohne Team nutzen das Standardteam der Militärwelt.
 - Bei jeder neuen Einnahme stellt sich am Kommandoposten ein **Nachschub-Terminal** auf. Du kannst es auch selbst bauen (4 Eisenbarren, 1 Glasscheibe, 1 Redstone, 3 Bretter). Rechtsklick öffnet den Laden: Munition, Bomben, Material, Waffen, Soldaten, Fahrzeuge, Luftwaffe, Marine, Stellungen und Strategisches, einzeln oder fünffach. Im Kreativmodus ist alles gratis.
