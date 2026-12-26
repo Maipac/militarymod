@@ -120,6 +120,7 @@ public class CramBlockEntity extends BlockEntity implements TeamTower {
 		this.setChanged();
 	}
 
+	@Override
 	public void setOwner(UUID owner) {
 		this.owner = owner;
 		this.setChanged();

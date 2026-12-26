@@ -60,6 +60,7 @@ public class AirDefenseBlockEntity extends BlockEntity implements TeamTower {
 		return ammo;
 	}
 
+	@Override
 	public void setOwner(@Nullable UUID owner) {
 		this.owner = owner;
 		this.setChanged();
