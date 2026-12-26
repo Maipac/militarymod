@@ -36,8 +36,9 @@ public final class ModBlocks {
 	public static final Block SILO_PART = registerNoItem("silo_part", SiloPartBlock::new,
 		BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(15.0F, 1200.0F).sound(SoundType.STONE).noLootTable()
 			.lightLevel(s -> s.getValue(SiloPartBlock.PART) == SiloPartBlock.Part.LAMP ? 13 : 0));
+	// low blast resistance on purpose: one rocket has to take the gun out
 	public static final Block SENTRY_TURRET = register("sentry_turret", SentryTurretBlock::new,
-		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(6.0F, 20.0F).sound(SoundType.METAL).noOcclusion(), Rarity.RARE);
+		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(6.0F, 1.0F).sound(SoundType.METAL).noOcclusion(), Rarity.RARE);
 	public static final Block RADAR_STATION = register("radar_station", RadarStationBlock::new,
 		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5.0F, 12.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 5), Rarity.RARE);
 	public static final Block LONG_RADAR = register("long_radar", LongRadarBlock::new,

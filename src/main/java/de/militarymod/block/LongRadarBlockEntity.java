@@ -77,6 +77,7 @@ public class LongRadarBlockEntity extends RadarStationBlockEntity implements Tea
 		setChanged();
 	}
 
+	@Override
 	public void setOwner(UUID owner) {
 		this.owner = owner;
 		setChanged();
