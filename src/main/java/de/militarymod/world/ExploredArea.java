@@ -24,8 +24,9 @@ import org.jspecify.annotations.Nullable;
 /**
  * Keeps what a player has already seen as it was when the map changes. The first time a world is opened after a change, every
  * cell of the map in which a chunk has ever been saved is noted in the world folder, once for each change:
- * {@code cells} keep their old content, so the special places only appear elsewhere and no building is broken off, and the
- * cities in {@code occupation} stay occupied or free as they were. A new world has nothing to note.
+ * {@code cells} keep their old content, so the special places only appear elsewhere and no building is broken off, the
+ * cities in {@code occupation} stay occupied or free as they were, and no stronghold is put into {@code strongholds}. A new
+ * world has nothing to note.
  */
 public final class ExploredArea {
 	private static final String FILE = "militarymod_explored.json";
@@ -38,12 +39,12 @@ public final class ExploredArea {
 	/** Called before the levels of a server are created. */
 	static void starting(MinecraftServer starting) {
 		server = starting;
-		WorldLayout.protect(Set.of(), Set.of());
+		WorldLayout.protect(Set.of(), Set.of(), Set.of());
 	}
 
 	static void stopped() {
 		server = null;
-		WorldLayout.protect(Set.of(), Set.of());
+		WorldLayout.protect(Set.of(), Set.of(), Set.of());
 	}
 
 	/** Hands the explored cells of the running world to the map. Called by the generator of the Militärwelt. */
@@ -59,15 +60,14 @@ public final class ExploredArea {
 				? JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject()
 				: new JsonObject();
 			JsonArray explored = null;
-			for (String part : new String[] {"cells", "occupation"}) {
+			for (String part : new String[] {"cells", "occupation", "strongholds"}) {
 				if (json.has(part)) {
 					continue;
 				}
 				if (explored == null) {
 					explored = list(scan(DimensionType.getStorageFolder(Level.OVERWORLD, root).resolve("region")));
 					if (!explored.isEmpty()) {
-						MilitaryMod.LOGGER.info("Militärwelt: {} already explored cells keep their old {}", explored.size(),
-							part.equals("cells") ? "content" : "occupation");
+						MilitaryMod.LOGGER.info("Militärwelt: {} already explored cells stay as they are ({})", explored.size(), part);
 					}
 				}
 				json.add(part, explored);
@@ -75,7 +75,8 @@ public final class ExploredArea {
 			if (explored != null) {
 				Files.writeString(file, json.toString(), StandardCharsets.UTF_8);
 			}
-			WorldLayout.protect(keys(json.getAsJsonArray("cells")), keys(json.getAsJsonArray("occupation")));
+			WorldLayout.protect(keys(json.getAsJsonArray("cells")), keys(json.getAsJsonArray("occupation")),
+				keys(json.getAsJsonArray("strongholds")));
 		} catch (IOException | RuntimeException e) {
 			MilitaryMod.LOGGER.error("Militärwelt: could not note the explored area", e);
 		}

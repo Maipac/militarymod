@@ -133,6 +133,10 @@ public final class ModEntities {
 	public static final EntityType<SoldierEntity> SOLDIER = register("soldier",
 		EntityType.Builder.of(SoldierEntity::new, MobCategory.MISC).sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8).updateInterval(2));
 
+	/** The boss of an enemy stronghold, a soldier a size bigger. */
+	public static final EntityType<GeneralEntity> GENERAL = register("general",
+		EntityType.Builder.of(GeneralEntity::new, MobCategory.MISC).sized(0.72F, 2.34F).eyeHeight(2.09F).clientTrackingRange(10).updateInterval(2));
+
 	/** Not saved: the spawner of the Militärwelt puts new civilians around the players. */
 	public static final EntityType<CivilianEntity> CIVILIAN = register("civilian",
 		EntityType.Builder.of(CivilianEntity::new, MobCategory.MISC).noSave().noLootTable().sized(0.6F, 1.95F).eyeHeight(1.74F)
@@ -173,6 +177,7 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(ATTACK_HELICOPTER, AttackHelicopterEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(STRIKE_JET, StrikeJetEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(SOLDIER, SoldierEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(GENERAL, GeneralEntity.createGeneralAttributes());
 		FabricDefaultAttributeRegistry.register(CIVILIAN, CivilianEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(SPY_PLANE, SpyPlaneEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(HEAVY_BOMBER, HeavyBomberEntity.createAttributes());

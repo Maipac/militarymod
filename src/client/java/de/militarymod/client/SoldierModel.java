@@ -72,7 +72,9 @@ public class SoldierModel extends HumanoidModel<SoldierRenderState> {
 		this.goggles.visible = role == SoldierEntity.Role.COMMANDO;
 		this.mask.visible = role == SoldierEntity.Role.BREACHER;
 		this.scope.visible = role == SoldierEntity.Role.RAILGUNNER;
-		this.rightPlate.visible = this.leftPlate.visible = role == SoldierEntity.Role.BREACHER || role == SoldierEntity.Role.HEAVY;
+		// on the general's skin the plates are golden epaulettes
+		this.rightPlate.visible = this.leftPlate.visible = role == SoldierEntity.Role.BREACHER || role == SoldierEntity.Role.HEAVY
+			|| state.general;
 		this.pack.visible = role == SoldierEntity.Role.COMMANDO || role == SoldierEntity.Role.BREACHER
 			|| role == SoldierEntity.Role.RAILGUNNER;
 		this.antenna.visible = role == SoldierEntity.Role.COMMANDO;

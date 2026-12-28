@@ -14,7 +14,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>The world is a grid of cells of {@value #CELL} blocks. Every cell has a node; neighbouring nodes are joined by a
  * highway. A cell holds a city around its node, a military base next to it, one of the special places ({@link Site}: airport,
  * air force base, harbour, naval base, island) or countryside. Around the spawn the cells follow a fixed pattern (turned by the
- * seed), so that there is always something to see and something to fight.
+ * seed), so that there is always something to see and something to fight. Further out stand the strongholds of the enemy
+ * with their generals: one close to the start, and then one in every square of {@value #PROVINCE} x {@value #PROVINCE} cells.
  *
  * <p>The special places came later than the first worlds. Cells in which something had been generated before keep exactly their
  * old content (see {@link #protect}), so that nothing is ever cut off at the edge of the explored land.
@@ -137,10 +138,19 @@ public final class WorldLayout {
 	private static volatile Set<Long> protectedCells = Set.of();
 	/** Keys of the cells whose cities stay occupied or free as they were before the roll for it was mended. */
 	private static volatile Set<Long> oldOccupationCells = Set.of();
+	/** Keys of the cells that had been explored before there were strongholds: they never get one. */
+	private static volatile Set<Long> noStrongholdCells = Set.of();
+	/** Edge, in cells, of the squares that hold one stronghold each. */
+	private static final int PROVINCE = 4;
+	/** No key of a cell: nothing fits. */
+	private static final long NOWHERE = Long.MIN_VALUE;
 
 	private final long seed;
 	private final Set<Long> explored;
 	private final Set<Long> oldOccupation;
+	private final Set<Long> noStronghold;
+	private final Map<Long, Long> provinces = new ConcurrentHashMap<>();
+	private volatile Long nearStronghold;
 	/** Quarter turns of the fixed pattern around the spawn. */
 	private final int turn;
 	private final int seaX;
@@ -148,10 +158,11 @@ public final class WorldLayout {
 	private final Map<Long, Cell> cells = new ConcurrentHashMap<>();
 	private final Map<Long, List<Road>> roads = new ConcurrentHashMap<>();
 
-	private WorldLayout(long seed, Set<Long> explored, Set<Long> oldOccupation) {
+	private WorldLayout(long seed, Set<Long> explored, Set<Long> oldOccupation, Set<Long> noStronghold) {
 		this.seed = seed;
 		this.explored = explored;
 		this.oldOccupation = oldOccupation;
+		this.noStronghold = noStronghold;
 		this.turn = (int) (mix(seed, 0, 0, 1) & 3);
 		int[] sea = turned(0, 1);
 		this.seaX = sea[0] * 2900;
@@ -159,17 +170,18 @@ public final class WorldLayout {
 	}
 
 	public static WorldLayout of(long seed) {
-		return CACHE.computeIfAbsent(seed, s -> new WorldLayout(s, protectedCells, oldOccupationCells));
+		return CACHE.computeIfAbsent(seed, s -> new WorldLayout(s, protectedCells, oldOccupationCells, noStrongholdCells));
 	}
 
 	/**
 	 * Sets the cells (see {@link #key}) of the world that is about to run which were explored before the map changed:
-	 * {@code cells} have no special places, and the cities in {@code occupation} stay occupied or free as before. Forgets every
-	 * map computed so far, so call it before the world is generated.
+	 * {@code cells} have no special places, the cities in {@code occupation} stay occupied or free as before, and
+	 * {@code strongholds} get no stronghold. Forgets every map computed so far, so call it before the world is generated.
 	 */
-	public static void protect(Set<Long> cells, Set<Long> occupation) {
+	public static void protect(Set<Long> cells, Set<Long> occupation, Set<Long> strongholds) {
 		protectedCells = Set.copyOf(cells);
 		oldOccupationCells = Set.copyOf(occupation);
+		noStrongholdCells = Set.copyOf(strongholds);
 		CACHE.clear();
 	}
 
@@ -423,6 +435,10 @@ public final class WorldLayout {
 
 	private Cell makeCell(int i, int j) {
 		Cell plain = plainCell(i, j);
+		Site stronghold = strongholdIn(i, j);
+		if (stronghold != null) {
+			return new Cell(i, j, plain.nodeX(), plain.nodeZ(), Kind.SITE, null, null, stronghold);
+		}
 		if (explored.contains(key(i, j)) || pattern(i, j) != null) {
 			return plain;
 		}
@@ -433,6 +449,81 @@ public final class WorldLayout {
 		// the node stays where it is, and water stays water: the highways are the same with and without the site
 		Kind kind = plain.kind() == Kind.SEA ? Kind.SEA : Kind.SITE;
 		return new Cell(i, j, plain.nodeX(), plain.nodeZ(), kind, null, null, site);
+	}
+
+	// ------------------------------------------------------------------ strongholds
+
+	/** The stronghold this cell could hold: only open country or a base makes way for one, never a city. */
+	private Site strongholdFit(int i, int j) {
+		if (noStronghold.contains(key(i, j)) || pattern(i, j) != null || wantedSite(i, j) != null
+			|| Math.max(Math.abs(i), Math.abs(j)) < 2) {
+			return null;
+		}
+		Cell plain = plainCell(i, j);
+		return plain.kind() == Kind.COUNTRY || plain.kind() == Kind.BASE ? SitePlanner.stronghold(this, plain) : null;
+	}
+
+	/** The one close to the start: the first cell that can hold it, ring by ring around the spawn. */
+	private long nearStronghold() {
+		Long near = nearStronghold;
+		if (near == null) {
+			near = NOWHERE;
+			for (int ring = 2; ring <= 6 && near == NOWHERE; ring++) {
+				long best = Long.MAX_VALUE;
+				for (int i = -ring; i <= ring; i++) {
+					for (int j = -ring; j <= ring; j++) {
+						if (Math.max(Math.abs(i), Math.abs(j)) != ring || strongholdFit(i, j) == null) {
+							continue;
+						}
+						long order = mix(seed, i, j, 90);
+						if (order < best) {
+							best = order;
+							near = key(i, j);
+						}
+					}
+				}
+			}
+			nearStronghold = near;
+		}
+		return near;
+	}
+
+	/**
+	 * The cell of a province that holds its stronghold. Only the first 3 x 3 cells of a province are in the running, so two
+	 * neighbours are never right next to each other, and none stands close to the one by the start.
+	 */
+	private long strongholdOfProvince(int pi, int pj) {
+		Long chosen = provinces.get(key(pi, pj));
+		if (chosen == null) {
+			chosen = NOWHERE;
+			long best = Long.MAX_VALUE;
+			long near = nearStronghold();
+			for (int i = pi * PROVINCE; i < pi * PROVINCE + PROVINCE - 1; i++) {
+				for (int j = pj * PROVINCE; j < pj * PROVINCE + PROVINCE - 1; j++) {
+					long order = mix(seed, i, j, 91);
+					boolean crowded = near != NOWHERE && Math.abs(i - (int) (near >> 32)) <= 2 && Math.abs(j - (int) near) <= 2;
+					if (order < best && !crowded && strongholdFit(i, j) != null) {
+						best = order;
+						chosen = key(i, j);
+					}
+				}
+			}
+			provinces.put(key(pi, pj), chosen);
+		}
+		return chosen;
+	}
+
+	private Site strongholdIn(int i, int j) {
+		long here = key(i, j);
+		if (here == nearStronghold() || here == strongholdOfProvince(Math.floorDiv(i, PROVINCE), Math.floorDiv(j, PROVINCE))) {
+			return strongholdFit(i, j);
+		}
+		return null;
+	}
+
+	/** The name of the general of a stronghold. */
+	public static String generalName(Site stronghold) {
+		return SitePlanner.general(stronghold);
 	}
 
 	/** The cell without special places. */
@@ -667,11 +758,12 @@ public final class WorldLayout {
 		}
 		int gateR = switch (site.type()) {
 			case AIRPORT, AIRBASE -> 62;
+			case STRONGHOLD -> Site.STRONGHOLD_WALL + 2;
 			case HARBOR -> -Site.HARBOR_LAND + 2;
 			default -> -Site.NAVY_LAND + 2;
 		};
 		// the gate looks away from the middle of the site, towards +r at airfields and towards the land at the coast
-		Site.Facing out = site.type().airfield() ? site.facing().right() : site.facing().left();
+		Site.Facing out = site.type().airfield() || site.type() == Site.Type.STRONGHOLD ? site.facing().right() : site.facing().left();
 		int gx = site.wx(0, gateR);
 		int gz = site.wz(0, gateR);
 		int ex = out.dx == 0 ? gx : cell.nodeX();

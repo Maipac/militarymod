@@ -44,7 +44,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Territory {
 	public enum Kind {
-		METROPOLIS, CITY, TOWN, BASE, AIRBASE, NAVY, FORT, OUTPOST, AIRPORT, HARBOR, ISLAND;
+		METROPOLIS, CITY, TOWN, BASE, AIRBASE, NAVY, FORT, OUTPOST, AIRPORT, HARBOR, ISLAND, STRONGHOLD;
 
 		public String key() {
 			return name().toLowerCase(Locale.ROOT);
@@ -140,16 +140,17 @@ public final class Territory {
 	}
 
 	private static Place of(WorldLayout layout, int i, int j, Site site) {
-		boolean stronghold = site.type() == Site.Type.ISLAND
+		boolean fort = site.type() == Site.Type.ISLAND
 			&& (site.variant() == Site.ISLAND_MILITARY || site.variant() == Site.ISLAND_AIRSTRIP);
 		Kind kind = switch (site.type()) {
 			case AIRPORT -> Kind.AIRPORT;
 			case AIRBASE -> Kind.AIRBASE;
 			case HARBOR -> Kind.HARBOR;
 			case NAVY -> Kind.NAVY;
-			case ISLAND -> stronghold ? Kind.FORT : Kind.ISLAND;
+			case ISLAND -> fort ? Kind.FORT : Kind.ISLAND;
+			case STRONGHOLD -> Kind.STRONGHOLD;
 		};
-		boolean military = kind == Kind.AIRBASE || kind == Kind.NAVY || kind == Kind.FORT;
+		boolean military = kind == Kind.AIRBASE || kind == Kind.NAVY || kind == Kind.FORT || kind == Kind.STRONGHOLD;
 		// the open spot of each kind, in the frame of the site
 		int r = switch (site.type()) {
 			case AIRPORT -> 42;
@@ -157,6 +158,7 @@ public final class Territory {
 			case HARBOR -> -36;
 			case NAVY -> -14;
 			case ISLAND -> site.variant() == Site.ISLAND_AIRSTRIP ? 12 : 0;
+			case STRONGHOLD -> Site.STRONGHOLD_POST_R;
 		};
 		int px = site.wx(0, r);
 		int pz = site.wz(0, r);
@@ -339,7 +341,8 @@ public final class Territory {
 		Block concrete = Blocks.CONCRETE.pick(dye(from));
 		Block banner = Blocks.BANNER.pick(dye(from));
 		BlockPos post = place.post();
-		for (BlockPos pos : BlockPos.betweenClosed(post.offset(-30, -2, -30), post.offset(30, 14, 30))) {
+		int reach = paintReach(place);
+		for (BlockPos pos : BlockPos.betweenClosed(post.offset(-reach, -2, -reach), post.offset(reach, 17, reach))) {
 			if (!level.isLoaded(pos)) {
 				continue;
 			}
@@ -350,6 +353,11 @@ public final class Territory {
 				level.setBlock(pos, Blocks.BANNER.pick(dye(to)).withPropertiesOf(state), Block.UPDATE_CLIENTS);
 			}
 		}
+	}
+
+	/** How far from the command post a place shows the colours of whoever holds it: a stronghold up to its outer wall. */
+	private static int paintReach(Place place) {
+		return place.kind() == Kind.STRONGHOLD ? Site.STRONGHOLD_WALL - Site.STRONGHOLD_POST_R + 4 : 30;
 	}
 
 	// ------------------------------------------------------------------ rebuilding after a fight
@@ -379,8 +387,8 @@ public final class Territory {
 					return CityBuilder.flag(to);
 				}
 			}
-		} else if (Math.abs(pos.getX() - post.getX()) <= 30 && Math.abs(pos.getZ() - post.getZ()) <= 30
-			&& pos.getY() - post.getY() >= -2 && pos.getY() - post.getY() <= 14) {
+		} else if (Math.abs(pos.getX() - post.getX()) <= paintReach(place) && Math.abs(pos.getZ() - post.getZ()) <= paintReach(place)
+			&& pos.getY() - post.getY() >= -2 && pos.getY() - post.getY() <= 17) {
 			if (original.is(Blocks.CONCRETE.pick(dye(from)))) {
 				return Blocks.CONCRETE.pick(dye(to)).defaultBlockState();
 			}

@@ -22,8 +22,8 @@ import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
 /**
- * {@code /arsenal places}: where the nearest airport, air force base, harbour, naval base and island are;
- * {@code /arsenal places <kind>}: the nearest few of one kind. A click on a line puts a teleport command into the chat.
+ * {@code /arsenal places}: where the nearest airport, air force base, harbour, naval base, island and stronghold are;
+ * {@code /arsenal places <kind>}: the nearest few of one kind ({@code /arsenal hochburg} for the strongholds). A click on a line puts a teleport command into the chat.
  */
 final class SiteCommand {
 	private SiteCommand() {}
@@ -39,6 +39,8 @@ final class SiteCommand {
 				places.then(Commands.literal(type.name().toLowerCase(Locale.ROOT)).executes(ctx -> list(ctx.getSource(), type)));
 			}
 			dispatcher.register(Commands.literal("arsenal").then(places));
+			dispatcher.register(Commands.literal("arsenal").then(Commands.literal("hochburg")
+				.executes(ctx -> list(ctx.getSource(), Site.Type.STRONGHOLD))));
 		});
 	}
 
@@ -127,7 +129,8 @@ final class SiteCommand {
 		MutableComponent line = Component.translatable("message.militarymod.city_line", site.name(), kind(site), distance,
 			Component.translatable("compass." + heading), site.x(), site.z());
 		boolean military = site.type() == Site.Type.AIRBASE || site.type() == Site.Type.NAVY
-			|| site.type() == Site.Type.ISLAND && (site.variant() == Site.ISLAND_MILITARY || site.variant() == Site.ISLAND_AIRSTRIP);
+			|| site.type() == Site.Type.ISLAND && (site.variant() == Site.ISLAND_MILITARY || site.variant() == Site.ISLAND_AIRSTRIP)
+			|| site.type() == Site.Type.STRONGHOLD;
 		if (military) {
 			line.append(Component.literal(" [")).append(Team.values()[site.team()].displayName()).append(Component.literal("]"));
 		}

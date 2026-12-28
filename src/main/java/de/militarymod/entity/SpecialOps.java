@@ -227,7 +227,8 @@ public final class SpecialOps {
 
 	/** A free spot of its own around the post, preferably with some cover next to it. */
 	static BlockPos holdingSpot(SoldierEntity soldier, BlockPos post) {
-		if (!(soldier.level() instanceof ServerLevel level) || !level.isLoaded(post)) {
+		// while the world is being generated blocks must not be asked from the worker thread (it would wait for itself)
+		if (!(soldier.level() instanceof ServerLevel level) || !level.getServer().isSameThread() || !level.isLoaded(post)) {
 			return post;
 		}
 		BlockPos best = post;

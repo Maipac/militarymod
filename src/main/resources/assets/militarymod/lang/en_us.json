@@ -1602,5 +1602,22 @@
   "gamerule.militarymod.starter_kit": "Starter kit for new players",
   "gamerule.militarymod.starter_kit.description": "Players get a team, credits, food and weapons the first time they play in survival.",
   "message.militarymod.starter_kit": "Welcome! You are in team %s, your war chest got %s credits, and your starter kit is in your inventory.",
-  "message.militarymod.starter_kit_hint": "Tip: place the supply terminal and right click it to shop. Press R to reload the pistol; the team badge changes your team."
+  "message.militarymod.starter_kit_hint": "Tip: place the supply terminal and right click it to shop. Press R to reload the pistol; the team badge changes your team.",
+  "entity.militarymod.general": "General",
+  "entity.militarymod.general.named": "General %s",
+  "item.militarymod.general_medal": "General's Medal",
+  "item.militarymod.general_medal.lore": "Taken from General %1$s of %2$s",
+  "place.militarymod.stronghold": "Stronghold",
+  "site.militarymod.stronghold": "Enemy stronghold",
+  "screen.militarymod.map.legend.stronghold": "Stronghold",
+  "message.militarymod.stronghold_enter": "General %s reigns here",
+  "message.militarymod.stronghold_general": "%1$s: defeat General %2$s first!",
+  "message.militarymod.general_bar": "General %1$s of %2$s",
+  "message.militarymod.general_volley": "%s: \"Grenades!\"",
+  "message.militarymod.general_strike": "%s: \"Fire on their position!\" Get out of the ring!",
+  "message.militarymod.general_reinforce": "%s: \"Guards, to me!\"",
+  "message.militarymod.general_fallen": "General %1$s of %2$s has been defeated by %3$s!",
+  "message.militarymod.general_unknown": "unknown hands",
+  "message.militarymod.general_defeated": "General %s is defeated",
+  "message.militarymod.general_take_post": "Hold the command post to take the stronghold"
 }

@@ -4,6 +4,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import de.militarymod.block.SamSiteBlockEntity;
 import de.militarymod.block.SentryTurretBlockEntity;
 import de.militarymod.entity.CivilianEntity;
+import de.militarymod.entity.GeneralEntity;
 import de.militarymod.entity.SoldierEntity;
 import de.militarymod.entity.SpecialOps;
 import de.militarymod.entity.TankEntity;
@@ -183,7 +184,7 @@ public final class CityWatcher {
 		if (holder.team() == null && !ownSoldiers(level, place, player)) {
 			return;
 		}
-		press(level, place.id(), Component.literal(city.name), place.post(), holder.team(), player, city.occupied && !holder.taken(),
+		press(level, place.id(), Component.literal(city.name), place.post(), holder.team(), null, player, city.occupied && !holder.taken(),
 			() -> liberate(level, city, player));
 	}
 
@@ -232,10 +233,11 @@ public final class CityWatcher {
 			return;
 		}
 		if (city != null) {
-			press(level, place.id(), Component.literal(city.name), place.post(), holder.team(), owner, city.occupied && !holder.taken(),
-				() -> liberate(level, city, owner));
+			press(level, place.id(), Component.literal(city.name), place.post(), holder.team(), null, owner,
+				city.occupied && !holder.taken(), () -> liberate(level, city, owner));
 		} else {
-			press(level, place.id(), title(place), place.post(), holder.team(), owner, false, () -> takeOver(level, place, holder, owner));
+			press(level, place.id(), title(place), place.post(), holder.team(), boss(level, place, holder), owner, false,
+				() -> takeOver(level, place, holder, owner));
 		}
 	}
 
@@ -250,6 +252,9 @@ public final class CityWatcher {
 		boolean mine = holder.heldBy(Teams.of(player));
 		if (!place.id().equals(LAST_PLACE.put(player.getUUID(), place.id()))) {
 			Component subtitle = mine ? Component.translatable("message.militarymod.place_yours").withStyle(ChatFormatting.GREEN)
+				: place.kind() == Territory.Kind.STRONGHOLD && !holder.taken() && layout(level) != null
+					? Component.translatable("message.militarymod.stronghold_enter",
+						WorldLayout.generalName(layout(level).cellAt(place.x(), place.z()).site())).withStyle(ChatFormatting.RED)
 				: holder.team() != null ? Component.translatable("message.militarymod.place_enemy", holder.team().displayName())
 					.withStyle(ChatFormatting.RED)
 				: Component.translatable("message.militarymod.place_neutral").withStyle(ChatFormatting.GRAY);
@@ -274,7 +279,8 @@ public final class CityWatcher {
 		if (holder.team() == null && !ownSoldiers(level, place, player)) {
 			return;
 		}
-		press(level, place.id(), title(place), place.post(), holder.team(), player, false, () -> takeOver(level, place, holder, player));
+		press(level, place.id(), title(place), place.post(), holder.team(), boss(level, place, holder), player, false,
+			() -> takeOver(level, place, holder, player));
 	}
 
 	/** "Militärbasis Adler"; special places of the coast and the airfields already carry their kind in the name. */
@@ -301,9 +307,23 @@ public final class CityWatcher {
 			Component.translatable("message.militarymod.place_won").withStyle(ChatFormatting.GREEN));
 	}
 
-	/** One step of the fight for a command post: once the defenders are gone, holding it wins the place. */
-	private static void press(ServerLevel level, String id, Component name, BlockPos post, @Nullable Team foe, ServerPlayer player,
-		boolean freeing, Runnable won) {
+	/** The general of a stronghold as long as he lives, else null. */
+	private static @Nullable GeneralEntity boss(ServerLevel level, Territory.Place place, Territory.Holder holder) {
+		if (place.kind() != Territory.Kind.STRONGHOLD || holder.team() == null) {
+			return null;
+		}
+		int[] a = place.area();
+		AABB box = new AABB(a[0], place.post().getY() - 24, a[1], a[2] + 1, place.post().getY() + 40, a[3] + 1);
+		return level.getEntitiesOfClass(GeneralEntity.class, box, g -> g.isAlive() && g.team() == holder.team())
+			.stream().findFirst().orElse(null);
+	}
+
+	/**
+	 * One step of the fight for a command post: once the defenders are gone (and, in a stronghold, the general), holding it
+	 * wins the place.
+	 */
+	private static void press(ServerLevel level, String id, Component name, BlockPos post, @Nullable Team foe,
+		@Nullable GeneralEntity boss, ServerPlayer player, boolean freeing, Runnable won) {
 		Siege siege = SIEGES.computeIfAbsent(id, k -> new Siege(name));
 		siege.bar.addPlayer(player);
 		if (siege.attacked) {
@@ -311,7 +331,9 @@ public final class CityWatcher {
 		}
 		siege.attacked = true;
 		int defenders = foe == null ? 0 : defenders(level, post, foe).size();
-		if (defenders > 0) {
+		if (boss != null) {
+			siege.bar.setName(Component.translatable("message.militarymod.stronghold_general", name, boss.general()));
+		} else if (defenders > 0) {
 			siege.bar.setName(Component.translatable(freeing ? "message.militarymod.siege_defenders" : "message.militarymod.place_defenders",
 				name, defenders));
 		} else {

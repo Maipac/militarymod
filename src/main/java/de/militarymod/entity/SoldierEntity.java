@@ -406,7 +406,7 @@ public class SoldierEntity extends PathfinderMob {
 	}
 
 	/** Named after the role in the team's colour, followed by the unit's name. */
-	private void refreshName() {
+	protected void refreshName() {
 		MutableComponent name = Component.translatable("entity.militarymod.soldier." + role().getSerializedName());
 		if (!unitName.isEmpty()) {
 			name.append(Component.literal(" · " + unitName));
@@ -445,6 +445,28 @@ public class SoldierEntity extends PathfinderMob {
 			Units.gone(this);
 		}
 		super.remove(reason);
+	}
+
+	// ------------------------------------------------------------------ what the role allows; a general has his own
+
+	/** How far this soldier shoots. */
+	protected double fireRange() {
+		return role().range;
+	}
+
+	/** What one bullet does. */
+	protected float fireDamage() {
+		return role().damage;
+	}
+
+	/** Ticks of pause after a burst. */
+	protected int firePause() {
+		return role().pause;
+	}
+
+	/** Whether a guard stays at its post instead of running after a foe. */
+	protected boolean holdsPost() {
+		return role().elite;
 	}
 
 	// ------------------------------------------------------------------ orders
@@ -906,12 +928,12 @@ public class SoldierEntity extends PathfinderMob {
 	/** Movement while there is a target. Returns whether the soldier is walking. */
 	private boolean combatMove(LivingEntity target, boolean seen) {
 		double dist = this.distanceTo(target);
-		if (seen && dist <= role().range * 0.85) {
+		if (seen && dist <= fireRange() * 0.85) {
 			this.getNavigation().stop();
 			return false;
 		}
 		// special forces that hold a position do not let themselves be lured away from it
-		if (order == Order.GUARD && role().elite && anchor != null
+		if (order == Order.GUARD && holdsPost() && anchor != null
 				&& target.distanceToSqr(Vec3.atCenterOf(anchor)) > Mth.square(radius + 4.0)) {
 			return orderMove((ServerLevel) this.level());
 		}
@@ -1038,10 +1060,10 @@ public class SoldierEntity extends PathfinderMob {
 			focus = null;
 		}
 		LivingEntity current = getTarget();
-		if (current != null && validTarget(current) && this.distanceTo(current) <= Math.max(role().range, 28.0) * 1.3) {
+		if (current != null && validTarget(current) && this.distanceTo(current) <= Math.max(fireRange(), 28.0) * 1.3) {
 			return;
 		}
-		double detect = Math.max(role().range, role().elite ? 40.0 : 28.0);
+		double detect = Math.max(fireRange(), role().elite ? 40.0 : 28.0);
 		AABB box = this.getBoundingBox().inflate(detect, 14.0, detect);
 		List<LivingEntity> foes = level.getEntitiesOfClass(LivingEntity.class, box,
 			e -> this.distanceToSqr(e) <= detect * detect && validTarget(e));
@@ -1092,7 +1114,7 @@ public class SoldierEntity extends PathfinderMob {
 	private void tryShoot(ServerLevel level, LivingEntity target, boolean moving) {
 		Role role = role();
 		double dist = this.distanceTo(target);
-		if (shootCooldown > 0 || dist > role.range) {
+		if (shootCooldown > 0 || dist > fireRange()) {
 			return;
 		}
 		Vec3 eye = this.getEyePosition();
@@ -1105,7 +1127,7 @@ public class SoldierEntity extends PathfinderMob {
 			burstLeft = role.burst;
 		}
 		burstLeft--;
-		shootCooldown = burstLeft > 0 ? role.interval : role.pause + this.random.nextInt(7);
+		shootCooldown = burstLeft > 0 ? role.interval : firePause() + this.random.nextInt(7);
 
 		if (role == Role.RAILGUNNER) {
 			SpecialOps.fireRailgun(this, level, aim.normalize(), role.damage);
@@ -1121,7 +1143,7 @@ public class SoldierEntity extends PathfinderMob {
 			from = eye.add(dir.scale(0.7)).add(0, -0.25, 0);
 			Vec3 end = from.add(dir.scale(aim.length() + 1.0));
 			if (target.getBoundingBox().inflate(0.15).clip(from, end).isPresent()) {
-				hits += role.damage;
+				hits += fireDamage();
 			}
 		}
 		if (hits > 0) {
