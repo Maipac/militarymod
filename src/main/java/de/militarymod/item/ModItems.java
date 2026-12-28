@@ -211,6 +211,9 @@ public final class ModItems {
 	/** A small, fast motor boat for two (and the boat of the dock of the aircraft carrier). */
 	public static final Item SPEEDBOAT = register("speedboat", SpeedboatItem::new, new Item.Properties().rarity(Rarity.RARE));
 
+	/** The medal of a defeated enemy general, a trophy. */
+	public static final Item GENERAL_MEDAL = register("general_medal", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.EPIC));
+
 	public static final ResourceKey<CreativeModeTab> TAB_KEY = ResourceKey.create(Registries.CREATIVE_MODE_TAB, MilitaryMod.id("arsenal"));
 
 	private ModItems() {}

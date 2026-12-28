@@ -92,6 +92,17 @@ Die Waffen werden über Magazine nachgeladen (Pistole, MP, STANAG, Scharfschütz
 - `/arsenal places` zeigt den nächsten Ort jeder Art, `/arsenal places airport|airbase|harbor|navy|island` die vier nächsten einer Art. Klick auf die Zeile trägt den Teleport-Befehl in den Chat ein.
 - **Schon gespielte Welten:** Die neuen Orte entstehen nur dort, wo noch nie jemand war. Beim ersten Öffnen merkt sich die Mod die erkundeten Gegenden (`militarymod_explored.json` im Weltordner), dort bleibt alles wie bisher: nichts wird abgeschnitten, und Städte bleiben besetzt oder frei wie vorher. Erst in neuen Gegenden ist von jeder Stadtgröße etwa ein Drittel besetzt (früher: alle Kleinstädte, keine Großstadt).
 
+![Feindliche Hochburg](docs/hochburg.jpg)
+
+**Feindliche Hochburgen (Endgegner)**
+
+- In der Militärwelt stehen weit verstreut schwer bewachte **Hochburgen** der Roten: eine liegt 1 bis 5 Kilometer vom Start, weitere etwa alle 3 Kilometer. `/arsenal hochburg` zeigt die nächsten, auf der Herrschaftskarte (**M**) haben sie eine **Krone**.
+- Rund 116 × 116 Blöcke: dicke, 8 Blöcke hohe Mauer mit Tor und sechs Wachtürmen, außen ein Minenfeld (die Zufahrt ist frei), im Hof zwei Panzer, Kaserne, Lazarett, Funkraum und Kantine, dazu SAM-Stellungen, C-RAM, Geschütznester und Langstreckenradar. In der Mitte der **Bergfried** mit Kriegsraum, Offiziersetage und Tresor.
+- Im Kriegsraum wartet der **General** (400 Leben, Lebensbalken oben am Bildschirm). Er ruft **Granatsalven**, ab zwei Dritteln Leben einen **Feuerschlag** (raus aus dem Flammenring!) und zweimal **Verstärkung**. Unter einem Drittel wird er schneller und härter. Explosionen wirken auf ihn nur schwach, und kein Treffer zieht mehr als 30 Leben ab. Lässt man ihn 30 Sekunden in Ruhe, erholt er sich. Der Sanitäter, den er ruft, flickt ihn wieder zusammen: den zuerst ausschalten.
+- **Belohnung:** Generalsorden, Railgun mit 12 Geschossen, 10 Diamanten, Netheritschrott, goldene Äpfel, Spezialtrupp-Funk, ein Elitesoldat, 3000 Credits und Erfahrung. Dazu vier Kisten im **Tresor** hinter dem Schreibtisch.
+- **Einnehmen** geht erst, wenn der General besiegt ist: dann die Wachen am Kommandoposten im Kriegsraum ausschalten und dort bleiben. Die Hochburg zahlt 800 Credits pro Tag.
+- **Schon gespielte Welten:** Hochburgen entstehen nur in Gegenden, in denen noch nie jemand war. In deiner alten Welt musst du also ins Unbekannte reisen.
+
 **Herrschaftskarte (Taste M)**
 
 Die Taste **M** (änderbar unter Steuerung) öffnet in der Oberwelt eine Karte der weiten Umgebung (rund 4 600 Blöcke in jede Richtung).
@@ -114,7 +125,7 @@ Die Taste **M** (änderbar unter Steuerung) öffnet in der Oberwelt eine Karte d
 - Jeder Spieler bekommt das einmal pro Welt (auch in bestehenden Welten), nach dem Tod nicht erneut. Abschalten: `/gamerule militarymod:starter_kit false`.
 
 **Steuern, Nachschub-Terminal und Beute**
-- Jeder **selbst eingenommene** Ort zahlt deinem Team einmal pro Minecraft-Tag (20 Minuten) Credits: Großstadt 400, Stadt 200, Kleinstadt 100, Militärbasis, Luftwaffen- und Marinestützpunkt 300, Festung, Flughafen und Hafen 250, Insel 150, Außenposten 100. Spieler ohne Team nutzen das Standardteam der Militärwelt.
+- Jeder **selbst eingenommene** Ort zahlt deinem Team einmal pro Minecraft-Tag (20 Minuten) Credits: Großstadt 400, Stadt 200, Kleinstadt 100, Militärbasis, Luftwaffen- und Marinestützpunkt 300, Festung, Flughafen und Hafen 250, Insel 150, Außenposten 100, Hochburg 800. Spieler ohne Team nutzen das Standardteam der Militärwelt.
 - Bei jeder neuen Einnahme stellt sich am Kommandoposten ein **Nachschub-Terminal** auf. Du kannst es auch selbst bauen (4 Eisenbarren, 1 Glasscheibe, 1 Redstone, 3 Bretter). Rechtsklick öffnet den Laden: Munition, Bomben, Material, Waffen, Soldaten, Fahrzeuge, Luftwaffe, Marine, Stellungen und Strategisches, einzeln oder fünffach. Im Kreativmodus ist alles gratis.
 - **Beute:** Besiegte feindliche Soldaten, Panzer und Fahrzeuge lassen Munition fallen und bringen Credits (Soldaten 10 bis 30, Fahrzeuge 75, Panzer 150).
 - `/arsenal money` zeigt Guthaben und Einnahmen, `/arsenal money add <Credits>` (nur mit Spielleiter-Rechten) ändert das Guthaben.

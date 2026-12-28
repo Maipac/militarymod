@@ -1,6 +1,7 @@
 package de.militarymod.economy;
 
 import de.militarymod.entity.ConvoyVehicleEntity;
+import de.militarymod.entity.GeneralEntity;
 import de.militarymod.entity.SoldierEntity;
 import de.militarymod.entity.TankEntity;
 import de.militarymod.item.ModItems;
@@ -39,7 +40,9 @@ final class Spoils {
 			return;
 		}
 		int credits;
-		if (victim instanceof SoldierEntity soldier) {
+		if (victim instanceof GeneralEntity) {
+			credits = 3000;
+		} else if (victim instanceof SoldierEntity soldier) {
 			credits = switch (soldier.role()) {
 				case RIFLEMAN, GUNNER, MEDIC -> 10;
 				case SNIPER -> 15;

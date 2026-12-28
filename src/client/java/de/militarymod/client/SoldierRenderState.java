@@ -8,4 +8,6 @@ public class SoldierRenderState extends HumanoidRenderState {
 	public Team team = Team.RED;
 	public SoldierEntity.Role role = SoldierEntity.Role.RIFLEMAN;
 	public boolean aiming;
+	/** Set by the renderer of the general. */
+	public boolean general;
 }

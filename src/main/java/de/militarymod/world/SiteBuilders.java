@@ -7,6 +7,7 @@ import de.militarymod.structure.AirportBuilder;
 import de.militarymod.structure.HarborBuilder;
 import de.militarymod.structure.IslandBuilder;
 import de.militarymod.structure.NavyBuilder;
+import de.militarymod.structure.StrongholdBuilder;
 import de.militarymod.team.Team;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,6 +32,7 @@ final class SiteBuilders {
 			case HARBOR -> HarborBuilder.build(canvas.level, box, origin, facing, site.seed());
 			case NAVY -> NavyBuilder.build(canvas.level, box, origin, facing, team);
 			case ISLAND -> IslandBuilder.build(canvas.level, box, layout, site, facing);
+			case STRONGHOLD -> StrongholdBuilder.build(canvas.level, box, origin, facing, team, WorldLayout.generalName(site), site.name());
 		}
 	}
 

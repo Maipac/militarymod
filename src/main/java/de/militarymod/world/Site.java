@@ -1,12 +1,13 @@
 package de.militarymod.world;
 
 /**
- * A special place of the map: a civil airport, an air force base, a harbour, a naval base or an island. Like the rest of
+ * A special place of the map: a civil airport, an air force base, a harbour, a naval base, an island or an enemy stronghold. Like the rest of
  * {@link WorldLayout} this is plain geometry without Minecraft classes.
  *
  * <p>Every site has a local frame: {@code f} runs along the runway or the quay, {@code r} to the right of it. For harbours and
  * naval bases the sea lies towards {@code +r}, the land towards {@code -r}, and {@code (0, 0)} is the middle of the quay edge.
- * For airfields the frame is the one of the military base, for islands {@code (0, 0)} is the middle of the island.
+ * For airfields the frame is the one of the military base, for islands {@code (0, 0)} is the middle of the island. A
+ * stronghold has its gate towards {@code +r}.
  *
  * @param facing  the direction of {@code +f}
  * @param team    0..3, the side that holds a military site
@@ -16,7 +17,7 @@ package de.militarymod.world;
 public record Site(Type type, int x, int z, Facing facing, int team, long seed, int variant, int radius, String name) {
 
 	public enum Type {
-		AIRPORT, AIRBASE, HARBOR, NAVY, ISLAND;
+		AIRPORT, AIRBASE, HARBOR, NAVY, ISLAND, STRONGHOLD;
 
 		public boolean coastal() {
 			return this == HARBOR || this == NAVY;
@@ -61,6 +62,11 @@ public record Site(Type type, int x, int z, Facing facing, int team, long seed, 
 	public static final int NAVY_HALF = 104;
 	public static final int NAVY_LAND = 90;
 	public static final int NAVY_SEA = 116;
+	/** A stronghold: half the edge of its ground (minefield included), and where its outer wall stands. */
+	public static final int STRONGHOLD_HALF = 92;
+	public static final int STRONGHOLD_WALL = 58;
+	/** The command post in the war room of the keep, in the frame of the stronghold. */
+	public static final int STRONGHOLD_POST_R = -18;
 	/** The shallow water around an island belongs to it. */
 	public static final int ISLAND_SHELF = 24;
 
@@ -99,6 +105,7 @@ public record Site(Type type, int x, int z, Facing facing, int team, long seed, 
 			case HARBOR -> box(-HARBOR_HALF, HARBOR_HALF, -HARBOR_LAND, HARBOR_SEA);
 			case NAVY -> box(-NAVY_HALF, NAVY_HALF, -NAVY_LAND, NAVY_SEA);
 			case ISLAND -> new int[] {x - radius - ISLAND_SHELF, z - radius - ISLAND_SHELF, x + radius + ISLAND_SHELF, z + radius + ISLAND_SHELF};
+			case STRONGHOLD -> box(-STRONGHOLD_HALF, STRONGHOLD_HALF, -STRONGHOLD_HALF, STRONGHOLD_HALF);
 		};
 	}
 

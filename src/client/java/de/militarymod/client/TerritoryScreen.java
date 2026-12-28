@@ -396,6 +396,7 @@ public class TerritoryScreen extends Screen {
 	private static final String[] FORT = {"#.#.#.#", "#######", ".#####.", ".#####.", ".##.##.", ".#...#.", "##...##"};
 	private static final String[] TENT = {"...#...", "...#...", "..###..", "..###..", ".##.##.", ".#...#.", "##...##"};
 	private static final String[] PALM = {".##.##.", "#..#..#", "...#...", "...#...", "...#...", ".#####.", "#######"};
+	private static final String[] CROWN = {".......", "#..#..#", "##.#.##", "#######", "#######", ".......", "#######"};
 
 	private static String[] symbol(Territory.Kind kind) {
 		return switch (kind) {
@@ -406,6 +407,7 @@ public class TerritoryScreen extends Screen {
 			case FORT -> FORT;
 			case OUTPOST -> TENT;
 			case ISLAND -> PALM;
+			case STRONGHOLD -> CROWN;
 		};
 	}
 
@@ -513,7 +515,8 @@ public class TerritoryScreen extends Screen {
 				continue;
 			}
 			symbol(g, kind, x, y, color, p.mine());
-			boolean big = kind == Territory.Kind.METROPOLIS || kind == Territory.Kind.CITY || kind == Territory.Kind.BASE;
+			boolean big = kind == Territory.Kind.METROPOLIS || kind == Territory.Kind.CITY || kind == Territory.Kind.BASE
+				|| kind == Territory.Kind.STRONGHOLD;
 			if (chosen || scale >= NAMES || big && scale >= NAMES / 2) {
 				Component name = Component.literal(p.name());
 				text(g, name, x - this.font.width(name) / 2, y + 8, 0xFFFFFFFF);
@@ -614,14 +617,14 @@ public class TerritoryScreen extends Screen {
 
 	private static boolean military(Territory.Kind kind) {
 		return kind == Territory.Kind.BASE || kind == Territory.Kind.AIRBASE || kind == Territory.Kind.NAVY || kind == Territory.Kind.FORT
-			|| kind == Territory.Kind.OUTPOST;
+			|| kind == Territory.Kind.OUTPOST || kind == Territory.Kind.STRONGHOLD;
 	}
 
 	private void legend(GuiGraphicsExtractor g, int top, int bottom) {
 		int x = sideLeft();
-		Territory.Kind[] shown = {Territory.Kind.CITY, Territory.Kind.BASE, Territory.Kind.AIRBASE, Territory.Kind.NAVY, Territory.Kind.FORT,
-			Territory.Kind.OUTPOST, Territory.Kind.ISLAND};
-		String[] keys = {"city", "base", "air", "sea", "fort", "outpost", "island"};
+		Territory.Kind[] shown = {Territory.Kind.STRONGHOLD, Territory.Kind.CITY, Territory.Kind.BASE, Territory.Kind.AIRBASE,
+			Territory.Kind.NAVY, Territory.Kind.FORT, Territory.Kind.OUTPOST, Territory.Kind.ISLAND};
+		String[] keys = {"stronghold", "city", "base", "air", "sea", "fort", "outpost", "island"};
 		int y = top;
 		for (int i = 0; i < shown.length && y + 12 <= bottom; i++, y += 13) {
 			symbol(g, shown[i], x + 5, y + 4, 0xFFC8C8C8, false);

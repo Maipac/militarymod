@@ -44,6 +44,7 @@ public final class Economy {
 			case FORT, AIRPORT, HARBOR -> 250;
 			case ISLAND -> 150;
 			case OUTPOST -> 100;
+			case STRONGHOLD -> 800;
 		};
 	}
 

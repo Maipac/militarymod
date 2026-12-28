@@ -1,5 +1,6 @@
 package de.militarymod.world;
 
+import de.militarymod.team.Team;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -114,6 +115,45 @@ final class SitePlanner {
 			}
 		}
 		return null;
+	}
+
+	// ------------------------------------------------------------------ strongholds
+
+	/**
+	 * A stronghold in this cell, or null if none fits: like an airfield in one of the four quarters between the highways, on
+	 * dry ground, its gate towards the highway that runs east to west. The enemy holds every one of them.
+	 */
+	static Site stronghold(WorldLayout map, WorldLayout.Cell cell) {
+		long siteSeed = WorldLayout.mix(map.seed(), cell.i(), cell.j(), 92);
+		int offset = Site.STRONGHOLD_HALF + ROAD_STRIP + 4;
+		int first = (int) (WorldLayout.mix(siteSeed, 1, 2, 3) & 3);
+		for (int n = 0; n < 4; n++) {
+			int quarter = (first + n) & 3;
+			int sx = (quarter & 1) == 0 ? 1 : -1;
+			int sz = (quarter & 2) == 0 ? -1 : 1;
+			Site.Facing facing = sz < 0 ? Site.Facing.EAST : Site.Facing.WEST;
+			Site site = new Site(Site.Type.STRONGHOLD, cell.nodeX() + sx * offset, cell.nodeZ() + sz * offset, facing,
+				Team.RED.ordinal(), siteSeed, 0, 0, pickName(STRONGHOLDS, siteSeed, 93));
+			int[] a = site.area();
+			if (insideCell(cell, a) && offRoads(cell, a) && map.landShare(a[0], a[1], a[2], a[3]) > 0.999) {
+				return site;
+			}
+		}
+		return null;
+	}
+
+	private static final String[] STRONGHOLDS = {"Eisenfaust", "Schwarzfels", "Donnerfeste", "Rabenhorst", "Sturmkrone", "Stahlwall",
+		"Drachenzahn", "Nachtwacht", "Blutfels", "Wolfskralle", "Eisenkrone", "Sturmauge"};
+	private static final String[] GENERALS = {"Volkov", "Krause", "Moreau", "Drago", "Steiner", "Kaminski", "Vargas", "Orlow",
+		"Brandt", "Sokol", "Korsak", "Falkenberg"};
+
+	private static String pickName(String[] names, long seed, int salt) {
+		return names[(int) (WorldLayout.roll(seed, 7, 7, salt) * names.length)];
+	}
+
+	/** The name of the general who commands a stronghold; the same every time. */
+	static String general(Site stronghold) {
+		return pickName(GENERALS, stronghold.seed(), 94);
 	}
 
 	// ------------------------------------------------------------------ coast
@@ -283,6 +323,8 @@ final class SitePlanner {
 			case HARBOR -> new String[] {"hafen", "bucht", "kai", "mole"};
 			case NAVY -> new String[] {"wacht", "bucht", "fels", "bastion"};
 			case ISLAND -> new String[] {"insel", "riff", "eiland", "klippe"};
+			// strongholds have names of their own, see STRONGHOLDS
+			case STRONGHOLD -> new String[] {"feste"};
 		};
 		String b = second[(int) (WorldLayout.unit(seed, 6, 6, 79) * second.length)];
 		if (b.equalsIgnoreCase(place)) {
