@@ -38,6 +38,8 @@ def ingredient_ids(recipe):
     kind = recipe['type'].replace('minecraft:', '')
     if kind == 'crafting_shaped':
         values = [recipe['key'][c] for row in recipe['pattern'] for c in row if c != ' ']
+    elif kind == 'crafting_transmute':
+        values = [recipe['input'], recipe['material']]
     elif kind == 'crafting_shapeless':
         values = recipe['ingredients']
     else:  # smelting, blasting, ...

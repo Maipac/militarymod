@@ -46,6 +46,7 @@ public class MilitaryModClient implements ClientModInitializer {
 	public static KeyMapping sonarTargetKey;
 	public static KeyMapping unitsKey;
 	public static KeyMapping mapKey;
+	public static KeyMapping nightVisionKey;
 
 	@Override
 	public void onInitializeClient() {
@@ -75,6 +76,18 @@ public class MilitaryModClient implements ClientModInitializer {
 			new KeyMapping("key.militarymod.units", InputConstants.Type.KEYBOARD, InputConstants.KEY_J, CATEGORY));
 		mapKey = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.militarymod.map", InputConstants.Type.KEYBOARD, InputConstants.KEY_M, CATEGORY));
+		nightVisionKey = KeyMappingHelper.registerKeyMapping(
+			new KeyMapping("key.militarymod.night_vision", InputConstants.Type.KEYBOARD, InputConstants.KEY_I, CATEGORY));
+		GearRenderer.register();
+		HudElementRegistry.addFirst(MilitaryMod.id("night_vision"),
+			(graphics, delta) -> NightVisionOverlay.draw(graphics, Minecraft.getInstance()));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			while (nightVisionKey.consumeClick()) {
+				if (client.player != null && client.gui.screen() == null) {
+					ClientPlayNetworking.send(ModNetworking.NightVisionPayload.INSTANCE);
+				}
+			}
+		});
 		de.militarymod.item.TargetDesignatorItem.setTransferKeyName(() -> transferKey.getTranslatedKeyMessage());
 
 		EntityRendererRegistry.register(ModEntities.ROCKET, ctx -> new ThrownItemRenderer<>(ctx, 1.25F, true));

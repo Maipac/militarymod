@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "L": "minecraft:leather",
+    "S": "militarymod:steel_ingot",
+    "G": "minecraft:glass_pane",
+    "E": "militarymod:electronics"
+  },
+  "pattern": [
+    "LSL",
+    "GEG"
+  ],
+  "result": {
+    "id": "militarymod:night_vision_goggles",
+    "count": 1
+  }
+}

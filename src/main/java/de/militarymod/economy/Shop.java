@@ -130,6 +130,9 @@ public final class Shop {
 		sell(MINIGUN, 1, 800);
 		sell(RAILGUN, 1, 1200);
 		sell(RIOT_SHIELD, 1, 80);
+		sell(COMBAT_HELMET, 1, 150);
+		sell(KEVLAR_VEST, 1, 250);
+		sell(NIGHT_VISION_GOGGLES, 1, 200);
 		sell(ModBlocks.LANDMINE, 4, 60);
 		sell(ModBlocks.CLAYMORE, 4, 80);
 		sell(ModBlocks.C4, 4, 100);

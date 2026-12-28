@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "F": "minecraft:string",
+    "S": "militarymod:steel_ingot"
+  },
+  "pattern": [
+    "F F",
+    "FSF",
+    "FSF"
+  ],
+  "result": {
+    "id": "militarymod:kevlar_vest",
+    "count": 1
+  }
+}
