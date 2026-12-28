@@ -29,6 +29,18 @@ public final class ModNetworking {
 		}
 	}
 
+	/** Client -> server: switch the night vision goggles the player wears on or off. */
+	public record NightVisionPayload() implements CustomPacketPayload {
+		public static final NightVisionPayload INSTANCE = new NightVisionPayload();
+		public static final Type<NightVisionPayload> TYPE = new Type<>(MilitaryMod.id("night_vision"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, NightVisionPayload> CODEC = StreamCodec.unit(INSTANCE);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Client -> server: fire the tank cannon. */
 	public record TankFirePayload() implements CustomPacketPayload {
 		public static final TankFirePayload INSTANCE = new TankFirePayload();
@@ -704,6 +716,9 @@ public final class ModNetworking {
 		UnitPayloads.register();
 		MapPayloads.register();
 		PayloadTypeRegistry.serverboundPlay().register(ReloadPayload.TYPE, ReloadPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(NightVisionPayload.TYPE, NightVisionPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(NightVisionPayload.TYPE, (payload, context) ->
+			de.militarymod.item.NightVision.toggle(context.player()));
 		PayloadTypeRegistry.serverboundPlay().register(TankFirePayload.TYPE, TankFirePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ConsoleActionPayload.TYPE, ConsoleActionPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(TruckConsolePayload.TYPE, TruckConsolePayload.CODEC);

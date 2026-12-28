@@ -19,6 +19,12 @@ public final class ModComponents {
 		DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build()
 	);
 
+	/** Whether the night vision goggles on this item are switched on. */
+	public static final DataComponentType<Boolean> NVG_ON = Registry.register(
+		BuiltInRegistries.DATA_COMPONENT_TYPE, MilitaryMod.id("nvg_on"),
+		DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build()
+	);
+
 	/** Target marked with the target designator. */
 	public static final DataComponentType<net.minecraft.core.BlockPos> TARGET = Registry.register(
 		BuiltInRegistries.DATA_COMPONENT_TYPE, MilitaryMod.id("target"),

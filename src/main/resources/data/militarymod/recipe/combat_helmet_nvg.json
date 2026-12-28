@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_transmute",
+  "category": "equipment",
+  "input": "militarymod:combat_helmet",
+  "material": "militarymod:night_vision_goggles",
+  "result": {
+    "id": "militarymod:combat_helmet_nvg"
+  }
+}

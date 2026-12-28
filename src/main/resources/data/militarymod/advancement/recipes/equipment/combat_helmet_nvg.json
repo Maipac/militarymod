@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_combat_helmet": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "militarymod:combat_helmet"
+          }
+        ]
+      }
+    },
+    "has_night_vision_goggles": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "militarymod:night_vision_goggles"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "militarymod:combat_helmet_nvg"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_combat_helmet",
+      "has_night_vision_goggles"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "militarymod:combat_helmet_nvg"
+    ]
+  }
+}

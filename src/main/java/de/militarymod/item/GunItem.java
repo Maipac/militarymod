@@ -240,7 +240,7 @@ public class GunItem extends Item implements Reloadable {
 			}
 			Entity target = entityHit.getEntity();
 			// headshot bonus for living targets
-			if (target instanceof LivingEntity living && impact.y > living.getEyeY() - 0.25) {
+			if (target instanceof LivingEntity living && impact.y > living.getEyeY() - 0.25 && !ProtectiveGear.wearsHelmet(living)) {
 				dmg *= 1.5F;
 			}
 			damageByEntity.merge(target, dmg, Float::sum);

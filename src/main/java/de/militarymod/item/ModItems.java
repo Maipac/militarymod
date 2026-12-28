@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.component.BlocksAttacks;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -153,6 +154,17 @@ public final class ModItems {
 	public static final Item AIM_120 = register("aim_120", p -> new TooltipItem(p, "aim120", 2), new Item.Properties().stacksTo(6).rarity(Rarity.RARE));
 	/** Short-range heat-seeking air-to-air missile of the Raptor (AIM-9 style). */
 	public static final Item AIM_9 = register("aim_9", p -> new TooltipItem(p, "aim9", 2), new Item.Properties().stacksTo(4).rarity(Rarity.RARE));
+	// --- protective gear (see ProtectiveGear): helmet and vest stop part of every bullet, the goggles give night vision
+	public static final Item COMBAT_HELMET = register("combat_helmet", p -> new TooltipItem(p, "combat_helmet", 2),
+		new Item.Properties().humanoidArmor(ProtectiveGear.HELMET_MATERIAL, ArmorType.HELMET).rarity(Rarity.UNCOMMON));
+	public static final Item KEVLAR_VEST = register("kevlar_vest", p -> new TooltipItem(p, "kevlar_vest", 2),
+		new Item.Properties().humanoidArmor(ProtectiveGear.VEST_MATERIAL, ArmorType.CHESTPLATE).rarity(Rarity.UNCOMMON));
+	public static final Item NIGHT_VISION_GOGGLES = register("night_vision_goggles", p -> new NightVisionItem(p, "night_vision_goggles", 2),
+		new Item.Properties().equippable(EquipmentSlot.HEAD).stacksTo(1).rarity(Rarity.UNCOMMON));
+	/** The goggles mounted on the helmet (crafted from the two, keeping the helmet's wear and enchantments). */
+	public static final Item COMBAT_HELMET_NVG = register("combat_helmet_nvg", p -> new NightVisionItem(p, "combat_helmet_nvg", 2),
+		new Item.Properties().humanoidArmor(ProtectiveGear.HELMET_MATERIAL, ArmorType.HELMET).rarity(Rarity.RARE));
+
 	public static final Item GIANT_BOMB = register("giant_bomb", p -> new TooltipItem(p, "giant_bomb", 1), new Item.Properties().stacksTo(8).rarity(Rarity.RARE));
 	public static final Item INCENDIARY_BOMB = register("incendiary_bomb", p -> new TooltipItem(p, "incendiary_bomb", 1), new Item.Properties().stacksTo(8).rarity(Rarity.RARE));
 	public static final Item BUNKER_BUSTER = register("bunker_buster", p -> new TooltipItem(p, "bunker_buster", 1), new Item.Properties().stacksTo(8).rarity(Rarity.RARE));

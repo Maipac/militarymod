@@ -16,6 +16,14 @@ Die Waffen werden über Magazine nachgeladen (Pistole, MP, STANAG, Scharfschütz
 - Handgranaten
 - Artillerie-Funkgerät: ruft Raketenartillerie auf ein Ziel
 
+**Schutzausrüstung**
+- **Gefechtshelm** (Kopf, 2 Rüstungspunkte): 15 % weniger Schaden durch Kugeln, und Treffer am Kopf bringen keinen Bonusschaden mehr. Rezept: 5 Stahlbarren, 1 Leder.
+- **Kevlarweste** (Brust, 5 Rüstungspunkte): 30 % weniger Schaden durch Kugeln. Rezept: 6 Fäden, 2 Stahlbarren.
+- Zusammen nehmen Helm und Weste 45 % aus jeder Kugel, die normalen Rüstungspunkte kommen noch dazu. Gegen Explosionen und die Bordkanonen (A-10) helfen nur die Rüstungspunkte. Repariert wird mit Stahlbarren.
+- **Nachtsichtgerät** (Kopf): **I** (änderbar unter Steuerung) schaltet die Nachtsicht an und aus, das Bild wird grün. Rezept: 2 Leder, 1 Stahlbarren, 2 Glasscheiben, 1 Militärelektronik.
+- **Helm mit Nachtsichtgerät**: Gefechtshelm und Nachtsichtgerät zusammen in die Werkbank legen. Abnutzung und Verzauberungen des Helms bleiben erhalten.
+- Alle Teile gibt es auch am Nachschub-Terminal (Helm 150, Weste 250, Nachtsichtgerät 200 Credits).
+
 **Fahrzeuge**
 - Fahrbarer Kampfpanzer mit 120-mm-Kanone.
 - **Jagdpanzer**: der zweite Panzertyp, siehe Konvoi-Fahrzeuge.
