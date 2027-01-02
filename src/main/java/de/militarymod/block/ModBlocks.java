@@ -25,7 +25,7 @@ public final class ModBlocks {
 		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(5.0F, 12.0F).sound(SoundType.METAL).lightLevel(s -> 7), Rarity.EPIC);
 
 	public static final Block AIR_DEFENSE = register("air_defense", AirDefenseBlock::new,
-		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5.0F, 12.0F).sound(SoundType.METAL).noOcclusion(), Rarity.EPIC);
+		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5.0F, 1.0F).sound(SoundType.METAL).noOcclusion(), Rarity.EPIC);
 	public static final Block ICBM_COMPLEX = register("icbm_complex", IcbmComplexBlock::new,
 		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(25.0F, 1200.0F).sound(SoundType.NETHERITE_BLOCK).lightLevel(s -> 4), Rarity.EPIC);
 	public static final Block LAUNCH_FRAME = registerNoItem("launch_frame", LaunchFrameBlock::new,
@@ -52,10 +52,10 @@ public final class ModBlocks {
 		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5.0F, 12.0F).sound(SoundType.METAL), Rarity.UNCOMMON);
 
 	public static final Block SAM_SITE = register("sam_site", SamSiteBlock::new,
-		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(5.0F, 12.0F).sound(SoundType.METAL).noOcclusion(), Rarity.EPIC);
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(5.0F, 1.0F).sound(SoundType.METAL).noOcclusion(), Rarity.EPIC);
 
 	public static final Block CRAM = register("cram", CramBlock::new,
-		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(6.0F, 20.0F).sound(SoundType.METAL).noOcclusion(), Rarity.EPIC,
+		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(6.0F, 1.0F).sound(SoundType.METAL).noOcclusion(), Rarity.EPIC,
 		(block, p) -> new de.militarymod.item.TooltipBlockItem(block, p, "cram", 3));
 
 	public static final Block LANDMINE = register("landmine", LandmineBlock::new,

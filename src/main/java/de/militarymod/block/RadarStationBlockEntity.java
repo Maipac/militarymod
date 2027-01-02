@@ -6,6 +6,7 @@ import de.militarymod.entity.InterceptorMissile;
 import de.militarymod.entity.LongRangeMissile;
 import de.militarymod.entity.MissileTruckEntity;
 import de.militarymod.entity.TankEntity;
+import de.militarymod.missile.Emitters;
 import de.militarymod.network.ModNetworking;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -40,6 +41,10 @@ public class RadarStationBlockEntity extends BlockEntity {
 	public static final int TYPE_PLAYER = 4;
 	public static final int TYPE_HOSTILE = 5;
 	public static final int TYPE_SHIP = 6;
+	/** Defence towers: somebody else's, and the viewer's own (or their team's). */
+	public static final int TYPE_TOWER = 7;
+	public static final int TYPE_OWN_TOWER = 8;
+	private static final int MAX_TOWERS = 64;
 
 	private int scanTimer;
 
@@ -88,18 +93,32 @@ public class RadarStationBlockEntity extends BlockEntity {
 		return new AABB(p.getX() - RANGE, p.getY() - 96, p.getZ() - RANGE, p.getX() + RANGE + 1, p.getY() + 640, p.getZ() + RANGE + 1);
 	}
 
-	public List<ModNetworking.RadarContact> scan(ServerLevel level) {
-		List<ModNetworking.RadarContact> out = new ArrayList<>();
+	public List<ModNetworking.RadarContact> scan(ServerLevel level, ServerPlayer viewer) {
 		Vec3 c = Vec3.atBottomCenterOf(this.worldPosition);
+		// towers first, so that whatever moves is drawn on top of them
+		List<ModNetworking.RadarContact> out = towers(level, c, groundRange(), viewer);
 		for (Entity e : scanEntities(level, c, null, range(), groundRange(), MAX_CONTACTS, 160)) {
 			out.add(contact(e, c));
 		}
 		return out;
 	}
 
-	/** Radar picture within {@link #RANGE} blocks of {@code c}, positions relative to it; {@code self} is left out. */
-	public static List<ModNetworking.RadarContact> scanAround(ServerLevel level, Vec3 c, @org.jspecify.annotations.Nullable Entity self) {
+	/** The defence towers a radar at {@code c} shows. */
+	private static List<ModNetworking.RadarContact> towers(ServerLevel level, Vec3 c, double range, ServerPlayer viewer) {
 		List<ModNetworking.RadarContact> out = new ArrayList<>();
+		for (BlockEntity tower : Emitters.towers(level, c, range)) {
+			out.add(DefenceTowers.contact(tower, c, viewer));
+			if (out.size() >= MAX_TOWERS) {
+				break;
+			}
+		}
+		return out;
+	}
+
+	/** Radar picture within {@link #RANGE} blocks of {@code c}, positions relative to it; {@code self} is left out. */
+	public static List<ModNetworking.RadarContact> scanAround(ServerLevel level, Vec3 c, @org.jspecify.annotations.Nullable Entity self,
+		ServerPlayer viewer) {
+		List<ModNetworking.RadarContact> out = towers(level, c, RANGE, viewer);
 		for (Entity e : scanEntities(level, c, self, RANGE, MAX_CONTACTS, 160)) {
 			out.add(contact(e, c));
 		}
@@ -236,7 +255,7 @@ public class RadarStationBlockEntity extends BlockEntity {
 
 	public void sendScreen(ServerPlayer player) {
 		if (player.level() instanceof ServerLevel level) {
-			ServerPlayNetworking.send(player, new ModNetworking.RadarDataPayload(this.worldPosition, scan(level), -1, Float.NaN, Float.NaN, 0.0F, range()));
+			ServerPlayNetworking.send(player, new ModNetworking.RadarDataPayload(this.worldPosition, scan(level, player), -1, Float.NaN, Float.NaN, 0.0F, range()));
 		}
 	}
 }

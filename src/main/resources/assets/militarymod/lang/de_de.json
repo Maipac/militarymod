@@ -1642,5 +1642,14 @@
   "message.militarymod.night_vision_off": "Nachtsicht aus",
   "message.militarymod.night_vision_missing": "Du trägst kein Nachtsichtgerät",
   "key.militarymod.night_vision": "Nachtsichtgerät an/aus",
-  "tag.item.militarymod.repairs_combat_gear": "Reparaturmaterial für Schutzausrüstung"
+  "tag.item.militarymod.repairs_combat_gear": "Reparaturmaterial für Schutzausrüstung",
+  "radar.militarymod.tower.sentry_turret": "MG-Turm",
+  "radar.militarymod.tower.sam_site": "SAM",
+  "radar.militarymod.tower.air_defense": "Raketenabwehr",
+  "radar.militarymod.tower.cram": "C-RAM",
+  "radar.militarymod.tower.own": "%s (eigen)",
+  "screen.militarymod.radar.type.tower": "Turm fremd / eigen",
+  "screen.militarymod.satellite.selected_tower": "%s: X %s Z %s",
+  "hud.militarymod.strike.emitter.3": "MG-Turm",
+  "hud.militarymod.strike.emitter.4": "C-RAM"
 }

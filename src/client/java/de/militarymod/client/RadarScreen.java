@@ -5,7 +5,9 @@ import de.militarymod.block.RadarStationBlockEntity;
 import de.militarymod.network.ModNetworking;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -103,8 +105,10 @@ public class RadarScreen extends Screen {
 			double px = cx + c.dx() / range * radius;
 			double pz = cy + c.dz() / range * radius;
 			double d = (mx - px) * (mx - px) + (my - pz) * (my - pz);
-			if (d <= bestDist) {
-				bestDist = d;
+			// what is drawn on top wins when the click is on it: soldiers stand closer to a tower than one pixel
+			double score = ContactStyle.layer(c) > 0 && d <= 12.0 ? d - 12.0 * ContactStyle.layer(c) : d;
+			if (d <= 36.0 && score <= bestDist) {
+				bestDist = score;
 				best = c;
 			}
 		}
@@ -193,7 +197,7 @@ public class RadarScreen extends Screen {
 		}
 		// contacts
 		List<ModNetworking.RadarContact> hovered = new ArrayList<>();
-		for (ModNetworking.RadarContact c : contacts) {
+		for (ModNetworking.RadarContact c : ContactStyle.layered(contacts)) {
 			int px = cx + Math.round(c.dx() / range * radius);
 			int pz = cy + Math.round(c.dz() / range * radius);
 			int color = ContactStyle.color(c.type());
@@ -213,8 +217,12 @@ public class RadarScreen extends Screen {
 			}
 			boolean blink = c.type() == RadarStationBlockEntity.TYPE_MISSILE && ((int) time / 5) % 2 == 0;
 			int s = c.type() == RadarStationBlockEntity.TYPE_HOSTILE ? 1 : c.type() == RadarStationBlockEntity.TYPE_SHIP ? 3 : 2;
-			g.fill(px - s, pz - s, px + s + 1, pz + s + 1, blink ? 0xFFFFFFFF : color);
-			if (c.type() == RadarStationBlockEntity.TYPE_PLAYER || c.type() == RadarStationBlockEntity.TYPE_AIRCRAFT || c.type() == RadarStationBlockEntity.TYPE_SHIP) {
+			if (ContactStyle.isTower(c.type())) {
+				ContactStyle.towerIcon(g, px, pz, color);
+			} else {
+				g.fill(px - s, pz - s, px + s + 1, pz + s + 1, blink ? 0xFFFFFFFF : color);
+			}
+			if (ContactStyle.labelled(c)) {
 				g.text(this.font, ContactStyle.name(c), px + 4, pz - 4, color, false);
 			}
 			if (Math.abs(mouseX - px) <= 3 && Math.abs(mouseY - pz) <= 3) {
@@ -267,11 +275,16 @@ public class RadarScreen extends Screen {
 		for (int type = 0; type <= RadarStationBlockEntity.TYPE_SHIP; type++) {
 			g.fill(l, y + 2, l + 5, y + 7, ContactStyle.color(type));
 			g.text(this.font, ContactStyle.typeName(type), l + 9, y, 0xFFB0D0B0, false);
-			y += 10;
+			y += 9;
 		}
-		y += 6;
+		ContactStyle.towerIcon(g, l + 2, y + 4, ContactStyle.color(RadarStationBlockEntity.TYPE_TOWER));
+		ContactStyle.towerIcon(g, l + 10, y + 4, ContactStyle.color(RadarStationBlockEntity.TYPE_OWN_TOWER));
+		g.text(this.font, Component.translatable("screen.militarymod.radar.type.tower"), l + 17, y, 0xFFB0D0B0, false);
+		y += 15;
 		List<ModNetworking.RadarContact> sorted = new ArrayList<>(contacts);
-		sorted.sort(Comparator.comparingInt(ModNetworking.RadarContact::type).thenComparingDouble(c -> c.dx() * c.dx() + c.dz() * c.dz()));
+		// towers rank with the vehicles, so a crowd of monsters does not push them off the list
+		sorted.sort(Comparator.comparingInt((ModNetworking.RadarContact c) -> ContactStyle.isTower(c.type()) ? RadarStationBlockEntity.TYPE_VEHICLE : c.type())
+			.thenComparingDouble(c -> c.dx() * c.dx() + c.dz() * c.dz()));
 		if (gunship()) {
 			for (var hintLine : this.font.split(Component.translatable("screen.militarymod.radar.orbit_hint"), PANEL_W)) {
 				g.text(this.font, hintLine, l, y, 0xFF40C0FF, false);
@@ -281,10 +294,21 @@ public class RadarScreen extends Screen {
 		}
 		int listEnd = top + size - (gunship() ? 26 : 114);
 		int maxLines = Math.max(0, (listEnd - y) / 10);
-		for (int i = 0; i < Math.min(maxLines, sorted.size()); i++) {
-			ModNetworking.RadarContact c = sorted.get(i);
+		// one line for every kind of thing, with the number of them and the nearest one
+		Map<String, List<ModNetworking.RadarContact>> kinds = new LinkedHashMap<>();
+		for (ModNetworking.RadarContact c : sorted) {
+			kinds.computeIfAbsent(c.type() + c.label(), k -> new ArrayList<>()).add(c);
+		}
+		int lines = 0;
+		for (List<ModNetworking.RadarContact> same : kinds.values()) {
+			if (lines++ >= maxLines) {
+				break;
+			}
+			ModNetworking.RadarContact c = same.get(0);
 			int dist = (int) Math.sqrt(c.dx() * c.dx() + c.dz() * c.dz());
-			Component line = Component.empty().append(ContactStyle.name(c)).append(" " + dist + "m " + ContactStyle.compass(c.dx(), c.dz()) + " Y" + c.y());
+			boolean flying = c.type() == RadarStationBlockEntity.TYPE_AIRCRAFT || c.type() == RadarStationBlockEntity.TYPE_MISSILE;
+			Component line = Component.empty().append(ContactStyle.name(c)).append((same.size() > 1 ? " ×" + same.size() : "")
+				+ " " + dist + "m " + ContactStyle.compass(c.dx(), c.dz()) + (flying && same.size() == 1 ? " Y" + c.y() : ""));
 			g.text(this.font, this.font.plainSubstrByWidth(line.getString(), PANEL_W), l, y, ContactStyle.color(c.type()), false);
 			y += 10;
 		}
@@ -319,7 +343,8 @@ public class RadarScreen extends Screen {
 		super.extractRenderState(g, mouseX, mouseY, a);
 
 		if (!hovered.isEmpty()) {
-			ModNetworking.RadarContact c = hovered.get(0);
+			// the one drawn on top
+			ModNetworking.RadarContact c = hovered.get(hovered.size() - 1);
 			int dist = (int) Math.sqrt(c.dx() * c.dx() + c.dz() * c.dz());
 			g.setTooltipForNextFrame(Component.translatable("screen.militarymod.radar.tooltip", ContactStyle.name(c), dist,
 				ContactStyle.compass(c.dx(), c.dz()), c.y(), (int) Math.round(Math.sqrt(c.vx() * c.vx() + c.vz() * c.vz()) * 72.0)), mouseX, mouseY);

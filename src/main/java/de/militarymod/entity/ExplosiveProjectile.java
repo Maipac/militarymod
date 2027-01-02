@@ -1,7 +1,7 @@
 package de.militarymod.entity;
 
 import de.militarymod.Hits;
-import de.militarymod.block.ModBlocks;
+import de.militarymod.block.DefenceTowers;
 import de.militarymod.item.ModItems;
 import de.militarymod.repair.Damage;
 import de.militarymod.repair.Repairs;
@@ -227,22 +227,22 @@ public class ExplosiveProjectile extends ThrowableItemProjectile {
 				default -> server.explode(this, this.getX(), this.getY(), this.getZ(), kind().power, false, Level.ExplosionInteraction.MOB);
 			}
 			if (kind().power > 0.0F) {
-				wreckSentries(server, this.position());
+				wreckTowers(server, this.position());
 			}
 		}
 		this.discard();
 	}
 
-	/** A shell that lands this close to a sentry gun takes it out, even when its sandbags shield it from the blast. */
-	private static final double SENTRY_KILL_RADIUS = 2.0;
+	/** A shell that lands this close to a defence tower takes it out, even when its sandbags shield it from the blast. */
+	private static final double TOWER_KILL_RADIUS = 2.0;
 
-	private static void wreckSentries(ServerLevel level, Vec3 impact) {
+	private static void wreckTowers(ServerLevel level, Vec3 impact) {
 		if (!level.getGameRules().get(GameRules.MOB_GRIEFING)) {
 			return;
 		}
 		BlockPos center = BlockPos.containing(impact);
 		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-2, -2, -2), center.offset(2, 2, 2))) {
-			if (level.getBlockState(pos).is(ModBlocks.SENTRY_TURRET) && Vec3.atCenterOf(pos).closerThan(impact, SENTRY_KILL_RADIUS)) {
+			if (DefenceTowers.is(level.getBlockState(pos)) && Vec3.atCenterOf(pos).closerThan(impact, TOWER_KILL_RADIUS)) {
 				// battle damage like any explosion: what gets rebuilt does not also drop
 				Damage.run(() -> level.destroyBlock(pos, !Repairs.willRebuild(level, pos)));
 			}

@@ -123,6 +123,17 @@ public class StrikeRadarScreen extends Screen {
 		return super.keyPressed(event);
 	}
 
+	/** Marks the emitter within {@code reach} pixels of the cursor; false if there is none. */
+	private boolean markEmitter(ModNetworking.StrikeRadarPayload data, int mx, int my, int reach) {
+		for (ModNetworking.RadarEmitter e : data.emitters()) {
+			if (Math.abs(sx(e.pos().getX() + 0.5) - mx) <= reach && Math.abs(sy(e.pos().getZ() + 0.5) - my) <= reach) {
+				StrikeRadar.markPoint(new Vec3(e.pos().getX() + 0.5, e.pos().getY() + 0.5, e.pos().getZ() + 0.5), StrikeRadar.emitterLabel(e.kind()));
+				return true;
+			}
+		}
+		return false;
+	}
+
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		int mx = (int) event.x();
@@ -154,6 +165,10 @@ public class StrikeRadarScreen extends Screen {
 				return true;
 			}
 		}
+		// right on a SAM site, tower or radar: that one, even with soldiers standing around it
+		if (markEmitter(data, mx, my, 3)) {
+			return true;
+		}
 		// a contact under the cursor
 		ModNetworking.TrackContact best = null;
 		double bestD = 6.0 * 6.0;
@@ -172,12 +187,9 @@ public class StrikeRadarScreen extends Screen {
 			StrikeRadar.markContact(best);
 			return true;
 		}
-		// a SAM site or another radar
-		for (ModNetworking.RadarEmitter e : data.emitters()) {
-			if (Math.abs(sx(e.pos().getX() + 0.5) - mx) <= 6 && Math.abs(sy(e.pos().getZ() + 0.5) - my) <= 6) {
-				StrikeRadar.markPoint(new Vec3(e.pos().getX() + 0.5, e.pos().getY() + 0.5, e.pos().getZ() + 0.5), StrikeRadar.emitterLabel(e.kind()));
-				return true;
-			}
+		// a SAM site, tower or radar near the cursor
+		if (markEmitter(data, mx, my, 6)) {
+			return true;
 		}
 		// a point on the ground
 		double x = viewX() - range + (mx - left() + 0.5) / size() * 2.0 * range;
@@ -220,24 +232,10 @@ public class StrikeRadarScreen extends Screen {
 
 		Component hover = null;
 		if (data != null) {
-			// radar emitters with their engagement range
+			// engagement range of the radar emitters and towers
 			for (ModNetworking.RadarEmitter e : data.emitters()) {
-				double ex = e.pos().getX() + 0.5;
-				double ez = e.pos().getZ() + 0.5;
-				int px = sx(ex);
-				int py = sy(ez);
-				int color = StrikeRadar.emitterColor(e);
-				circle(g, px, py, (int) Math.round(e.radius() / (2.0 * range) * size), (color & 0x00FFFFFF) | 0x90000000, true);
-				if (inside(px, py)) {
-					g.fill(px - 3, py - 3, px + 4, py + 4, 0xFF000000);
-					g.fill(px - 2, py - 2, px + 3, py + 3, color);
-					g.text(this.font, StrikeRadar.emitterLabel(e.kind()), px + 5, py - 4, color, false);
-					if (Math.abs(mouseX - px) <= 4 && Math.abs(mouseY - py) <= 4) {
-						hover = Component.translatable("screen.militarymod.strike_radar.emitter_tooltip", StrikeRadar.emitterLabel(e.kind()),
-							e.pos().getX(), e.pos().getY(), e.pos().getZ(), e.radius(),
-							Component.translatable(e.active() ? "screen.militarymod.strike_radar.active" : "screen.militarymod.strike_radar.inactive"));
-					}
-				}
+				circle(g, sx(e.pos().getX() + 0.5), sy(e.pos().getZ() + 0.5), (int) Math.round(e.radius() / (2.0 * range) * size),
+					(StrikeRadar.emitterColor(e) & 0x00FFFFFF) | 0x90000000, true);
 			}
 			// contacts
 			for (ModNetworking.TrackContact t : data.contacts()) {
@@ -260,14 +258,28 @@ public class StrikeRadarScreen extends Screen {
 				}
 				int s = c.type() == RadarStationBlockEntity.TYPE_HOSTILE ? 1 : c.type() == RadarStationBlockEntity.TYPE_SHIP ? 3 : 2;
 				g.fill(px - s, py - s, px + s + 1, py + s + 1, color);
-				if (c.type() == RadarStationBlockEntity.TYPE_PLAYER || c.type() == RadarStationBlockEntity.TYPE_AIRCRAFT || c.type() == RadarStationBlockEntity.TYPE_VEHICLE
-					|| c.type() == RadarStationBlockEntity.TYPE_SHIP) {
+				if (ContactStyle.labelled(c)) {
 					g.text(this.font, ContactStyle.name(c), px + 4, py - 4, color, false);
 				}
 				if (Math.abs(mouseX - px) <= 3 && Math.abs(mouseY - py) <= 3 && jet != null) {
 					int dist = (int) Math.sqrt(Mth.square(p.x - jet.getX()) + Mth.square(p.z - jet.getZ()));
 					hover = Component.translatable("screen.militarymod.radar.tooltip", ContactStyle.name(c), dist,
 						ContactStyle.compass(p.x - jet.getX(), p.z - jet.getZ()), c.y(), (int) Math.round(vlen * 72.0));
+				}
+			}
+			// the emitters themselves on top, so the soldiers of a base do not hide them; their names show under the mouse
+			for (ModNetworking.RadarEmitter e : data.emitters()) {
+				int px = sx(e.pos().getX() + 0.5);
+				int py = sy(e.pos().getZ() + 0.5);
+				if (!inside(px, py)) {
+					continue;
+				}
+				g.fill(px - 3, py - 3, px + 4, py + 4, 0xFF000000);
+				g.fill(px - 2, py - 2, px + 3, py + 3, StrikeRadar.emitterColor(e));
+				if (Math.abs(mouseX - px) <= 4 && Math.abs(mouseY - py) <= 4) {
+					hover = Component.translatable("screen.militarymod.strike_radar.emitter_tooltip", StrikeRadar.emitterLabel(e.kind()),
+						e.pos().getX(), e.pos().getY(), e.pos().getZ(), e.radius(),
+						Component.translatable(e.active() ? "screen.militarymod.strike_radar.active" : "screen.militarymod.strike_radar.inactive"));
 				}
 			}
 		}

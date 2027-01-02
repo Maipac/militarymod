@@ -1642,5 +1642,14 @@
   "message.militarymod.night_vision_off": "Night vision off",
   "message.militarymod.night_vision_missing": "You are not wearing night vision goggles",
   "key.militarymod.night_vision": "Night vision goggles on/off",
-  "tag.item.militarymod.repairs_combat_gear": "Repairs protective gear"
+  "tag.item.militarymod.repairs_combat_gear": "Repairs protective gear",
+  "radar.militarymod.tower.sentry_turret": "MG turret",
+  "radar.militarymod.tower.sam_site": "SAM",
+  "radar.militarymod.tower.air_defense": "Air defense",
+  "radar.militarymod.tower.cram": "C-RAM",
+  "radar.militarymod.tower.own": "%s (own)",
+  "screen.militarymod.radar.type.tower": "Tower other / own",
+  "screen.militarymod.satellite.selected_tower": "%s: X %s Z %s",
+  "hud.militarymod.strike.emitter.3": "MG turret",
+  "hud.militarymod.strike.emitter.4": "C-RAM"
 }

@@ -107,7 +107,7 @@ public class CommandVehicleEntity extends ConvoyVehicleEntity {
 	public void sendRadar(ServerPlayer player) {
 		if (deployed() && player.level() instanceof ServerLevel level) {
 			ServerPlayNetworking.send(player, new ModNetworking.RadarDataPayload(this.blockPosition(),
-				RadarStationBlockEntity.scanAround(level, this.position().add(0, 2.0, 0), this), this.getId(), Float.NaN, Float.NaN, 0.0F));
+				RadarStationBlockEntity.scanAround(level, this.position().add(0, 2.0, 0), this, player), this.getId(), Float.NaN, Float.NaN, 0.0F));
 		}
 	}
 
