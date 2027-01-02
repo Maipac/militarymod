@@ -1,6 +1,7 @@
 package de.militarymod.missile;
 
 import de.militarymod.MilitaryMod;
+import de.militarymod.block.DefenceTowers;
 import de.militarymod.block.RadarStationBlockEntity;
 import de.militarymod.network.ModNetworking;
 import java.util.ArrayDeque;
@@ -25,12 +26,14 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Builds reconnaissance images for satellite terminals. Chunks are loaded (or generated) asynchronously,
@@ -68,6 +71,8 @@ public final class SatelliteScanner {
 		final byte[] depth = new byte[SIZE * SIZE];
 		final ArrayDeque<ChunkPos> pending = new ArrayDeque<>();
 		final Map<ChunkPos, Load> loading = new LinkedHashMap<>();
+		/** Defence towers seen in the scanned chunks. */
+		final List<BlockEntity> towers = new ArrayList<>();
 		final int total;
 		int done;
 		int skipped;
@@ -160,7 +165,7 @@ public final class SatelliteScanner {
 				}
 				if (finished) {
 					drop = true;
-					ServerPlayNetworking.send(player, finish(job));
+					ServerPlayNetworking.send(player, finish(job, player));
 					if (job.skipped > 0) {
 						ServerPlayNetworking.send(player, new ModNetworking.SatelliteStatusPayload(
 							Component.translatable("message.militarymod.satellite_partial").withStyle(ChatFormatting.YELLOW), false));
@@ -275,6 +280,14 @@ public final class SatelliteScanner {
 		int pxMax = Math.min(SIZE - 1, Math.floorDiv(bx0 + 15 - job.x0, job.scale));
 		int pzMin = Math.max(0, Mth.positiveCeilDiv(bz0 - job.z0, job.scale));
 		int pzMax = Math.min(SIZE - 1, Math.floorDiv(bz0 + 15 - job.z0, job.scale));
+		for (BlockPos at : chunk.getBlockEntitiesPos()) {
+			if (DefenceTowers.is(chunk.getBlockState(at))) {
+				BlockEntity tower = chunk.getBlockEntity(at);
+				if (tower != null) {
+					job.towers.add(tower);
+				}
+			}
+		}
 		int minY = job.level.getMinY();
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int pz = pzMin; pz <= pzMax; pz++) {
@@ -311,7 +324,7 @@ public final class SatelliteScanner {
 		}
 	}
 
-	private static ModNetworking.SatelliteImagePayload finish(Job job) {
+	private static ModNetworking.SatelliteImagePayload finish(Job job, ServerPlayer viewer) {
 		byte[] out = new byte[SIZE * SIZE];
 		for (int pz = 0; pz < SIZE; pz++) {
 			for (int px = 0; px < SIZE; px++) {
@@ -332,6 +345,13 @@ public final class SatelliteScanner {
 		double half = SIZE / 2.0 * job.scale;
 		AABB area = new AABB(job.centerX - half, job.level.getMinY(), job.centerZ - half, job.centerX + half, job.level.getMaxY() + 600, job.centerZ + half);
 		List<ModNetworking.RadarContact> markers = new ArrayList<>();
+		Vec3 centre = new Vec3(job.centerX, 0.0, job.centerZ);
+		for (BlockEntity tower : job.towers) {
+			BlockPos at = tower.getBlockPos();
+			if (markers.size() < 200 && area.contains(at.getX() + 0.5, at.getY(), at.getZ() + 0.5)) {
+				markers.add(DefenceTowers.contact(tower, centre, viewer));
+			}
+		}
 		for (Entity e : job.level.getEntities((Entity) null, area, e -> e.isAlive() && RadarStationBlockEntity.radarType(e) >= 0 && !de.militarymod.entity.Stealth.invisible(e))) {
 			if (markers.size() >= 500) {
 				break;

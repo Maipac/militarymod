@@ -303,6 +303,8 @@ final class StrikeRadar {
 		return switch (e.kind()) {
 			case Emitters.SAM -> 0xFFFF3030;
 			case Emitters.AIR_DEFENSE -> 0xFFFF9020;
+			case Emitters.SENTRY -> 0xFFFFE040;
+			case Emitters.CRAM -> 0xFFFF60C0;
 			default -> 0xFF40A0FF;
 		};
 	}

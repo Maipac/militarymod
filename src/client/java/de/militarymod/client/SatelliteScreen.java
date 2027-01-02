@@ -30,6 +30,8 @@ public class SatelliteScreen extends Screen {
 	private static final long PROGRESS_TIMEOUT_MS = 20000L;
 	private static @Nullable Integer selectedX;
 	private static @Nullable Integer selectedZ;
+	/** Name of the tower that was picked, null for a bare point. */
+	private static @Nullable Component selectedTower;
 	private static @Nullable Component status;
 	private static int statusColor;
 	private static long statusUntil;
@@ -101,6 +103,7 @@ public class SatelliteScreen extends Screen {
 		lastImage = payload;
 		selectedX = null;
 		selectedZ = null;
+		selectedTower = null;
 		if (texture == null) {
 			texture = new DynamicTexture(() -> "militarymod satellite image", SatelliteScanner.SIZE, SatelliteScanner.SIZE, true);
 			Minecraft.getInstance().getTextureManager().register(IMAGE, texture);
@@ -245,9 +248,11 @@ public class SatelliteScreen extends Screen {
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		int[] w = worldAt(event.x(), event.y());
 		if (w != null) {
-			// any mouse button picks the target
-			selectedX = w[0];
-			selectedZ = w[1];
+			// any mouse button picks the target; next to a tower marker it is the tower
+			ModNetworking.RadarContact tower = ContactStyle.towerAt(lastImage, event.x(), event.y(), imageLeft(), imageTop(), imageSize());
+			selectedX = tower == null ? w[0] : (int) Math.floor(lastImage.x() + tower.dx());
+			selectedZ = tower == null ? w[1] : (int) Math.floor(lastImage.z() + tower.dz());
+			selectedTower = tower == null ? null : ContactStyle.name(tower);
 			Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.6F));
 			return true;
 		}
@@ -272,15 +277,19 @@ public class SatelliteScreen extends Screen {
 		if (img != null && texture != null) {
 			g.blit(IMAGE, left, top, left + size, top + size, 0.0F, 1.0F, 0.0F, 1.0F);
 			double span = SatelliteScanner.SIZE * img.scale();
-			for (ModNetworking.RadarContact c : img.markers()) {
+			for (ModNetworking.RadarContact c : ContactStyle.layered(img.markers())) {
 				int px = left + (int) Math.round((c.dx() / span + 0.5) * size);
 				int pz = top + (int) Math.round((c.dz() / span + 0.5) * size);
 				if (px < left || px >= left + size || pz < top || pz >= top + size) {
 					continue;
 				}
 				int color = ContactStyle.color(c.type());
-				g.fill(px - 2, pz - 2, px + 3, pz + 3, 0xFF000000);
-				g.fill(px - 1, pz - 1, px + 2, pz + 2, color);
+				if (ContactStyle.isTower(c.type())) {
+					ContactStyle.towerIcon(g, px, pz, color);
+				} else {
+					g.fill(px - 2, pz - 2, px + 3, pz + 3, 0xFF000000);
+					g.fill(px - 1, pz - 1, px + 2, pz + 2, color);
+				}
 				if (Math.abs(mouseX - px) <= 3 && Math.abs(mouseY - pz) <= 3) {
 					hoveredMarker = c;
 				}
@@ -329,7 +338,8 @@ public class SatelliteScreen extends Screen {
 		Component sel;
 		int selColor;
 		if (selectedX != null) {
-			sel = Component.translatable("screen.militarymod.satellite.selected", selectedX, selectedZ);
+			sel = selectedTower == null ? Component.translatable("screen.militarymod.satellite.selected", selectedX, selectedZ)
+				: Component.translatable("screen.militarymod.satellite.selected_tower", selectedTower, selectedX, selectedZ);
 			selColor = 0xFFFF6060;
 		} else if (target != null) {
 			sel = Component.translatable("screen.militarymod.satellite.selected_fields", target[0], target[1]);

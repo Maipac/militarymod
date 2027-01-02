@@ -706,7 +706,7 @@ public class GunshipEntity extends Mob {
 	}
 
 	public void sendRadar(ServerLevel level, ServerPlayer player) {
-		List<ModNetworking.RadarContact> contacts = RadarStationBlockEntity.scanAround(level, this.position(), this);
+		List<ModNetworking.RadarContact> contacts = RadarStationBlockEntity.scanAround(level, this.position(), this, player);
 		float odx = Float.NaN;
 		float odz = Float.NaN;
 		if (autopilot()) {

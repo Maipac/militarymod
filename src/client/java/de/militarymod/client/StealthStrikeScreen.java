@@ -311,6 +311,11 @@ public class StealthStrikeScreen extends Screen {
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		int[] w = worldAt(event.x(), event.y());
 		if (w != null) {
+			// next to a tower marker it is the tower that is meant
+			ModNetworking.RadarContact tower = ContactStyle.towerAt(image, event.x(), event.y(), mapLeft(), mapTop(), mapSize());
+			if (tower != null) {
+				w = new int[] {(int) Math.floor(image.x() + tower.dx()), (int) Math.floor(image.z() + tower.dz())};
+			}
 			if (bombFlying()) {
 				// steer the bomb in flight to the clicked place
 				ClientPlayNetworking.send(new ModNetworking.StealthActionPayload(ModNetworking.STEALTH_STEER, w[0], w[1], bombId));
@@ -402,14 +407,18 @@ public class StealthStrikeScreen extends Screen {
 			g.blit(IMAGE, left, top, left + size, top + size, 0.0F, 1.0F, 0.0F, 1.0F);
 			double span = span();
 			// contacts of the picture
-			for (ModNetworking.RadarContact c : img.markers()) {
+			for (ModNetworking.RadarContact c : ContactStyle.layered(img.markers())) {
 				int x = left + (int) Math.round((c.dx() / span + 0.5) * size);
 				int y = top + (int) Math.round((c.dz() / span + 0.5) * size);
 				if (x < left || x >= left + size || y < top || y >= top + size) {
 					continue;
 				}
-				g.fill(x - 2, y - 2, x + 3, y + 3, 0xFF000000);
-				g.fill(x - 1, y - 1, x + 2, y + 2, ContactStyle.color(c.type()));
+				if (ContactStyle.isTower(c.type())) {
+					ContactStyle.towerIcon(g, x, y, ContactStyle.color(c.type()));
+				} else {
+					g.fill(x - 2, y - 2, x + 3, y + 3, 0xFF000000);
+					g.fill(x - 1, y - 1, x + 2, y + 2, ContactStyle.color(c.type()));
+				}
 				if (Math.abs(mouseX - x) <= 3 && Math.abs(mouseY - y) <= 3) {
 					hovered = c;
 				}
